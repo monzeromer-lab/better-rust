@@ -20,6 +20,9 @@ fuzz_target!(|data: &[u8]| {
 
 - `let _ = parser::parse_bytes(data);`: The fuzzer changes the bytes until this panics
 
+See also:
+- SEC-04 Put a limit on everything you read
+
 Sources:
 - NIST PW.8.2: [Scope, design and perform the testing, and record the results](https://csrc.nist.gov/pubs/sp/800/218/final)
 - Amazon Web Services: [How open source projects are using Kani](https://aws.amazon.com/blogs/opensource/how-open-source-projects-are-using-kani-to-write-better-software-in-rust/)

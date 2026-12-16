@@ -47,6 +47,10 @@ async fn read_frame(mut input: impl AsyncRead + Unpin) -> io::Result<[u8; 4]> {
 - `pin!(input.read_exact(&mut frame))`: Created once, before the loop
 - `&mut read`: Carries on with the same read, so nothing is lost
 
+See also:
+- CON-02 Don't hold a lock across `.await`
+- CON-09 Put a time limit on every wait for the outside world
+
 Sources:
 - Tokio: [select!: cancellation safety](https://docs.rs/tokio/latest/tokio/macro.select.html#cancellation-safety)
 - Oxide RFD 400: [Dealing with cancel safety in async Rust](https://rfd.shared.oxide.computer/rfd/400)

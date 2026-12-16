@@ -24,6 +24,7 @@ Chromium needs no extra approval for unsafe code and leaves it to ordinary revie
 level: must
 enforce: clippy::undocumented_unsafe_blocks
 sources: chromium:unsafe, linux:coding-guidelines, google:unsafe-code, fuchsia:unsafe
+related: UNS-03, AI-03
 
 The comment says how this code meets each requirement of the operation it calls. Writing it is often how you find out that it doesn't. Keep it complete and precise, and assume the reader knows Rust.
 
@@ -83,6 +84,7 @@ pub unsafe fn read_reg(ptr: *const u32) -> u32 {
 ## UNS-04 Wrap unsafe code in a safe API that can't be misused
 level: must
 sources: anssi:LANG-UNSAFE-ENCP, microsoft:M-UNSOUND, google:unsafe-code, fuchsia:unsafe
+related: FFI-01, API-02
 
 If any sequence of safe calls can reach undefined behaviour, the API is unsound, however unlikely the sequence. Keep the fields that uphold the invariant private, and remember that every function in the module can break it. When you can't make the API safe, mark it `unsafe` and document why.
 
@@ -181,6 +183,7 @@ Miri needs a nightly toolchain. Use it for checking only, and keep building rele
 level: should
 optional: clippy::non_send_fields_in_send_ty
 sources: anssi:LANG-SYNC-TRAITS, microsoft:M-UNSAFE
+related: CON-04
 
 The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it.
 

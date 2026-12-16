@@ -35,6 +35,9 @@ impl Report {
 
 - `created_ms: u64) -> Self`: A test passes a plain number
 
+See also:
+- TEST-03 Make time, files and the network replaceable
+
 Sources:
 - Microsoft M-DI-HIERARCHY: [Prefer types over generics, generics over dyn traits](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-DI-HIERARCHY)
 - Google: [Generics versus dyn Trait](https://google.github.io/styleguide/rustguide.html#generics-versus-dyn-trait)

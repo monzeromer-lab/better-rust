@@ -33,6 +33,9 @@ fn count(db: &Connection, name: &str) -> Result<i64> {
 
 Note: Table and column names can't be bound. If a user picks one, look it up in a fixed list.
 
+See also:
+- SEC-03 Never build a shell command from input
+
 Sources:
 - CISA and the FBI: [Eliminating SQL injection vulnerabilities in software](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-sql-injection-vulnerabilities-software)
 - NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)

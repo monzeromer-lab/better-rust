@@ -38,6 +38,10 @@ impl TryFrom<u8> for Month {
 - `pub struct Month(u8);`: The field is private, so try_from is the only way in
 - `1..=12 =>`: Checked here and nowhere else
 
+See also:
+- UNS-04 Wrap unsafe code in a safe API that can't be misused
+- API-01 Give distinct things distinct types
+
 Sources:
 - Microsoft M-STRONG-TYPES-GUARD: [Newtypes guard their invariants](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-STRONG-TYPES-GUARD)
 - Rust project C-VALIDATE: [Functions validate their arguments](https://rust-lang.github.io/api-guidelines/dependability.html#functions-validate-their-arguments-c-validate)

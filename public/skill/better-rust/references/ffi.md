@@ -29,6 +29,9 @@ pub fn abs(value: i32) -> Option<i32> {
 - `mod sys`: Only the foreign declarations live here
 - `(value != i32::MIN)`: The wrapper refuses the one input C can't handle
 
+See also:
+- UNS-04 Wrap unsafe code in a safe API that can't be misused
+
 Sources:
 - ANSSI FFI-SAFEWRAPPING: [Provide safe wrapping to foreign library](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-SAFEWRAPPING)
 - Microsoft M-FFI-NAMING: [FFI crates follow established naming conventions](https://microsoft.github.io/rust-guidelines/guidelines/ffi/index.html#M-FFI-NAMING)
@@ -140,6 +143,9 @@ pub extern "C" fn mylib_open(mode: c_int) -> c_int {
 
 Where sources differ: ANSSI also accepts these types when the other side gives a strong guarantee that the value is valid. This guide asks you to convert every time, because the check is cheap and the C code can change.
 
+See also:
+- FFI-05 Check every foreign pointer before you use it
+
 Sources:
 - ANSSI FFI-NOENUM: [Do not use incoming Rust enum at FFI boundary](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOENUM)
 - ANSSI FFI-CKNONROBUST: [Do not use unchecked non-robust foreign values](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CKNONROBUST)
@@ -177,6 +183,9 @@ pub unsafe extern "C" fn mylib_checksum(data: *const u8, len: usize) -> u32 {
 
 - `data.is_null()`: The one thing you can check from this side
 - `# Safety`: Everything you can't check is the caller's to promise
+
+See also:
+- FFI-04 Never take a Rust `enum`, `bool` or reference from C
 
 Sources:
 - ANSSI FFI-CK-PTR-VALID: [Check foreign pointers](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CK-PTR-VALID)
@@ -247,6 +256,9 @@ pub extern "C" fn mylib_work(input: c_int) -> c_int {
 - `panic::catch_unwind`: Turns a panic into a code that C understands
 
 Where sources differ: ANSSI's 2020 PDF describes unwinding into C as undefined behaviour. Since Rust 1.81 it's an abort instead, which is safe but still takes the host down.
+
+See also:
+- ERR-07 Don't use `catch_unwind` as error handling
 
 Sources:
 - ANSSI FFI-NOPANIC: [Handle panic! correctly in FFI](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOPANIC)

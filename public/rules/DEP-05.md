@@ -19,6 +19,9 @@ serde = { version = "1", default-features = false, features = ["derive"] }
 - `default-features = false`: Compile only what you use
 - `std = []`: Adds something when it's on, and never takes anything away
 
+See also:
+- API-10 Check for breaking changes before you publish
+
 Sources:
 - Microsoft M-FEATURES-ADDITIVE: [Features are additive](https://microsoft.github.io/rust-guidelines/guidelines/libs/building/index.html#M-FEATURES-ADDITIVE)
 - Rust project C-FEATURE: [Feature names are free of placeholder words](https://rust-lang.github.io/api-guidelines/naming.html#feature-names-are-free-of-placeholder-words-c-feature)

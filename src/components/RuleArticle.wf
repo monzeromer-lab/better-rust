@@ -3,6 +3,7 @@ component RuleArticle(_ rule: Rule) {
     derived siblings = INDEX.filter(entry => entry.slug == rule.slug)
     derived place = INDEX.findIndex(r => r.id == rule.id)
     derived previous = INDEX.find((r, i) => i == place - 1)
+    derived related = INDEX.filter(entry => rule.related.includes(entry.id))
     derived following = INDEX.find((r, i) => i == place + 1)
 
     Band(group: rule.group) {
@@ -73,6 +74,12 @@ component RuleArticle(_ rule: Rule) {
                     Row(class: "checks") {
                         for check in rule.optional by check { Code(check) }
                     }
+                }
+            }
+            if related.length > 0 {
+                Section(class: "aside") {
+                    Heading("See also").h2
+                    Stack(class: "see-also") { for entry in related by entry.id { RuleRow(entry) } }
                 }
             }
             PrevNext(label: "More rules") {

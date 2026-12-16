@@ -358,6 +358,11 @@
     "title": "Arguments convey meaning through types, not bool or Option",
     "url": "https://rust-lang.github.io/api-guidelines/type-safety.html#arguments-convey-meaning-through-types-not-bool-or-option-c-custom-type"
   },
+  "api:C-DEREF": {
+    "code": "C-DEREF",
+    "title": "Only smart pointers implement `Deref` and `DerefMut`",
+    "url": "https://rust-lang.github.io/api-guidelines/predictability.html#only-smart-pointers-implement-deref-and-derefmut-c-deref"
+  },
   "api:C-DTOR-FAIL": {
     "code": "C-DTOR-FAIL",
     "title": "Destructors never fail",
@@ -412,6 +417,11 @@
     "code": "",
     "title": "Timeouts, retries, and backoff with jitter",
     "url": "https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter"
+  },
+  "cargo:semver": {
+    "code": "",
+    "title": "SemVer compatibility",
+    "url": "https://doc.rust-lang.org/cargo/reference/semver.html"
   },
   "cert:CON35-C": {
     "code": "CON35-C",

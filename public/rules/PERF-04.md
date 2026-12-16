@@ -31,6 +31,9 @@ fn send_all(messages: &[String]) {
 
 - `count = messages.len()`: A field you can search on, and one event per batch
 
+See also:
+- SEC-01 Keep secrets out of `Debug`, `Display` and logs
+
 Sources:
 - Microsoft M-LOG-OVERHEAD: [Library telemetry does not tank performance](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-LOG-OVERHEAD)
 - Microsoft M-LOG-STRUCTURED: [Use structured logging with message templates](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-LOG-STRUCTURED)

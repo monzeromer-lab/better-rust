@@ -42,6 +42,9 @@ Exceptions: You may recover if you first replace the data, or check that it's co
 
 Where sources differ: Google says never to reach inside a poisoned lock. The standard library documents recovery for data you have replaced or checked, and that's the exception allowed here.
 
+See also:
+- ERR-03 Panic on bugs, not on bad input
+
 Sources:
 - Google: [Handling poison](https://google.github.io/styleguide/rustguide.html#handling-poison)
 - Microsoft M-PANIC-IS-STOP: [Panic means 'stop the program'](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP)
@@ -79,6 +82,10 @@ async fn report(count: &Mutex<u32>) {
 Exceptions: If the lock has to stay held while you wait, for example around one shared connection, use `tokio::sync::Mutex`. It's slower, so use it only there.
 
 Where sources differ: Oxide advises against Tokio's mutex altogether, because a task cancelled while it holds the lock can leave the data half changed. If you use one, read CON-08.
+
+See also:
+- CON-07 Take locks in one fixed order
+- CON-08 Know what's lost when a future is dropped
 
 Sources:
 - Clippy await_holding_lock: [Holding a lock across an await point](https://rust-lang.github.io/rust-clippy/stable/index.html#await_holding_lock)
@@ -142,6 +149,9 @@ const _: () = assert_send::<Client>();
 
 - `assert_send::<Client>()`: Add an Rc to Client and the build fails here
 
+See also:
+- UNS-07 Don't implement `Send` or `Sync` by hand
+
 Sources:
 - Microsoft M-TYPES-SEND: [Types are Send](https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-TYPES-SEND)
 - Rust project C-SEND-SYNC: [Types are Send and Sync where possible](https://rust-lang.github.io/api-guidelines/interoperability.html#types-are-send-and-sync-where-possible-c-send-sync)
@@ -178,6 +188,9 @@ if tx.try_send(vec![1]).is_err() {
 
 - `(QUEUE)`: The limit, and above it the reason for it
 - `.is_err()`: Full is a case you've decided about
+
+See also:
+- SEC-04 Put a limit on everything you read
 
 Sources:
 - Tokio: [mpsc: bounded and unbounded channels](https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html)
@@ -271,6 +284,9 @@ fn can_merge(a: &Account, b: &Account, limit: u64) -> bool {
 - `assert_ne!(a.id, b.id`: Locking the same account twice would also never return
 - `if a.id < b.id`: Every caller locks the lowest id first
 
+See also:
+- CON-02 Don't hold a lock across `.await`
+
 Sources:
 - CERT CON35-C: [Avoid deadlock by locking in a predefined order](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/concurrency-con/con35-c)
 
@@ -323,6 +339,10 @@ async fn read_frame(mut input: impl AsyncRead + Unpin) -> io::Result<[u8; 4]> {
 - `pin!(input.read_exact(&mut frame))`: Created once, before the loop
 - `&mut read`: Carries on with the same read, so nothing is lost
 
+See also:
+- CON-02 Don't hold a lock across `.await`
+- CON-09 Put a time limit on every wait for the outside world
+
 Sources:
 - Tokio: [select!: cancellation safety](https://docs.rs/tokio/latest/tokio/macro.select.html#cancellation-safety)
 - Oxide RFD 400: [Dealing with cancel safety in async Rust](https://rfd.shared.oxide.computer/rfd/400)
@@ -362,6 +382,9 @@ async fn connect(address: &str) -> io::Result<TcpStream> {
 - `.await?`: Too slow becomes an `io::Error` of the kind `TimedOut`
 
 Note: A timeout drops the future it was waiting for (see CON-08). It also can't interrupt blocking code, because it only gets a turn when the task yields.
+
+See also:
+- CON-08 Know what's lost when a future is dropped
 
 Sources:
 - Amazon Web Services: [Timeouts, retries, and backoff with jitter](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter)

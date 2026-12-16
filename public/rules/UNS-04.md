@@ -48,6 +48,10 @@ impl Stack {
 - `len: usize, // Invariant: len <= data.len()`: Private, so only this module can break it
 - `.last().copied()`: Safe code turned out to be enough
 
+See also:
+- API-02 Check once, in the constructor
+- FFI-01 Split bindings from the safe wrapper
+
 Sources:
 - ANSSI LANG-UNSAFE-ENCP: [Encapsulation of unsafe features](https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE-ENCP)
 - Microsoft M-UNSOUND: [All code must be sound](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSOUND)

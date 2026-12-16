@@ -25,6 +25,9 @@ pub fn abs(value: i32) -> Option<i32> {
 - `mod sys`: Only the foreign declarations live here
 - `(value != i32::MIN)`: The wrapper refuses the one input C can't handle
 
+See also:
+- UNS-04 Wrap unsafe code in a safe API that can't be misused
+
 Sources:
 - ANSSI FFI-SAFEWRAPPING: [Provide safe wrapping to foreign library](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-SAFEWRAPPING)
 - Microsoft M-FFI-NAMING: [FFI crates follow established naming conventions](https://microsoft.github.io/rust-guidelines/guidelines/ffi/index.html#M-FFI-NAMING)

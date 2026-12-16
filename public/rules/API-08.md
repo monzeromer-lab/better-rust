@@ -20,6 +20,10 @@ pub enum Compression {
 
 Exceptions: Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.
 
+See also:
+- API-09 Match every variant of your own enums
+- API-10 Check for breaking changes before you publish
+
 Sources:
 - Google: [Apply #[non_exhaustive] to publicly-exposed enums](https://google.github.io/styleguide/rustguide.html#apply-non_exhaustive-to-publicly-exposed-enums)
 - Rust project C-STRUCT-PRIVATE: [Structs have private fields](https://rust-lang.github.io/api-guidelines/future-proofing.html#structs-have-private-fields-c-struct-private)

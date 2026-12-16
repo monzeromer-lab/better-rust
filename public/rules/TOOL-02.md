@@ -16,6 +16,9 @@ unwrap_used = "warn"
 
 - `priority = -1`: Lets the single lints below override the group
 
+See also:
+- AI-02 Give the agent the checks, not only the rules
+
 Sources:
 - ANSSI DENV-LINTER: [Use linter regularly](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-LINTER)
 - Microsoft M-STATIC-VERIFICATION: [Use static verification](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION)

@@ -95,6 +95,7 @@ struct RuleView {
     except: String,
     note: String,
     differs: String,
+    related: Vec<String>,
     sources: Vec<CitationView>,
 }
 
@@ -133,6 +134,18 @@ impl Guide {
             for key in &rule.sources {
                 self.citation(key)
                     .with_context(|| format!("in rule {}", rule.id))?;
+            }
+            for id in &rule.related {
+                let known = *id != rule.id && self.rules().any(|r| r.id == *id);
+                ensure!(known, "rule {} can't be related to {id:?}", rule.id);
+                let back = self
+                    .rules()
+                    .any(|r| r.id == *id && r.related.contains(&rule.id));
+                ensure!(
+                    !back,
+                    "{id} and {} list each other, once is enough",
+                    rule.id
+                );
             }
             for lint in &rule.optional {
                 ensure!(
@@ -190,6 +203,13 @@ impl Guide {
         }
         files.insert("public/llms-full.txt".into(), full);
         Ok(files)
+    }
+
+    /// The rules related to `rule`, whichever of the two says so.
+    fn related(&self, rule: &Rule) -> Vec<&Rule> {
+        self.rules()
+            .filter(|r| rule.related.contains(&r.id) || r.related.contains(&rule.id))
+            .collect()
     }
 
     /// Whether the setup file turns `lint` on. A line that starts with `#` doesn't.
@@ -255,6 +275,7 @@ impl Guide {
             except: self.link(rule.except.as_deref().unwrap_or_default()),
             note: self.link(rule.note.as_deref().unwrap_or_default()),
             differs: self.link(rule.differs.as_deref().unwrap_or_default()),
+            related: self.related(rule).iter().map(|r| r.id.clone()).collect(),
             sources: sources.collect::<Result<_>>()?,
         })
     }
@@ -348,6 +369,13 @@ impl Guide {
         ] {
             if let Some(text) = text {
                 writeln!(out, "\n{name}: {text}")?;
+            }
+        }
+        let related = self.related(rule);
+        if !related.is_empty() {
+            out.push_str("\nSee also:\n");
+            for Rule { id, title, .. } in related {
+                writeln!(out, "- {id} {title}")?;
             }
         }
         out.push_str("\nSources:\n");
@@ -452,6 +480,7 @@ impl Guide {
             exceptions: Option<&'a str>,
             note: Option<&'a str>,
             sources_differ: Option<&'a str>,
+            related: Vec<&'a str>,
             sources: Vec<PublicSource<'a>>,
         }
         #[derive(Serialize)]
@@ -504,6 +533,7 @@ impl Guide {
                     exceptions: rule.except.as_deref(),
                     note: rule.note.as_deref(),
                     sources_differ: rule.differs.as_deref(),
+                    related: self.related(rule).iter().map(|r| r.id.as_str()).collect(),
                     sources: sources.collect::<Result<_>>()?,
                 });
             }

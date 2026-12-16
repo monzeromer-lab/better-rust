@@ -35,6 +35,7 @@ fn read_port(raw: &str) -> Result<u16, ParseIntError> {
 level: must
 enforce: clippy::unwrap_used
 sources: cloudflare:outage-2025-11-18, anssi:LANG-LIMIT-PANIC-SRC, microsoft:M-PANIC-IS-STOP
+related: ERR-01, SEC-04
 
 Config files, database rows and feature files count as outside data even when your own systems write them. On 18 November 2025 a generated file at Cloudflare exceeded a hard-coded limit, an `unwrap()` on the resulting `Err` panicked, and a large part of its network returned 5xx errors. Decide what the program does with bad input: reject it and keep the last good value, or fail with a message.
 
@@ -134,6 +135,7 @@ let first = parts.next().expect("split always yields at least one item");
 ## ERR-05 Give a library its own error types
 level: should
 sources: microsoft:M-ERRORS-CANONICAL-STRUCTS, anssi:LANG-ERRWRAP, api:C-GOOD-ERR
+related: ERR-06, OWN-06
 
 A library's error is part of its API. Implement `std::error::Error` and `Display`, keep the type `Send + Sync + 'static`, and expose the cause through `source()`. Prefer one error per situation over a single enum for the whole crate, so a function's signature says what can actually go wrong in it.
 
@@ -205,6 +207,7 @@ ANSSI advises against catch-all error wrappers in complex systems as well as in 
 ## ERR-07 Don't use `catch_unwind` as error handling
 level: must
 sources: microsoft:M-PANIC-CONTINUATION, google:dont-call-paniccatch_unwind, anssi:FFI-NOPANIC
+related: FFI-07
 
 A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = "abort"`.
 

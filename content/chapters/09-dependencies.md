@@ -7,6 +7,7 @@ group: safe
 level: must
 enforce: cargo build --locked
 sources: anssi:DENV-CARGO-LOCK, nist:PS.1.1
+related: TOOL-01
 
 The lock file records the exact version and checksum of every dependency. Without it, two builds of the same commit can contain different code. Commit it for libraries as well as applications, and pass `--locked` in CI so that a stale file fails the build.
 
@@ -14,6 +15,7 @@ The lock file records the exact version and checksum of every dependency. Withou
 level: must
 enforce: cargo deny check advisories
 sources: anssi:LIBS-AUDIT, microsoft:M-STATIC-VERIFICATION, nist:PW.4.4
+related: DEP-03, DEP-04
 
 `cargo audit` and `cargo deny` compare your lock file with the RustSec advisory database. Run one in CI and also on a daily schedule, since an advisory can appear when your code hasn't changed.
 

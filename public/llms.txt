@@ -43,6 +43,8 @@ Each rule has a page of its own. Fetch only the ones you need.
 - [API-07](/rules/API-07.md): Reach for concrete types, then generics, then `dyn`
 - [API-08](/rules/API-08.md): Leave room for public types to grow
 - [API-09](/rules/API-09.md): Match every variant of your own enums
+- [API-10](/rules/API-10.md): Check for breaking changes before you publish
+- [API-11](/rules/API-11.md): Don't use `Deref` to imitate inheritance
 - [OWN-01](/rules/OWN-01.md): Prefer one owner to `Rc` and `Arc`
 - [OWN-02](/rules/OWN-02.md): Don't clone to quiet the borrow checker
 - [OWN-03](/rules/OWN-03.md): Derive comparison traits

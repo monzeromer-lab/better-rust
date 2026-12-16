@@ -25,7 +25,7 @@
     "title": "Types and API design",
     "lead": "A good signature makes wrong calls fail to compile and right calls obvious.",
     "group": "design",
-    "count": 9
+    "count": 11
   },
   {
     "slug": "ownership",

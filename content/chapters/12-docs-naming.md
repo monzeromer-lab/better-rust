@@ -67,6 +67,7 @@ level: should
 enforce: clippy::missing_errors_doc, clippy::missing_panics_doc
 optional: missing_docs
 sources: microsoft:M-CANONICAL-DOCS, microsoft:M-FIRST-DOC-SENTENCE, api:C-FAILURE, linux:coding-guidelines, google:when-and-how-to-write-documentation
+related: UNS-03, ERR-03
 
 Start with one short sentence, because it's the one shown in lists. Then add `# Examples`, `# Errors`, `# Panics` and `# Safety` where they apply. Editors, docs.rs and language models all look for those headings.
 
@@ -100,6 +101,7 @@ pub fn seconds(text: &str) -> Result<u64, &str> {
 ## DOC-04 Comment the reason, not the code
 level: should
 sources: microsoft:M-DOCUMENTED-MAGIC, google:when-and-how-to-write-documentation
+related: AI-05
 
 The code already says what it does. Write down what it can't say: why this number, what breaks if it changes, which outside system depends on it. A comment that repeats the name of a function is noise.
 

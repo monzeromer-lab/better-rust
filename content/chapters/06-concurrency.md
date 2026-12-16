@@ -6,6 +6,7 @@ group: design
 ## CON-01 Don't carry on with data behind a poisoned lock
 level: should
 sources: google:handling-poison, microsoft:M-PANIC-IS-STOP, std:mutex-poisoning
+related: ERR-03
 
 A poisoned `Mutex` means a thread panicked while holding it, so the data may be half-written. Don't recover it with `into_inner()`. Calling `expect` on the lock is the right response: one thread has already hit a bug, and this spreads the stop.
 
@@ -47,6 +48,7 @@ Google says never to reach inside a poisoned lock. The standard library document
 level: must
 enforce: clippy::await_holding_lock, clippy::await_holding_refcell_ref
 sources: clippy:await_holding_lock, tokio:mutex, oxide:rfd-400
+related: CON-07, CON-08
 
 A task can be paused at `.await` for a long time. If it's holding a `std::sync::Mutex`, other tasks block their threads waiting for it, and the runtime can deadlock. Take what you need, release the lock, then await.
 
@@ -129,6 +131,7 @@ const _: () = assert_send::<Client>();
 ## CON-05 Bound every queue
 level: should
 sources: tokio:channels, nist:PW.5.1
+related: SEC-04
 
 An unbounded channel turns a slow consumer into an out-of-memory crash. A bounded one makes the producer wait or shed load, and you choose which. Pick the size on purpose and write down why.
 
@@ -249,6 +252,7 @@ fn can_merge(a: &Account, b: &Account, limit: u64) -> bool {
 ## CON-08 Know what's lost when a future is dropped
 level: must
 sources: tokio:select, oxide:rfd-400
+related: CON-09
 
 Dropping a future stops it at its last `.await`, with the work half done. `select!` drops the branches that lose, and `timeout` drops what it was waiting for. Some calls can be dropped and started again without loss, such as `recv` on a Tokio channel. Others can't: `read_exact` and `write_all` forget how far they got. Look for "Cancel safety" in the documentation, or create the future once and keep polling it.
 

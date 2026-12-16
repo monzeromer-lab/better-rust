@@ -31,6 +31,10 @@ Exceptions: If the lock has to stay held while you wait, for example around one 
 
 Where sources differ: Oxide advises against Tokio's mutex altogether, because a task cancelled while it holds the lock can leave the data half changed. If you use one, read CON-08.
 
+See also:
+- CON-07 Take locks in one fixed order
+- CON-08 Know what's lost when a future is dropped
+
 Sources:
 - Clippy await_holding_lock: [Holding a lock across an await point](https://rust-lang.github.io/rust-clippy/stable/index.html#await_holding_lock)
 - Tokio: [Which kind of mutex should you use?](https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html)

@@ -25,6 +25,10 @@ fn list(dir: &str) -> std::io::Result<std::process::Output> {
 - `.arg("--")`: Nothing after this is read as an option
 - `.arg(dir)`: Passed as one argument, with no shell to interpret it
 
+See also:
+- SEC-07 Never join a path from input without checking it
+- SEC-08 Bind values in SQL, never format them in
+
 Sources:
 - CISA and the FBI: [Eliminating OS command injection vulnerabilities](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-os-command-injection-vulnerabilities)
 - Safety-Critical Rust Consortium gui_a3PpM90Fppwh: [Prevent OS command injection](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/program-structure-and-compilation/index.html)

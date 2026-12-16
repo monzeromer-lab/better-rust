@@ -6,6 +6,7 @@ group: safe
 ## SEC-01 Keep secrets out of `Debug`, `Display` and logs
 level: must
 sources: microsoft:M-PUBLIC-DEBUG, microsoft:M-PUBLIC-DISPLAY, microsoft:M-LOG-STRUCTURED
+related: API-05, SEC-02, PERF-04
 
 A derived `Debug` prints every field, and sooner or later someone logs the struct. Give each secret its own type with a `Debug` that hides the value, and test that it does.
 
@@ -45,6 +46,7 @@ assert!(!format!("{login:?}").contains("hunter2"));
 ## SEC-02 Wipe secrets from memory when you're done
 level: should
 sources: anssi-pdf:R23, anssi:LANG-DROP-SEC, zeroize:docs
+related: SEC-05
 
 Freed memory keeps its contents until something overwrites it, and the compiler may remove a plain "set to zero" because nothing reads the result. Use the `zeroize` crate, which is written so the write survives. Don't rely on `Drop` alone for this: it doesn't run on abort, in a reference cycle, or after `mem::forget`. Wipe explicitly at the end of the critical step as well.
 
@@ -65,6 +67,7 @@ This was rule R23 in ANSSI's 2020 PDF. The current web edition no longer has it.
 ## SEC-03 Never build a shell command from input
 level: must
 sources: cisa:command-injection, scrc:gui_a3PpM90Fppwh, nist:PW.5.1
+related: SEC-07, SEC-08
 
 Passing a string to `sh -c` lets a file name like `x; rm -rf ~` become a command. `Command` passes each argument separately and starts no shell, so input stays data. Put `--` before user values so that one starting with a dash isn't read as an option.
 

@@ -37,6 +37,9 @@ assert_eq!(count_errors(&b"ok\nERROR disk\n"[..]).unwrap(), 1);
 
 - `log: impl BufRead`: A file in production, a few bytes in a test
 
+See also:
+- API-07 Reach for concrete types, then generics, then `dyn`
+
 Sources:
 - Microsoft M-MOCKABLE-SYSCALLS: [I/O and system calls are mockable](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-MOCKABLE-SYSCALLS)
 - Microsoft M-IMPL-IO: [Accept `impl 'IO'` where feasible ('sans IO')](https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-IMPL-IO)

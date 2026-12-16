@@ -23,6 +23,9 @@ let value = "x".parse::<u8>().unwrap_or(0);
 
 Exceptions: There are two legitimate uses: stopping a panic at an `extern "C"` boundary (see FFI-07), and letting a server finish its other requests before it restarts.
 
+See also:
+- FFI-07 Stop panics at the boundary
+
 Sources:
 - Microsoft M-PANIC-CONTINUATION: [Panic continuation is last resort](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-CONTINUATION)
 - Google: [Don’t call panic::catch_unwind](https://google.github.io/styleguide/rustguide.html#dont-call-paniccatch_unwind)

@@ -62,6 +62,10 @@ fn first(bytes: &[u8]) -> Option<u8> {
 
 Note: This example shows the comment, not a reason to use `unsafe`. Here `bytes.first().copied()` is the right code.
 
+See also:
+- UNS-03 Document the contract of every `unsafe fn`
+- AI-03 Review generated code as if a stranger sent it
+
 Sources:
 - Chromium (Google): [Using unsafe code in first-party Chromium code](https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md)
 - Linux kernel: [Rust coding guidelines](https://docs.kernel.org/rust/coding-guidelines.html)
@@ -92,6 +96,10 @@ pub unsafe fn read_reg(ptr: *const u32) -> u32 {
 
 - `# Safety`: What the caller has to guarantee
 - `unsafe { ptr.read_volatile() }`: Still needs a block of its own inside an unsafe fn
+
+See also:
+- UNS-02 Put a `SAFETY:` comment on every unsafe block
+- DOC-03 Document every public item in the standard layout
 
 Sources:
 - Rust project C-FAILURE: [Function docs include error, panic, and safety considerations](https://rust-lang.github.io/api-guidelines/documentation.html#function-docs-include-error-panic-and-safety-considerations-c-failure)
@@ -148,6 +156,10 @@ impl Stack {
 
 - `len: usize, // Invariant: len <= data.len()`: Private, so only this module can break it
 - `.last().copied()`: Safe code turned out to be enough
+
+See also:
+- API-02 Check once, in the constructor
+- FFI-01 Split bindings from the safe wrapper
 
 Sources:
 - ANSSI LANG-UNSAFE-ENCP: [Encapsulation of unsafe features](https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE-ENCP)
@@ -239,6 +251,9 @@ struct Shared(Arc<u32>);
 - `Arc<u32>`: Already Send, so there's nothing to promise
 
 Exceptions: A real synchronisation primitive, or a wrapper around a foreign handle, may need one. Justify it in writing, as UNS-02 asks.
+
+See also:
+- CON-04 Make public types and futures `Send`
 
 Sources:
 - ANSSI LANG-SYNC-TRAITS: [Justify Send and Sync implementation](https://anssi-fr.github.io/rust-guide/standard.html#LANG-SYNC-TRAITS)

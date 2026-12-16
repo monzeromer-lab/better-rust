@@ -14,6 +14,9 @@ cargo test
 
 - `git diff --quiet`: Stops if you have unstaged edits, so the diff shows only the fixes
 
+See also:
+- AI-03 Review generated code as if a stranger sent it
+
 Sources:
 - ANSSI DENV-AUTOFIX: [Manually check automatic fixes](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-AUTOFIX)
 - Microsoft M-DESIGN-FOR-AI: [Design with AI use in mind](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-DESIGN-FOR-AI)

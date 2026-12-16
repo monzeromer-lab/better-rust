@@ -19,6 +19,9 @@ pub struct Endpoint {
 
 Where sources differ: Google's guide separates library code, which should anticipate these needs, from application code, which adds traits when something needs them.
 
+See also:
+- SEC-01 Keep secrets out of `Debug`, `Display` and logs
+
 Sources:
 - Rust project C-COMMON-TRAITS: [Types eagerly implement common traits](https://rust-lang.github.io/api-guidelines/interoperability.html#types-eagerly-implement-common-traits-c-common-traits)
 - Microsoft M-PUBLIC-DEBUG: [Public types are Debug](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DEBUG)

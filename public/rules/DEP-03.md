@@ -17,6 +17,9 @@ cargo vet
 
 Where sources differ: ANSSI makes vetting direct dependencies mandatory and recommends it for transitive ones. Treat this rule as a "must" when you build something security-critical.
 
+See also:
+- DEP-02 Check for known vulnerabilities on every build
+
 Sources:
 - ANSSI LIBS-VETTING-DIRECT: [Validation of Direct Third-Party Dependencies](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-VETTING-DIRECT)
 - ANSSI LIBS-VETTING-TRANSITIVE: [Validation of Transitive Third-Party Dependencies](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-VETTING-TRANSITIVE)

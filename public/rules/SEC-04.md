@@ -45,6 +45,12 @@ fn read_frame(mut input: impl Read) -> io::Result<Vec<u8>> {
 
 - `if len > MAX_FRAME`: Checked before any memory is set aside
 
+See also:
+- ERR-02 Never `unwrap` data that came from outside the process
+- CON-05 Bound every queue
+- TEST-04 Fuzz anything that parses untrusted bytes
+- PERF-02 Reserve space when you know the size
+
 Sources:
 - NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
 - ANSSI LANG-LIMIT-PANIC: [Limit panic use](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC)

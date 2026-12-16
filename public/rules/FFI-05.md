@@ -30,6 +30,9 @@ pub unsafe extern "C" fn mylib_checksum(data: *const u8, len: usize) -> u32 {
 - `data.is_null()`: The one thing you can check from this side
 - `# Safety`: Everything you can't check is the caller's to promise
 
+See also:
+- FFI-04 Never take a Rust `enum`, `bool` or reference from C
+
 Sources:
 - ANSSI FFI-CK-PTR-VALID: [Check foreign pointers](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CK-PTR-VALID)
 - ANSSI FFI-CKFUNPTR: [Check foreign function pointers](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CKFUNPTR)

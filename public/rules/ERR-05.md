@@ -45,6 +45,10 @@ pub fn read_config(path: &Path) -> Result<String, ReadConfigError> {
 
 Where sources differ: Microsoft asks for situation-specific structs that also capture a backtrace, and accepts a single error type in a simple crate. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.
 
+See also:
+- ERR-06 Use `anyhow` in applications, not in libraries
+- OWN-06 Implement the standard trait, not a look-alike method
+
 Sources:
 - Microsoft M-ERRORS-CANONICAL-STRUCTS: [Errors are canonical structs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-ERRORS-CANONICAL-STRUCTS)
 - ANSSI LANG-ERRWRAP: [Implement custom Error type wrapping all possible errors](https://anssi-fr.github.io/rust-guide/errors.html#LANG-ERRWRAP)

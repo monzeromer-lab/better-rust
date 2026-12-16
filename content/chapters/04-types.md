@@ -6,6 +6,7 @@ group: design
 ## API-01 Give distinct things distinct types
 level: should
 sources: api:C-NEWTYPE, google:newtypes-versus-type-aliases, scrc:gui_xztNdXA2oFNC
+related: API-02
 
 Two `u64` ids are interchangeable to the compiler, so it can't catch a swapped argument. A newtype costs nothing at runtime. A type alias gives you no protection, because it's the same type under another name.
 
@@ -258,6 +259,7 @@ impl Report {
 level: consider
 optional: clippy::exhaustive_enums
 sources: google:apply-non_exhaustive-to-publicly-exposed-enums, api:C-STRUCT-PRIVATE, microsoft:M-DONT-LEAK-TYPES
+related: API-09, API-10
 
 Adding a variant to a public enum, or a field to a public struct, breaks every caller that matched or built it. Use `#[non_exhaustive]` or private fields where you expect growth. Keep third-party types out of your public API for the same reason: their breaking release becomes yours.
 
@@ -311,3 +313,81 @@ fn can_write(role: Role) -> bool {
 # assert!(can_write(Role::Admin) && !can_write(Role::Guest) && can_write(Role::Editor));
 ```
 > `Role::Admin | Role::Editor => true,` Add a role and this stops compiling until you decide
+
+## API-10 Check for breaking changes before you publish
+level: should
+enforce: cargo semver-checks
+sources: cargo:semver
+related: DEP-05
+
+Cargo gives your users every release it considers compatible, often without them asking. If one of those breaks their build, they find out before you do. Some breaks are easy to miss: a new private field can take `Send` away from a public type, and a new variant breaks every exhaustive `match`. Run the check before each release. If it finds a break you mean to keep, raise the major version, or the middle number while you're still at 0.x.
+
+### Avoid
+```rust
+use std::rc::Rc;
+
+// Released as 1.4.1. Version 1.4.0 had no `cache`.
+pub struct Client {
+    base: String,
+    cache: Rc<str>,
+}
+```
+> `cache: Rc<str>` Private, yet Client is no longer Send, so callers that spawn stop compiling
+
+### Prefer
+```bash
+cargo semver-checks
+cargo publish --dry-run
+```
+> `semver-checks` Compares your public API with the last release
+> `--dry-run` Packs and builds the crate, and uploads nothing
+
+### Note
+A clean result isn't proof. The tool can't compare types yet, so it misses a parameter that changes from `String` to `i64`. Read the changes to your public API as well.
+
+## API-11 Don't use `Deref` to imitate inheritance
+level: should
+sources: api:C-DEREF
+related: AI-04
+
+`Deref` is for smart pointers such as `Box` and `Arc`. The compiler applies it without being asked, so a type that derefs to its "parent" is accepted wherever the parent is. It isn't inheritance either: the parent's methods never see your type. Hold the other type in a field, and write out the few methods you want to pass on.
+
+### Avoid
+```rust
+use std::ops::Deref;
+
+struct User { id: u32 }
+struct Admin { user: User }
+
+impl Deref for Admin {
+    type Target = User;
+    fn deref(&self) -> &User { &self.user }
+}
+
+fn delete(user: &User) -> u32 { user.id }
+
+# let admin = Admin { user: User { id: 1 } };
+delete(&admin); // Compiles.
+```
+> `type Target = User;` An admin now counts as a user everywhere, and nothing says so
+> `delete(&admin);` Was deleting an admin meant to be allowed?
+
+### Prefer
+```rust
+struct User { id: u32 }
+struct Admin { user: User }
+
+impl Admin {
+    fn as_user(&self) -> &User { &self.user }
+}
+
+fn delete(user: &User) -> u32 { user.id }
+
+# let admin = Admin { user: User { id: 1 } };
+delete(admin.as_user());
+```
+> `as_user(&self)` Someone has to ask for it by name
+> `delete(admin.as_user());` A reviewer can see what's being deleted
+
+### Except
+Implement `Deref` when your type really is a pointer to one value it owns or borrows, as `Box`, `Arc` and `String` are.

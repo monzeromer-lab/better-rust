@@ -23,6 +23,10 @@ pub unsafe fn read_reg(ptr: *const u32) -> u32 {
 - `# Safety`: What the caller has to guarantee
 - `unsafe { ptr.read_volatile() }`: Still needs a block of its own inside an unsafe fn
 
+See also:
+- UNS-02 Put a `SAFETY:` comment on every unsafe block
+- DOC-03 Document every public item in the standard layout
+
 Sources:
 - Rust project C-FAILURE: [Function docs include error, panic, and safety considerations](https://rust-lang.github.io/api-guidelines/documentation.html#function-docs-include-error-panic-and-safety-considerations-c-failure)
 - Microsoft M-CANONICAL-DOCS: [Documentation has canonical sections](https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-CANONICAL-DOCS)

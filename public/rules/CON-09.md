@@ -34,6 +34,9 @@ async fn connect(address: &str) -> io::Result<TcpStream> {
 
 Note: A timeout drops the future it was waiting for (see CON-08). It also can't interrupt blocking code, because it only gets a turn when the task yields.
 
+See also:
+- CON-08 Know what's lost when a future is dropped
+
 Sources:
 - Amazon Web Services: [Timeouts, retries, and backoff with jitter](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter)
 - Tokio: [timeout](https://docs.rs/tokio/latest/tokio/time/fn.timeout.html)

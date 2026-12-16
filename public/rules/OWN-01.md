@@ -30,6 +30,9 @@ Exceptions: Use `Arc` when threads really do share something, or when every othe
 
 Where sources differ: Microsoft recommends that long-lived service types, such as a database client, be cheap to `Clone` through an internal `Arc`. The `Arc` stays hidden inside the type, so the two rules agree.
 
+See also:
+- OWN-05 Break reference cycles with `Weak`
+
 Sources:
 - Google: [Avoid Rc and Arc](https://google.github.io/styleguide/rustguide.html#avoid-rc-and-arc)
 - Microsoft M-AVOID-WRAPPERS: [Avoid smart pointers and wrappers in APIs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-AVOID-WRAPPERS)

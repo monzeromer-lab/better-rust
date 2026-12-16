@@ -27,6 +27,9 @@ fn transfer(from: AccountId, to: AccountId, amount: Cents) {}
 
 - `from: AccountId, to: AccountId, amount: Cents`: The same mistake no longer compiles
 
+See also:
+- API-02 Check once, in the constructor
+
 Sources:
 - Rust project C-NEWTYPE: [Newtypes provide static distinctions](https://rust-lang.github.io/api-guidelines/type-safety.html#newtypes-provide-static-distinctions-c-newtype)
 - Google: [Newtypes versus type aliases](https://google.github.io/styleguide/rustguide.html#newtypes-versus-type-aliases)

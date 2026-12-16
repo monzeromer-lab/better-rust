@@ -702,6 +702,48 @@
     "differs": ""
   },
   {
+    "id": "API-10",
+    "spans": [
+      {
+        "text": "Check for breaking changes before you publish",
+        "code": false
+      }
+    ],
+    "level": "should",
+    "slug": "api",
+    "group": "design",
+    "orgs": [
+      "Cargo"
+    ],
+    "find": "api-10 check for breaking changes before you publish cargo gives your users every release it considers compatible, often without them asking. if one of those breaks their build, they find out before you do. some breaks are easy to miss: a new private field can take send away from a public type, and a new variant breaks every exhaustive match. run the check before each release. if it finds a break you mean to keep, raise the major version, or the middle number while you're still at 0.x. cargo   cargo semver-checks ",
+    "differs": ""
+  },
+  {
+    "id": "API-11",
+    "spans": [
+      {
+        "text": "Don't use ",
+        "code": false
+      },
+      {
+        "text": "Deref",
+        "code": true
+      },
+      {
+        "text": " to imitate inheritance",
+        "code": false
+      }
+    ],
+    "level": "should",
+    "slug": "api",
+    "group": "design",
+    "orgs": [
+      "Rust project"
+    ],
+    "find": "api-11 don't use deref to imitate inheritance deref is for smart pointers such as box and arc. the compiler applies it without being asked, so a type that derefs to its \"parent\" is accepted wherever the parent is. it isn't inheritance either: the parent's methods never see your type. hold the other type in a field, and write out the few methods you want to pass on. rust project c-deref   ",
+    "differs": ""
+  },
+  {
     "id": "OWN-01",
     "spans": [
       {

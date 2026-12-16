@@ -29,6 +29,9 @@ cargo deny check
 - `-D warnings`: A warning fails the run, so it can't be skipped
 - `--locked`: Fails if Cargo.lock would have to change
 
+See also:
+- TOOL-02 Run Clippy on every change and fail on warnings
+
 Sources:
 - Microsoft M-STATIC-VERIFICATION: [Use static verification](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION)
 - Microsoft M-DESIGN-FOR-AI: [Design with AI use in mind](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-DESIGN-FOR-AI)
@@ -39,6 +42,11 @@ Sources:
 Level: Must
 
 Look hardest where the compiler can't help: `unsafe` and its `SAFETY:` comments, new dependencies, `unwrap` on outside data, silenced lints, and tests that only restate the code. A confident `SAFETY:` comment is a claim, not evidence. Run Miri.
+
+See also:
+- UNS-02 Put a `SAFETY:` comment on every unsafe block
+- TOOL-06 Read automatic fixes before you commit them
+- TEST-02 Test properties, not copies of the code
 
 Sources:
 - NIST PW.7.2: [Review or analyse the code, and record the issues found](https://csrc.nist.gov/pubs/sp/800/218/final)
@@ -94,6 +102,9 @@ impl Account {
 - `&mut self`: The compiler makes sure nobody else is changing it
 - `short_by: amount - self.balance`: The caller can show how much is missing
 
+See also:
+- API-11 Don't use `Deref` to imitate inheritance
+
 Sources:
 - Microsoft M-RUST-SHAPED: [Rust code solves Rust problems](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-RUST-SHAPED)
 
@@ -102,6 +113,9 @@ Sources:
 Level: Should
 
 Documentation describes what the code is now. Design diaries, tables of rules that were applied and "I chose X because" belong in the pull request. Left in the crate, they go stale and waste the next reader's attention.
+
+See also:
+- DOC-04 Comment the reason, not the code
 
 Sources:
 - Microsoft M-NO-META-DESIGN-DOCUMENTATION: [Avoid meta design documentation](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-NO-META-DESIGN-DOCUMENTATION)

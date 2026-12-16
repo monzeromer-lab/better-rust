@@ -35,6 +35,9 @@ fn read_port(raw: &str) -> Result<u16, ParseIntError> {
 
 - `Result<u16, ParseIntError>`: The caller can see that this can fail, and how
 
+See also:
+- ERR-02 Never `unwrap` data that came from outside the process
+
 Sources:
 - Microsoft M-PANIC-ON-BUG: [Detected programming bugs are panics, not errors](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG)
 - Google: [Reporting errors](https://google.github.io/styleguide/rustguide.html#reporting-errors)
@@ -91,6 +94,10 @@ impl Features {
 
 Note: The error is a `String` to keep the example short. ERR-05 shows what a library should return.
 
+See also:
+- ERR-01 Return `Result` for anything that can fail at runtime
+- SEC-04 Put a limit on everything you read
+
 Sources:
 - Cloudflare: [Cloudflare outage on November 18, 2025](https://blog.cloudflare.com/18-november-2025-outage/)
 - ANSSI LANG-LIMIT-PANIC-SRC: [Limit use of panic-ing functions](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC-SRC)
@@ -121,6 +128,10 @@ fn split(total: u32, parts: u32) -> Vec<u32> {
 - `(total {total})`: The value that helps you find the bug
 
 Where sources differ: ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here. It still says that a library should never use anything that can panic. In high-assurance code, follow that stricter advice and return an error.
+
+See also:
+- CON-01 Don't carry on with data behind a poisoned lock
+- DOC-03 Document every public item in the standard layout
 
 Sources:
 - Microsoft M-PANIC-ON-BUG: [Detected programming bugs are panics, not errors](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG)
@@ -205,6 +216,10 @@ pub fn read_config(path: &Path) -> Result<String, ReadConfigError> {
 
 Where sources differ: Microsoft asks for situation-specific structs that also capture a backtrace, and accepts a single error type in a simple crate. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.
 
+See also:
+- ERR-06 Use `anyhow` in applications, not in libraries
+- OWN-06 Implement the standard trait, not a look-alike method
+
 Sources:
 - Microsoft M-ERRORS-CANONICAL-STRUCTS: [Errors are canonical structs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-ERRORS-CANONICAL-STRUCTS)
 - ANSSI LANG-ERRWRAP: [Implement custom Error type wrapping all possible errors](https://anssi-fr.github.io/rust-guide/errors.html#LANG-ERRWRAP)
@@ -231,6 +246,9 @@ fn port_from(text: &str) -> anyhow::Result<u16> {
 - `.with_context(`: Adds what you were doing to the parser's own message
 
 Where sources differ: ANSSI advises against catch-all error wrappers in complex systems as well as in libraries. Microsoft allows them in applications. For a security-critical application, follow ANSSI.
+
+See also:
+- ERR-05 Give a library its own error types
 
 Sources:
 - Microsoft M-APP-ERROR: [Applications may use Anyhow or derivatives](https://microsoft.github.io/rust-guidelines/guidelines/apps/index.html#M-APP-ERROR)
@@ -260,6 +278,9 @@ let value = "x".parse::<u8>().unwrap_or(0);
 - `.unwrap_or(0)`: The same answer without a panic
 
 Exceptions: There are two legitimate uses: stopping a panic at an `extern "C"` boundary (see FFI-07), and letting a server finish its other requests before it restarts.
+
+See also:
+- FFI-07 Stop panics at the boundary
 
 Sources:
 - Microsoft M-PANIC-CONTINUATION: [Panic continuation is last resort](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-CONTINUATION)
@@ -368,6 +389,10 @@ fn first(bytes: &[u8]) -> Option<u8> {
 
 Note: This example shows the comment, not a reason to use `unsafe`. Here `bytes.first().copied()` is the right code.
 
+See also:
+- UNS-03 Document the contract of every `unsafe fn`
+- AI-03 Review generated code as if a stranger sent it
+
 Sources:
 - Chromium (Google): [Using unsafe code in first-party Chromium code](https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md)
 - Linux kernel: [Rust coding guidelines](https://docs.kernel.org/rust/coding-guidelines.html)
@@ -398,6 +423,10 @@ pub unsafe fn read_reg(ptr: *const u32) -> u32 {
 
 - `# Safety`: What the caller has to guarantee
 - `unsafe { ptr.read_volatile() }`: Still needs a block of its own inside an unsafe fn
+
+See also:
+- UNS-02 Put a `SAFETY:` comment on every unsafe block
+- DOC-03 Document every public item in the standard layout
 
 Sources:
 - Rust project C-FAILURE: [Function docs include error, panic, and safety considerations](https://rust-lang.github.io/api-guidelines/documentation.html#function-docs-include-error-panic-and-safety-considerations-c-failure)
@@ -454,6 +483,10 @@ impl Stack {
 
 - `len: usize, // Invariant: len <= data.len()`: Private, so only this module can break it
 - `.last().copied()`: Safe code turned out to be enough
+
+See also:
+- API-02 Check once, in the constructor
+- FFI-01 Split bindings from the safe wrapper
 
 Sources:
 - ANSSI LANG-UNSAFE-ENCP: [Encapsulation of unsafe features](https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE-ENCP)
@@ -545,6 +578,9 @@ struct Shared(Arc<u32>);
 - `Arc<u32>`: Already Send, so there's nothing to promise
 
 Exceptions: A real synchronisation primitive, or a wrapper around a foreign handle, may need one. Justify it in writing, as UNS-02 asks.
+
+See also:
+- CON-04 Make public types and futures `Send`
 
 Sources:
 - ANSSI LANG-SYNC-TRAITS: [Justify Send and Sync implementation](https://anssi-fr.github.io/rust-guide/standard.html#LANG-SYNC-TRAITS)
@@ -640,6 +676,10 @@ fn total(price_cents: u32, quantity: u32) -> Option<u32> {
 
 - `checked_mul`: Returns None when the total doesn't fit
 
+See also:
+- NUM-02 Turn overflow checks on in release builds
+- NUM-05 Rule out a bad divisor before you divide
+
 Sources:
 - ANSSI LANG-ARITH: [Use appropriate arithmetic operations regarding potential overflows](https://anssi-fr.github.io/rust-guide/integer.html#LANG-ARITH)
 - Safety-Critical Rust Consortium gui_dCquvqE1csI3: [Ensure that integer operations do not result in arithmetic overflow](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_dCquvqE1csI3.html)
@@ -661,6 +701,9 @@ overflow-checks = true
 - `overflow-checks = true`: Off by default in release builds
 
 Note: ANSSI documents this setting but doesn't require it. Recommending it for every release build is this guide's judgement.
+
+See also:
+- NUM-01 Say what happens on overflow
 
 Sources:
 - ANSSI LANG-ARITH: [Use appropriate arithmetic operations regarding potential overflows](https://anssi-fr.github.io/rust-guide/integer.html#LANG-ARITH)
@@ -750,6 +793,9 @@ fn pages(items: u32, per_page: NonZeroU32) -> u32 {
 
 Where sources differ: Microsoft prefers plain numbers at public API boundaries and advises against `NonZero` there. Keep `NonZero` for internal code, and use `checked_div` in a public API.
 
+See also:
+- NUM-01 Say what happens on overflow
+
 Sources:
 - Safety-Critical Rust Consortium gui_kMbiWbn8Z6g5: [Do not divide by 0](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_kMbiWbn8Z6g5.html)
 - ANSSI LANG-LIMIT-PANIC: [Limit panic use](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC)
@@ -787,6 +833,9 @@ fn transfer(from: AccountId, to: AccountId, amount: Cents) {}
 ```
 
 - `from: AccountId, to: AccountId, amount: Cents`: The same mistake no longer compiles
+
+See also:
+- API-02 Check once, in the constructor
 
 Sources:
 - Rust project C-NEWTYPE: [Newtypes provide static distinctions](https://rust-lang.github.io/api-guidelines/type-safety.html#newtypes-provide-static-distinctions-c-newtype)
@@ -832,6 +881,10 @@ impl TryFrom<u8> for Month {
 - `#[serde(try_from = "u8")]`: Sends JSON through the same check
 - `pub struct Month(u8);`: The field is private, so try_from is the only way in
 - `1..=12 =>`: Checked here and nowhere else
+
+See also:
+- UNS-04 Wrap unsafe code in a safe API that can't be misused
+- API-01 Give distinct things distinct types
 
 Sources:
 - Microsoft M-STRONG-TYPES-GUARD: [Newtypes guard their invariants](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-STRONG-TYPES-GUARD)
@@ -933,6 +986,9 @@ pub struct Endpoint {
 - `Debug, Clone, PartialEq, Eq, Hash`: Other crates can't add these for you later
 
 Where sources differ: Google's guide separates library code, which should anticipate these needs, from application code, which adds traits when something needs them.
+
+See also:
+- SEC-01 Keep secrets out of `Debug`, `Display` and logs
 
 Sources:
 - Rust project C-COMMON-TRAITS: [Types eagerly implement common traits](https://rust-lang.github.io/api-guidelines/interoperability.html#types-eagerly-implement-common-traits-c-common-traits)
@@ -1040,6 +1096,9 @@ impl Report {
 
 - `created_ms: u64) -> Self`: A test passes a plain number
 
+See also:
+- TEST-03 Make time, files and the network replaceable
+
 Sources:
 - Microsoft M-DI-HIERARCHY: [Prefer types over generics, generics over dyn traits](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-DI-HIERARCHY)
 - Google: [Generics versus dyn Trait](https://google.github.io/styleguide/rustguide.html#generics-versus-dyn-trait)
@@ -1066,6 +1125,10 @@ pub enum Compression {
 - `#[non_exhaustive]`: Other crates need a wildcard arm, so a new variant won't break them
 
 Exceptions: Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.
+
+See also:
+- API-09 Match every variant of your own enums
+- API-10 Check for breaking changes before you publish
 
 Sources:
 - Google: [Apply #[non_exhaustive] to publicly-exposed enums](https://google.github.io/styleguide/rustguide.html#apply-non_exhaustive-to-publicly-exposed-enums)
@@ -1109,9 +1172,105 @@ fn can_write(role: Role) -> bool {
 
 - `Role::Admin | Role::Editor => true,`: Add a role and this stops compiling until you decide
 
+See also:
+- API-08 Leave room for public types to grow
+
 Sources:
 - Google: [Don’t omit patterns on non_exhaustive enums when matching](https://google.github.io/styleguide/rustguide.html#dont-omit-patterns-on-non_exhaustive-enums-when-matching)
 - Google: [Prefer pattern matching over check-then-unwrap](https://google.github.io/styleguide/rustguide.html#prefer-pattern-matching-over-check-then-unwrap)
+
+## API-10 Check for breaking changes before you publish
+
+Level: Should
+Checked by: `cargo semver-checks`
+
+Cargo gives your users every release it considers compatible, often without them asking. If one of those breaks their build, they find out before you do. Some breaks are easy to miss: a new private field can take `Send` away from a public type, and a new variant breaks every exhaustive `match`. Run the check before each release. If it finds a break you mean to keep, raise the major version, or the middle number while you're still at 0.x.
+
+Avoid:
+
+```rust
+use std::rc::Rc;
+
+// Released as 1.4.1. Version 1.4.0 had no `cache`.
+pub struct Client {
+    base: String,
+    cache: Rc<str>,
+}
+```
+
+- `cache: Rc<str>`: Private, yet Client is no longer Send, so callers that spawn stop compiling
+
+Prefer:
+
+```bash
+cargo semver-checks
+cargo publish --dry-run
+```
+
+- `semver-checks`: Compares your public API with the last release
+- `--dry-run`: Packs and builds the crate, and uploads nothing
+
+Note: A clean result isn't proof. The tool can't compare types yet, so it misses a parameter that changes from `String` to `i64`. Read the changes to your public API as well.
+
+See also:
+- API-08 Leave room for public types to grow
+- DEP-05 Make features additive, and turn on only what you use
+
+Sources:
+- Cargo: [SemVer compatibility](https://doc.rust-lang.org/cargo/reference/semver.html)
+
+## API-11 Don't use `Deref` to imitate inheritance
+
+Level: Should
+
+`Deref` is for smart pointers such as `Box` and `Arc`. The compiler applies it without being asked, so a type that derefs to its "parent" is accepted wherever the parent is. It isn't inheritance either: the parent's methods never see your type. Hold the other type in a field, and write out the few methods you want to pass on.
+
+Avoid:
+
+```rust
+use std::ops::Deref;
+
+struct User { id: u32 }
+struct Admin { user: User }
+
+impl Deref for Admin {
+    type Target = User;
+    fn deref(&self) -> &User { &self.user }
+}
+
+fn delete(user: &User) -> u32 { user.id }
+
+delete(&admin); // Compiles.
+```
+
+- `type Target = User;`: An admin now counts as a user everywhere, and nothing says so
+- `delete(&admin);`: Was deleting an admin meant to be allowed?
+
+Prefer:
+
+```rust
+struct User { id: u32 }
+struct Admin { user: User }
+
+impl Admin {
+    fn as_user(&self) -> &User { &self.user }
+}
+
+fn delete(user: &User) -> u32 { user.id }
+
+delete(admin.as_user());
+```
+
+- `as_user(&self)`: Someone has to ask for it by name
+- `delete(admin.as_user());`: A reviewer can see what's being deleted
+
+Exceptions: Implement `Deref` when your type really is a pointer to one value it owns or borrows, as `Box`, `Arc` and `String` are.
+
+See also:
+- AI-04 Ask for Rust, not a translation into Rust
+
+Sources:
+- Rust project C-DEREF: [Only smart pointers implement `Deref` and `DerefMut`](https://rust-lang.github.io/api-guidelines/predictability.html#only-smart-pointers-implement-deref-and-derefmut-c-deref)
 
 # Ownership and traits
 
@@ -1148,6 +1307,9 @@ fn print_title(title: &str) {
 Exceptions: Use `Arc` when threads really do share something, or when every other design would be harder to follow. Keep it out of public signatures.
 
 Where sources differ: Microsoft recommends that long-lived service types, such as a database client, be cheap to `Clone` through an internal `Arc`. The `Arc` stays hidden inside the type, so the two rules agree.
+
+See also:
+- OWN-05 Break reference cycles with `Weak`
 
 Sources:
 - Google: [Avoid Rc and Arc](https://google.github.io/styleguide/rustguide.html#avoid-rc-and-arc)
@@ -1299,6 +1461,9 @@ struct Node {
 
 Where sources differ: ANSSI goes further and rules out combining reference-counted recursion with interior mutability at all, which forbids this rule's example. In high-assurance code, use indices into a `Vec`.
 
+See also:
+- OWN-01 Prefer one owner to `Rc` and `Arc`
+
 Sources:
 - ANSSI MEM-MUT-REC-RC: [Avoid cyclic reference counted pointers](https://anssi-fr.github.io/rust-guide/standard.html#MEM-MUT-REC-RC)
 - ANSSI LANG-DROP-NO-CYCLE: [Do not allow cycles of reference-counted Drop](https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-NO-CYCLE)
@@ -1337,6 +1502,9 @@ assert_eq!("warn".parse(), Ok(Level::Warn));
 - `impl FromStr for Level`: This is what makes "warn".parse() work
 
 Note: The error is a `String` to keep the example short. ERR-05 shows what a library should return.
+
+See also:
+- ERR-05 Give a library its own error types
 
 Sources:
 - Google: [Implement known standard library traits instead of custom methods](https://google.github.io/styleguide/rustguide.html#implement-known-standard-library-traits-instead-of-custom-methods)
@@ -1387,6 +1555,9 @@ Exceptions: You may recover if you first replace the data, or check that it's co
 
 Where sources differ: Google says never to reach inside a poisoned lock. The standard library documents recovery for data you have replaced or checked, and that's the exception allowed here.
 
+See also:
+- ERR-03 Panic on bugs, not on bad input
+
 Sources:
 - Google: [Handling poison](https://google.github.io/styleguide/rustguide.html#handling-poison)
 - Microsoft M-PANIC-IS-STOP: [Panic means 'stop the program'](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP)
@@ -1424,6 +1595,10 @@ async fn report(count: &Mutex<u32>) {
 Exceptions: If the lock has to stay held while you wait, for example around one shared connection, use `tokio::sync::Mutex`. It's slower, so use it only there.
 
 Where sources differ: Oxide advises against Tokio's mutex altogether, because a task cancelled while it holds the lock can leave the data half changed. If you use one, read CON-08.
+
+See also:
+- CON-07 Take locks in one fixed order
+- CON-08 Know what's lost when a future is dropped
 
 Sources:
 - Clippy await_holding_lock: [Holding a lock across an await point](https://rust-lang.github.io/rust-clippy/stable/index.html#await_holding_lock)
@@ -1487,6 +1662,9 @@ const _: () = assert_send::<Client>();
 
 - `assert_send::<Client>()`: Add an Rc to Client and the build fails here
 
+See also:
+- UNS-07 Don't implement `Send` or `Sync` by hand
+
 Sources:
 - Microsoft M-TYPES-SEND: [Types are Send](https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-TYPES-SEND)
 - Rust project C-SEND-SYNC: [Types are Send and Sync where possible](https://rust-lang.github.io/api-guidelines/interoperability.html#types-are-send-and-sync-where-possible-c-send-sync)
@@ -1523,6 +1701,9 @@ if tx.try_send(vec![1]).is_err() {
 
 - `(QUEUE)`: The limit, and above it the reason for it
 - `.is_err()`: Full is a case you've decided about
+
+See also:
+- SEC-04 Put a limit on everything you read
 
 Sources:
 - Tokio: [mpsc: bounded and unbounded channels](https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html)
@@ -1616,6 +1797,9 @@ fn can_merge(a: &Account, b: &Account, limit: u64) -> bool {
 - `assert_ne!(a.id, b.id`: Locking the same account twice would also never return
 - `if a.id < b.id`: Every caller locks the lowest id first
 
+See also:
+- CON-02 Don't hold a lock across `.await`
+
 Sources:
 - CERT CON35-C: [Avoid deadlock by locking in a predefined order](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/concurrency-con/con35-c)
 
@@ -1668,6 +1852,10 @@ async fn read_frame(mut input: impl AsyncRead + Unpin) -> io::Result<[u8; 4]> {
 - `pin!(input.read_exact(&mut frame))`: Created once, before the loop
 - `&mut read`: Carries on with the same read, so nothing is lost
 
+See also:
+- CON-02 Don't hold a lock across `.await`
+- CON-09 Put a time limit on every wait for the outside world
+
 Sources:
 - Tokio: [select!: cancellation safety](https://docs.rs/tokio/latest/tokio/macro.select.html#cancellation-safety)
 - Oxide RFD 400: [Dealing with cancel safety in async Rust](https://rfd.shared.oxide.computer/rfd/400)
@@ -1707,6 +1895,9 @@ async fn connect(address: &str) -> io::Result<TcpStream> {
 - `.await?`: Too slow becomes an `io::Error` of the kind `TimedOut`
 
 Note: A timeout drops the future it was waiting for (see CON-08). It also can't interrupt blocking code, because it only gets a turn when the task yields.
+
+See also:
+- CON-08 Know what's lost when a future is dropped
 
 Sources:
 - Amazon Web Services: [Timeouts, retries, and backoff with jitter](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter)
@@ -1759,6 +1950,11 @@ assert!(!format!("{login:?}").contains("hunter2"));
 
 - `f.write_str("Password(…)")`: Every log line and panic message goes through here
 
+See also:
+- API-05 Implement the common traits
+- SEC-02 Wipe secrets from memory when you're done
+- PERF-04 Keep logging out of hot loops
+
 Sources:
 - Microsoft M-PUBLIC-DEBUG: [Public types are Debug](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DEBUG)
 - Microsoft M-PUBLIC-DISPLAY: [Public types meant to be read are Display](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DISPLAY)
@@ -1784,6 +1980,10 @@ assert_eq!(*key, [0u8; 32]);
 - `Zeroizing::new`: Wipes the key on drop, even if you forget
 
 Where sources differ: This was rule R23 in ANSSI's 2020 PDF. The current web edition no longer has it. It's kept here at a lower level, because the risk hasn't gone away.
+
+See also:
+- SEC-01 Keep secrets out of `Debug`, `Display` and logs
+- SEC-05 Don't leak on purpose
 
 Sources:
 - ANSSI (2020 PDF) R23: [Zero out memory of sensitive data after use](https://cyber.gouv.fr/sites/default/files/2020/06/anssi-guide-programming_rules_to_develop_secure_applications_with_rust-v1.0.pdf)
@@ -1816,6 +2016,10 @@ fn list(dir: &str) -> std::io::Result<std::process::Output> {
 
 - `.arg("--")`: Nothing after this is read as an option
 - `.arg(dir)`: Passed as one argument, with no shell to interpret it
+
+See also:
+- SEC-07 Never join a path from input without checking it
+- SEC-08 Bind values in SQL, never format them in
 
 Sources:
 - CISA and the FBI: [Eliminating OS command injection vulnerabilities](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-os-command-injection-vulnerabilities)
@@ -1869,6 +2073,12 @@ fn read_frame(mut input: impl Read) -> io::Result<Vec<u8>> {
 
 - `if len > MAX_FRAME`: Checked before any memory is set aside
 
+See also:
+- ERR-02 Never `unwrap` data that came from outside the process
+- CON-05 Bound every queue
+- TEST-04 Fuzz anything that parses untrusted bytes
+- PERF-02 Reserve space when you know the size
+
 Sources:
 - NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
 - ANSSI LANG-LIMIT-PANIC: [Limit panic use](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC)
@@ -1891,6 +2101,9 @@ mem_forget = "deny"
 - `mem_forget = "deny"`: Forgetting a value skips its Drop, and whatever Drop was wiping or closing
 
 Note: Leaking one value for the whole life of a program is common in applications, and ANSSI's rule doesn't allow it. `std::sync::LazyLock` or `OnceLock` usually does the same job without a leak.
+
+See also:
+- SEC-02 Wipe secrets from memory when you're done
 
 Sources:
 - ANSSI MEM-FORGET: [Do not use mem::forget](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-FORGET)
@@ -1956,6 +2169,9 @@ fn upload(name: &str) -> Option<PathBuf> {
 
 Note: This checks the text of the path, not the disk. A symbolic link inside the folder can still lead out of it, so don't let users create links there.
 
+See also:
+- SEC-03 Never build a shell command from input
+
 Sources:
 - CISA and the FBI: [Eliminating directory traversal vulnerabilities in software](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-directory-traversal-vulnerabilities-software)
 - Rust standard library: [Path::join](https://doc.rust-lang.org/std/path/struct.Path.html#method.join)
@@ -1996,6 +2212,9 @@ fn count(db: &Connection, name: &str) -> Result<i64> {
 
 Note: Table and column names can't be bound. If a user picks one, look it up in a fixed list.
 
+See also:
+- SEC-03 Never build a shell command from input
+
 Sources:
 - CISA and the FBI: [Eliminating SQL injection vulnerabilities in software](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-sql-injection-vulnerabilities-software)
 - NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
@@ -2030,6 +2249,9 @@ pub fn abs(value: i32) -> Option<i32> {
 
 - `mod sys`: Only the foreign declarations live here
 - `(value != i32::MIN)`: The wrapper refuses the one input C can't handle
+
+See also:
+- UNS-04 Wrap unsafe code in a safe API that can't be misused
 
 Sources:
 - ANSSI FFI-SAFEWRAPPING: [Provide safe wrapping to foreign library](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-SAFEWRAPPING)
@@ -2142,6 +2364,9 @@ pub extern "C" fn mylib_open(mode: c_int) -> c_int {
 
 Where sources differ: ANSSI also accepts these types when the other side gives a strong guarantee that the value is valid. This guide asks you to convert every time, because the check is cheap and the C code can change.
 
+See also:
+- FFI-05 Check every foreign pointer before you use it
+
 Sources:
 - ANSSI FFI-NOENUM: [Do not use incoming Rust enum at FFI boundary](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOENUM)
 - ANSSI FFI-CKNONROBUST: [Do not use unchecked non-robust foreign values](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CKNONROBUST)
@@ -2179,6 +2404,9 @@ pub unsafe extern "C" fn mylib_checksum(data: *const u8, len: usize) -> u32 {
 
 - `data.is_null()`: The one thing you can check from this side
 - `# Safety`: Everything you can't check is the caller's to promise
+
+See also:
+- FFI-04 Never take a Rust `enum`, `bool` or reference from C
 
 Sources:
 - ANSSI FFI-CK-PTR-VALID: [Check foreign pointers](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CK-PTR-VALID)
@@ -2250,6 +2478,9 @@ pub extern "C" fn mylib_work(input: c_int) -> c_int {
 
 Where sources differ: ANSSI's 2020 PDF describes unwinding into C as undefined behaviour. Since Rust 1.81 it's an abort instead, which is safe but still takes the host down.
 
+See also:
+- ERR-07 Don't use `catch_unwind` as error handling
+
 Sources:
 - ANSSI FFI-NOPANIC: [Handle panic! correctly in FFI](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOPANIC)
 - Microsoft M-PANIC-CONTINUATION: [Panic continuation is last resort](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-CONTINUATION)
@@ -2264,6 +2495,9 @@ Level: Must
 Checked by: `cargo build --locked`
 
 The lock file records the exact version and checksum of every dependency. Without it, two builds of the same commit can contain different code. Commit it for libraries as well as applications, and pass `--locked` in CI so that a stale file fails the build.
+
+See also:
+- TOOL-01 Build releases with a pinned stable toolchain
 
 Sources:
 - ANSSI DENV-CARGO-LOCK: [Track Cargo.lock in version control system](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-CARGO-LOCK)
@@ -2285,6 +2519,10 @@ cargo deny check advisories
 - `advisories`: Compares your Cargo.lock with the RustSec database
 
 Where sources differ: ANSSI and Microsoft name `cargo-audit`. `cargo-deny` reads the same database and can also check licences, sources and duplicate versions, so either one meets the rule.
+
+See also:
+- DEP-03 Vet a crate before you add it, and record that you did
+- DEP-04 Update on a schedule
 
 Sources:
 - ANSSI LIBS-AUDIT: [Check for security vulnerability reports on dependencies (cargo-audit)](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-AUDIT)
@@ -2310,6 +2548,9 @@ cargo vet
 
 Where sources differ: ANSSI makes vetting direct dependencies mandatory and recommends it for transitive ones. Treat this rule as a "must" when you build something security-critical.
 
+See also:
+- DEP-02 Check for known vulnerabilities on every build
+
 Sources:
 - ANSSI LIBS-VETTING-DIRECT: [Validation of Direct Third-Party Dependencies](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-VETTING-DIRECT)
 - ANSSI LIBS-VETTING-TRANSITIVE: [Validation of Transitive Third-Party Dependencies](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-VETTING-TRANSITIVE)
@@ -2331,6 +2572,9 @@ cargo outdated --root-deps-only
 ```
 
 - `--dry-run`: Shows what would change, and changes nothing
+
+See also:
+- DEP-02 Check for known vulnerabilities on every build
 
 Sources:
 - ANSSI LIBS-OUTDATED: [Check for outdated dependencies (cargo-outdated)](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-OUTDATED)
@@ -2356,6 +2600,9 @@ serde = { version = "1", default-features = false, features = ["derive"] }
 
 - `default-features = false`: Compile only what you use
 - `std = []`: Adds something when it's on, and never takes anything away
+
+See also:
+- API-10 Check for breaking changes before you publish
 
 Sources:
 - Microsoft M-FEATURES-ADDITIVE: [Features are additive](https://microsoft.github.io/rust-guidelines/guidelines/libs/building/index.html#M-FEATURES-ADDITIVE)
@@ -2415,6 +2662,9 @@ components = ["clippy", "rustfmt"]
 
 - `"1.100.0"`: The exact version, so everyone builds with the same compiler
 
+See also:
+- DEP-01 Commit `Cargo.lock`
+
 Sources:
 - ANSSI DENV-STABLE: [Use a stable compilation toolchain](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-STABLE)
 - Google: [No unstable features](https://google.github.io/styleguide/rustguide.html#no-unstable-features)
@@ -2437,6 +2687,9 @@ unwrap_used = "warn"
 ```
 
 - `priority = -1`: Lets the single lints below override the group
+
+See also:
+- AI-02 Give the agent the checks, not only the rules
 
 Sources:
 - ANSSI DENV-LINTER: [Use linter regularly](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-LINTER)
@@ -2517,6 +2770,9 @@ cargo test
 ```
 
 - `git diff --quiet`: Stops if you have unstaged edits, so the diff shows only the fixes
+
+See also:
+- AI-03 Review generated code as if a stranger sent it
 
 Sources:
 - ANSSI DENV-AUTOFIX: [Manually check automatic fixes](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-AUTOFIX)
@@ -2604,6 +2860,9 @@ assert!(RETRY_MS.iter().sum::<u64>() < 5_000, "gives up within five seconds");
 
 - `is_sorted_by`: What has to stay true, whatever the numbers are
 
+See also:
+- AI-03 Review generated code as if a stranger sent it
+
 Sources:
 - Microsoft M-TAUTOLOGICAL-TESTS: [Tests do not assert ground truth](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-TAUTOLOGICAL-TESTS)
 
@@ -2646,6 +2905,9 @@ assert_eq!(count_errors(&b"ok\nERROR disk\n"[..]).unwrap(), 1);
 
 - `log: impl BufRead`: A file in production, a few bytes in a test
 
+See also:
+- API-07 Reach for concrete types, then generics, then `dyn`
+
 Sources:
 - Microsoft M-MOCKABLE-SYSCALLS: [I/O and system calls are mockable](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-MOCKABLE-SYSCALLS)
 - Microsoft M-IMPL-IO: [Accept `impl 'IO'` where feasible ('sans IO')](https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-IMPL-IO)
@@ -2671,6 +2933,9 @@ fuzz_target!(|data: &[u8]| {
 ```
 
 - `let _ = parser::parse_bytes(data);`: The fuzzer changes the bytes until this panics
+
+See also:
+- SEC-04 Put a limit on everything you read
 
 Sources:
 - NIST PW.8.2: [Scope, design and perform the testing, and record the results](https://csrc.nist.gov/pubs/sp/800/218/final)
@@ -2810,6 +3075,10 @@ pub fn seconds(text: &str) -> Result<u64, &str> {
 - `# Errors`: When it fails, and what comes back
 - `assert_eq!(seconds("5m"), Ok(300));`: cargo test runs this, so it can't go out of date
 
+See also:
+- ERR-03 Panic on bugs, not on bad input
+- UNS-03 Document the contract of every `unsafe fn`
+
 Sources:
 - Microsoft M-CANONICAL-DOCS: [Documentation has canonical sections](https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-CANONICAL-DOCS)
 - Microsoft M-FIRST-DOC-SENTENCE: [First sentence is one line; approx. 15 words](https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-FIRST-DOC-SENTENCE)
@@ -2845,6 +3114,9 @@ const UPSTREAM_TIMEOUT: Duration = Duration::from_hours(24);
 ```
 
 - `The job can take 20 hours at month end.`: Now a reader knows what breaks if they lower it
+
+See also:
+- AI-05 Keep the agent's notes out of the docs
 
 Sources:
 - Microsoft M-DOCUMENTED-MAGIC: [Magic values are documented](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-DOCUMENTED-MAGIC)
@@ -2950,6 +3222,9 @@ let squares: Vec<u64> = (0..1_000).map(|n| n * n).collect();
 
 Note: Never reserve an amount that comes straight from untrusted input (see SEC-04).
 
+See also:
+- SEC-04 Put a limit on everything you read
+
 Sources:
 - Microsoft M-INITIAL-CAPACITY: [Collections are created with sufficient initial capacity](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-INITIAL-CAPACITY)
 - Microsoft M-MEM-REUSE: [Reuse allocations where possible](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-MEM-REUSE)
@@ -3016,6 +3291,9 @@ fn send_all(messages: &[String]) {
 
 - `count = messages.len()`: A field you can search on, and one event per batch
 
+See also:
+- SEC-01 Keep secrets out of `Debug`, `Display` and logs
+
 Sources:
 - Microsoft M-LOG-OVERHEAD: [Library telemetry does not tank performance](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-LOG-OVERHEAD)
 - Microsoft M-LOG-STRUCTURED: [Use structured logging with message templates](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-LOG-STRUCTURED)
@@ -3052,6 +3330,9 @@ cargo deny check
 - `-D warnings`: A warning fails the run, so it can't be skipped
 - `--locked`: Fails if Cargo.lock would have to change
 
+See also:
+- TOOL-02 Run Clippy on every change and fail on warnings
+
 Sources:
 - Microsoft M-STATIC-VERIFICATION: [Use static verification](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION)
 - Microsoft M-DESIGN-FOR-AI: [Design with AI use in mind](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-DESIGN-FOR-AI)
@@ -3062,6 +3343,11 @@ Sources:
 Level: Must
 
 Look hardest where the compiler can't help: `unsafe` and its `SAFETY:` comments, new dependencies, `unwrap` on outside data, silenced lints, and tests that only restate the code. A confident `SAFETY:` comment is a claim, not evidence. Run Miri.
+
+See also:
+- UNS-02 Put a `SAFETY:` comment on every unsafe block
+- TOOL-06 Read automatic fixes before you commit them
+- TEST-02 Test properties, not copies of the code
 
 Sources:
 - NIST PW.7.2: [Review or analyse the code, and record the issues found](https://csrc.nist.gov/pubs/sp/800/218/final)
@@ -3117,6 +3403,9 @@ impl Account {
 - `&mut self`: The compiler makes sure nobody else is changing it
 - `short_by: amount - self.balance`: The caller can show how much is missing
 
+See also:
+- API-11 Don't use `Deref` to imitate inheritance
+
 Sources:
 - Microsoft M-RUST-SHAPED: [Rust code solves Rust problems](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-RUST-SHAPED)
 
@@ -3125,6 +3414,9 @@ Sources:
 Level: Should
 
 Documentation describes what the code is now. Design diaries, tables of rules that were applied and "I chose X because" belong in the pull request. Left in the crate, they go stale and waste the next reader's attention.
+
+See also:
+- DOC-04 Comment the reason, not the code
 
 Sources:
 - Microsoft M-NO-META-DESIGN-DOCUMENTATION: [Avoid meta design documentation](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-NO-META-DESIGN-DOCUMENTATION)

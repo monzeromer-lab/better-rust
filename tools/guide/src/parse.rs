@@ -65,6 +65,8 @@ pub struct Rule {
     /// Lints that help but aren't in the setup file.
     pub optional: Vec<String>,
     pub sources: Vec<String>,
+    /// Ids of rules to read next. One side of a pair is enough.
+    pub related: Vec<String>,
     pub why: String,
     pub avoid: Option<Sample>,
     pub prefer: Option<Sample>,
@@ -121,7 +123,7 @@ fn rule(heading: &str, body: &str) -> Result<Rule> {
         .split_once("\n\n")
         .context("expected a blank line between the fields and the text")?;
     for line in meta.lines() {
-        let known = ["level:", "enforce:", "optional:", "sources:"]
+        let known = ["level:", "enforce:", "optional:", "sources:", "related:"]
             .iter()
             .any(|k| line.starts_with(k));
         ensure!(known, "unknown field in {line:?}");
@@ -134,6 +136,7 @@ fn rule(heading: &str, body: &str) -> Result<Rule> {
         enforce: list(meta, "enforce"),
         optional: list(meta, "optional"),
         sources: list(meta, "sources"),
+        related: list(meta, "related"),
         why: why.trim().to_owned(),
         avoid: None,
         prefer: None,

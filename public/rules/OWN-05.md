@@ -20,6 +20,9 @@ struct Node {
 
 Where sources differ: ANSSI goes further and rules out combining reference-counted recursion with interior mutability at all, which forbids this rule's example. In high-assurance code, use indices into a `Vec`.
 
+See also:
+- OWN-01 Prefer one owner to `Rc` and `Arc`
+
 Sources:
 - ANSSI MEM-MUT-REC-RC: [Avoid cyclic reference counted pointers](https://anssi-fr.github.io/rust-guide/standard.html#MEM-MUT-REC-RC)
 - ANSSI LANG-DROP-NO-CYCLE: [Do not allow cycles of reference-counted Drop](https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-NO-CYCLE)

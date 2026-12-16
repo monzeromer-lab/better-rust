@@ -32,6 +32,9 @@ assert_eq!("warn".parse(), Ok(Level::Warn));
 
 Note: The error is a `String` to keep the example short. ERR-05 shows what a library should return.
 
+See also:
+- ERR-05 Give a library its own error types
+
 Sources:
 - Google: [Implement known standard library traits instead of custom methods](https://google.github.io/styleguide/rustguide.html#implement-known-standard-library-traits-instead-of-custom-methods)
 - Rust project C-CONV-TRAITS: [Conversions use the standard traits From, AsRef, AsMut](https://rust-lang.github.io/api-guidelines/interoperability.html#conversions-use-the-standard-traits-from-asref-asmut-c-conv-traits)

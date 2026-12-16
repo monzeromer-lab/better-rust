@@ -26,6 +26,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "ERR-02"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -84,6 +87,10 @@
     "exceptions": null,
     "note": "The error is a `String` to keep the example short. ERR-05 shows what a library should return.",
     "sources_differ": null,
+    "related": [
+      "ERR-01",
+      "SEC-04"
+    ],
     "sources": [
       {
         "organisation": "Cloudflare",
@@ -131,6 +138,10 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here. It still says that a library should never use anything that can panic. In high-assurance code, follow that stricter advice and return an error.",
+    "related": [
+      "CON-01",
+      "DOC-03"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -185,6 +196,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Google",
@@ -230,6 +242,10 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "Microsoft asks for situation-specific structs that also capture a backtrace, and accepts a single error type in a simple crate. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.",
+    "related": [
+      "ERR-06",
+      "OWN-06"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -271,6 +287,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI advises against catch-all error wrappers in complex systems as well as in libraries. Microsoft allows them in applications. For a security-critical application, follow ANSSI.",
+    "related": [
+      "ERR-05"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -311,6 +330,9 @@
     "exceptions": "There are two legitimate uses: stopping a panic at an `extern \"C\"` boundary (see FFI-07), and letting a server finish its other requests before it restarts.",
     "note": null,
     "sources_differ": null,
+    "related": [
+      "FFI-07"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -365,6 +387,7 @@
     "exceptions": "An error that truly can't matter may be dropped, with the reason beside it. OWN-04 has an example.",
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -402,6 +425,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "Chromium needs no extra approval for unsafe code and leaves it to ordinary review. Fuchsia sends every unsafe change to a dedicated reviewer. Google's Android team reports that about 4% of its Rust is inside `unsafe` blocks and says a total ban isn't workable for an operating system.",
+    "related": [],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -472,6 +496,10 @@
     "exceptions": null,
     "note": "This example shows the comment, not a reason to use `unsafe`. Here `bytes.first().copied()` is the right code.",
     "sources_differ": null,
+    "related": [
+      "UNS-03",
+      "AI-03"
+    ],
     "sources": [
       {
         "organisation": "Chromium (Google)",
@@ -526,6 +554,10 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "UNS-02",
+      "DOC-03"
+    ],
     "sources": [
       {
         "organisation": "Rust project",
@@ -586,6 +618,10 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "API-02",
+      "FFI-01"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -644,6 +680,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Chromium (Google)",
@@ -681,6 +718,7 @@
     "exceptions": null,
     "note": "Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable. It can't run most foreign code, so test calls into C with AddressSanitizer as well.",
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -729,6 +767,9 @@
     "exceptions": "A real synchronisation primitive, or a wrapper around a foreign handle, may need one. Justify it in writing, as UNS-02 asks.",
     "note": null,
     "sources_differ": null,
+    "related": [
+      "CON-04"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -772,6 +813,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -806,6 +848,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -842,6 +885,10 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "NUM-02",
+      "NUM-05"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -883,6 +930,9 @@
     "exceptions": null,
     "note": "ANSSI documents this setting but doesn't require it. Recommending it for every release build is this guide's judgement.",
     "sources_differ": null,
+    "related": [
+      "NUM-01"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -927,6 +977,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Safety-Critical Rust Consortium",
@@ -970,6 +1021,7 @@
     "exceptions": "Plain indexing is fine when the bound has just been checked, in the same function.",
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -1001,6 +1053,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "Microsoft prefers plain numbers at public API boundaries and advises against `NonZero` there. Keep `NonZero` for internal code, and use `checked_div` in a public API.",
+    "related": [
+      "NUM-01"
+    ],
     "sources": [
       {
         "organisation": "Safety-Critical Rust Consortium",
@@ -1047,6 +1102,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "API-02"
+    ],
     "sources": [
       {
         "organisation": "Rust project",
@@ -1096,6 +1154,10 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "UNS-04",
+      "API-01"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -1157,6 +1219,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Google",
@@ -1200,6 +1263,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "Microsoft goes a step further and recommends `impl AsRef<str>` over `&str`. This guide follows Google and keeps the plain reference: it reads more easily, and the function is compiled once rather than once per type.",
+    "related": [],
     "sources": [
       {
         "organisation": "Google",
@@ -1243,6 +1307,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "Google's guide separates library code, which should anticipate these needs, from application code, which adds traits when something needs them.",
+    "related": [
+      "SEC-01"
+    ],
     "sources": [
       {
         "organisation": "Rust project",
@@ -1294,6 +1361,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -1340,6 +1408,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "TEST-03"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -1383,6 +1454,10 @@
     "exceptions": "Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.",
     "note": null,
     "sources_differ": null,
+    "related": [
+      "API-09",
+      "API-10"
+    ],
     "sources": [
       {
         "organisation": "Google",
@@ -1431,6 +1506,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "API-08"
+    ],
     "sources": [
       {
         "organisation": "Google",
@@ -1443,6 +1521,95 @@
         "code": "",
         "title": "Prefer pattern matching over check-then-unwrap",
         "url": "https://google.github.io/styleguide/rustguide.html#prefer-pattern-matching-over-check-then-unwrap"
+      }
+    ]
+  },
+  {
+    "id": "API-10",
+    "title": "Check for breaking changes before you publish",
+    "level": "should",
+    "chapter": "Types and API design",
+    "why": "Cargo gives your users every release it considers compatible, often without them asking. If one of those breaks their build, they find out before you do. Some breaks are easy to miss: a new private field can take `Send` away from a public type, and a new variant breaks every exhaustive `match`. Run the check before each release. If it finds a break you mean to keep, raise the major version, or the middle number while you're still at 0.x.",
+    "checked_by": [
+      "cargo semver-checks"
+    ],
+    "optional_checks": [],
+    "avoid": "use std::rc::Rc;\n\n// Released as 1.4.1. Version 1.4.0 had no `cache`.\npub struct Client {\n    base: String,\n    cache: Rc<str>,\n}",
+    "avoid_remarks": [
+      {
+        "code": "cache: Rc<str>",
+        "remark": "Private, yet Client is no longer Send, so callers that spawn stop compiling"
+      }
+    ],
+    "prefer": "cargo semver-checks\ncargo publish --dry-run",
+    "prefer_remarks": [
+      {
+        "code": "semver-checks",
+        "remark": "Compares your public API with the last release"
+      },
+      {
+        "code": "--dry-run",
+        "remark": "Packs and builds the crate, and uploads nothing"
+      }
+    ],
+    "exceptions": null,
+    "note": "A clean result isn't proof. The tool can't compare types yet, so it misses a parameter that changes from `String` to `i64`. Read the changes to your public API as well.",
+    "sources_differ": null,
+    "related": [
+      "API-08",
+      "DEP-05"
+    ],
+    "sources": [
+      {
+        "organisation": "Cargo",
+        "code": "",
+        "title": "SemVer compatibility",
+        "url": "https://doc.rust-lang.org/cargo/reference/semver.html"
+      }
+    ]
+  },
+  {
+    "id": "API-11",
+    "title": "Don't use `Deref` to imitate inheritance",
+    "level": "should",
+    "chapter": "Types and API design",
+    "why": "`Deref` is for smart pointers such as `Box` and `Arc`. The compiler applies it without being asked, so a type that derefs to its \"parent\" is accepted wherever the parent is. It isn't inheritance either: the parent's methods never see your type. Hold the other type in a field, and write out the few methods you want to pass on.",
+    "checked_by": [],
+    "optional_checks": [],
+    "avoid": "use std::ops::Deref;\n\nstruct User { id: u32 }\nstruct Admin { user: User }\n\nimpl Deref for Admin {\n    type Target = User;\n    fn deref(&self) -> &User { &self.user }\n}\n\nfn delete(user: &User) -> u32 { user.id }\n\ndelete(&admin); // Compiles.",
+    "avoid_remarks": [
+      {
+        "code": "type Target = User;",
+        "remark": "An admin now counts as a user everywhere, and nothing says so"
+      },
+      {
+        "code": "delete(&admin);",
+        "remark": "Was deleting an admin meant to be allowed?"
+      }
+    ],
+    "prefer": "struct User { id: u32 }\nstruct Admin { user: User }\n\nimpl Admin {\n    fn as_user(&self) -> &User { &self.user }\n}\n\nfn delete(user: &User) -> u32 { user.id }\n\ndelete(admin.as_user());",
+    "prefer_remarks": [
+      {
+        "code": "as_user(&self)",
+        "remark": "Someone has to ask for it by name"
+      },
+      {
+        "code": "delete(admin.as_user());",
+        "remark": "A reviewer can see what's being deleted"
+      }
+    ],
+    "exceptions": "Implement `Deref` when your type really is a pointer to one value it owns or borrows, as `Box`, `Arc` and `String` are.",
+    "note": null,
+    "sources_differ": null,
+    "related": [
+      "AI-04"
+    ],
+    "sources": [
+      {
+        "organisation": "Rust project",
+        "code": "C-DEREF",
+        "title": "Only smart pointers implement `Deref` and `DerefMut`",
+        "url": "https://rust-lang.github.io/api-guidelines/predictability.html#only-smart-pointers-implement-deref-and-derefmut-c-deref"
       }
     ]
   },
@@ -1471,6 +1638,9 @@
     "exceptions": "Use `Arc` when threads really do share something, or when every other design would be harder to follow. Keep it out of public signatures.",
     "note": null,
     "sources_differ": "Microsoft recommends that long-lived service types, such as a database client, be cheap to `Clone` through an internal `Arc`. The `Arc` stays hidden inside the type, so the two rules agree.",
+    "related": [
+      "OWN-05"
+    ],
     "sources": [
       {
         "organisation": "Google",
@@ -1517,6 +1687,7 @@
     "exceptions": "Clone when you need an independent copy, or when the borrowed version would be much harder to read.",
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Google",
@@ -1559,6 +1730,7 @@
     "exceptions": null,
     "note": "A derived order follows the order in which fields and variants are declared. Reordering them changes how values sort.",
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -1610,6 +1782,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -1651,6 +1824,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI goes further and rules out combining reference-counted recursion with interior mutability at all, which forbids this rule's example. In high-assurance code, use indices into a `Vec`.",
+    "related": [
+      "OWN-01"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -1695,6 +1871,9 @@
     "exceptions": null,
     "note": "The error is a `String` to keep the example short. ERR-05 shows what a library should return.",
     "sources_differ": null,
+    "related": [
+      "ERR-05"
+    ],
     "sources": [
       {
         "organisation": "Google",
@@ -1741,6 +1920,9 @@
     "exceptions": "You may recover if you first replace the data, or check that it's consistent. Then call `clear_poison`.",
     "note": null,
     "sources_differ": "Google says never to reach inside a poisoned lock. The standard library documents recovery for data you have replaced or checked, and that's the exception allowed here.",
+    "related": [
+      "ERR-03"
+    ],
     "sources": [
       {
         "organisation": "Google",
@@ -1790,6 +1972,10 @@
     "exceptions": "If the lock has to stay held while you wait, for example around one shared connection, use `tokio::sync::Mutex`. It's slower, so use it only there.",
     "note": null,
     "sources_differ": "Oxide advises against Tokio's mutex altogether, because a task cancelled while it holds the lock can leave the data half changed. If you use one, read CON-08.",
+    "related": [
+      "CON-07",
+      "CON-08"
+    ],
     "sources": [
       {
         "organisation": "Clippy",
@@ -1840,6 +2026,7 @@
     "exceptions": null,
     "note": "For a whole file, `tokio::fs::read_to_string` does this for you.",
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Tokio",
@@ -1877,6 +2064,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "UNS-07"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -1921,6 +2111,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "SEC-04"
+    ],
     "sources": [
       {
         "organisation": "Tokio",
@@ -1961,6 +2154,7 @@
     "exceptions": "A `static` is fine when a second copy of it would do no harm, such as a cache that only saves time.",
     "note": null,
     "sources_differ": "The thread rule cited here is for Chromium, which uses its own task system. Applying it to every library is this guide's judgement.",
+    "related": [],
     "sources": [
       {
         "organisation": "Google",
@@ -2005,6 +2199,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "CON-02"
+    ],
     "sources": [
       {
         "organisation": "CERT",
@@ -2043,6 +2240,10 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "CON-02",
+      "CON-09"
+    ],
     "sources": [
       {
         "organisation": "Tokio",
@@ -2083,6 +2284,9 @@
     "exceptions": null,
     "note": "A timeout drops the future it was waiting for (see CON-08). It also can't interrupt blocking code, because it only gets a turn when the task yields.",
     "sources_differ": null,
+    "related": [
+      "CON-08"
+    ],
     "sources": [
       {
         "organisation": "Amazon Web Services",
@@ -2123,6 +2327,11 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "API-05",
+      "SEC-02",
+      "PERF-04"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -2164,6 +2373,10 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "This was rule R23 in ANSSI's 2020 PDF. The current web edition no longer has it. It's kept here at a lower level, because the risk hasn't gone away.",
+    "related": [
+      "SEC-01",
+      "SEC-05"
+    ],
     "sources": [
       {
         "organisation": "ANSSI (2020 PDF)",
@@ -2214,6 +2427,10 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "SEC-07",
+      "SEC-08"
+    ],
     "sources": [
       {
         "organisation": "CISA and the FBI",
@@ -2260,6 +2477,12 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "ERR-02",
+      "CON-05",
+      "TEST-04",
+      "PERF-02"
+    ],
     "sources": [
       {
         "organisation": "NIST",
@@ -2303,6 +2526,9 @@
     "exceptions": null,
     "note": "Leaking one value for the whole life of a program is common in applications, and ANSSI's rule doesn't allow it. `std::sync::LazyLock` or `OnceLock` usually does the same job without a leak.",
     "sources_differ": null,
+    "related": [
+      "SEC-02"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2350,6 +2576,7 @@
     "exceptions": "A faster hasher is fine for keys that only your own program creates, once you've measured that it helps.",
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -2390,6 +2617,9 @@
     "exceptions": null,
     "note": "This checks the text of the path, not the disk. A symbolic link inside the folder can still lead out of it, so don't let users create links there.",
     "sources_differ": null,
+    "related": [
+      "SEC-03"
+    ],
     "sources": [
       {
         "organisation": "CISA and the FBI",
@@ -2440,6 +2670,9 @@
     "exceptions": null,
     "note": "Table and column names can't be bound. If a user picks one, look it up in a fixed list.",
     "sources_differ": null,
+    "related": [
+      "SEC-03"
+    ],
     "sources": [
       {
         "organisation": "CISA and the FBI",
@@ -2479,6 +2712,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "UNS-04"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2533,6 +2769,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2586,6 +2823,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2642,6 +2880,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI also accepts these types when the other side gives a strong guarantee that the value is valid. This guide asks you to convert every time, because the check is cheap and the C code can change.",
+    "related": [
+      "FFI-05"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2695,6 +2936,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "FFI-04"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2740,6 +2984,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2787,6 +3032,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI's 2020 PDF describes unwinding into C as undefined behaviour. Since Rust 1.81 it's an abort instead, which is safe but still takes the host down.",
+    "related": [
+      "ERR-07"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2819,6 +3067,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "TOOL-01"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2856,6 +3107,10 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI and Microsoft name `cargo-audit`. `cargo-deny` reads the same database and can also check licences, sources and duplicate versions, so either one meets the rule.",
+    "related": [
+      "DEP-03",
+      "DEP-04"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2903,6 +3158,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI makes vetting direct dependencies mandatory and recommends it for transitive ones. Treat this rule as a \"must\" when you build something security-critical.",
+    "related": [
+      "DEP-02"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2952,6 +3210,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "DEP-02"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2993,6 +3254,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "API-10"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3038,6 +3302,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3079,6 +3344,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "DEP-01"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -3122,6 +3390,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "AI-02"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -3160,6 +3431,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "Google sets `max_width = 100`, which is also rustfmt's default. The Linux kernel uses the defaults unchanged.",
+    "related": [],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -3219,6 +3491,7 @@
     "exceptions": "Keep `#[allow]` for macros and for code that only some targets compile, where the lint doesn't always fire.",
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3249,6 +3522,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI requires these variables to be left alone. Compiler caches such as `sccache` work by setting `RUSTC_WRAPPER`, so a strict reading rules them out. Don't use one for the builds you release.",
+    "related": [],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -3284,6 +3558,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "AI-03"
+    ],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -3323,6 +3600,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI recommends no particular edition, as long as you follow the rules for the one you choose.",
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3358,6 +3636,7 @@
     "exceptions": "Keep unit tests for private logic that's hard to reach from outside.",
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3398,6 +3677,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "AI-03"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3438,6 +3720,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "API-07"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3475,6 +3760,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "SEC-04"
+    ],
     "sources": [
       {
         "organisation": "NIST",
@@ -3510,6 +3798,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3551,6 +3840,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "ANSSI",
@@ -3619,6 +3909,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "Microsoft prefers abbreviations, such as `CallbackFn` over `CallbackFunction`. Google says not to abbreviate unless the short form is widely known. This guide follows Google.",
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3669,6 +3960,10 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "ERR-03",
+      "UNS-03"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3727,6 +4022,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "AI-05"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3767,6 +4065,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3809,6 +4108,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": "Drafts from the Safety-Critical Rust Consortium go further and propose avoiding procedural and declarative macros in safety-critical code.",
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3866,6 +4166,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3906,6 +4207,9 @@
     "exceptions": null,
     "note": "Never reserve an amount that comes straight from untrusted input (see SEC-04).",
     "sources_differ": null,
+    "related": [
+      "SEC-04"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3946,6 +4250,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Google",
@@ -3986,6 +4291,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "SEC-01"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -4022,6 +4330,7 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -4055,6 +4364,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "TOOL-02"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -4091,6 +4403,11 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "UNS-02",
+      "TOOL-06",
+      "TEST-02"
+    ],
     "sources": [
       {
         "organisation": "NIST",
@@ -4145,6 +4462,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "API-11"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",
@@ -4169,6 +4489,9 @@
     "exceptions": null,
     "note": null,
     "sources_differ": null,
+    "related": [
+      "DOC-04"
+    ],
     "sources": [
       {
         "organisation": "Microsoft",

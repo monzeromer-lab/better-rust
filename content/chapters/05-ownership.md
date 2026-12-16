@@ -6,6 +6,7 @@ group: design
 ## OWN-01 Prefer one owner to `Rc` and `Arc`
 level: should
 sources: google:avoid-rc-and-arc, microsoft:M-AVOID-WRAPPERS, microsoft:M-SERVICES-CLONE
+related: OWN-05
 
 Shared ownership is often a sign that the design hasn't decided who owns what. Try passing a reference, moving the value, or storing an index into a collection first.
 

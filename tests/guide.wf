@@ -1,13 +1,13 @@
 test "every rule is listed until something is searched for" {
     Rules
-    expect "94 of 94 rules"
+    expect "96 of 96 rules"
 }
 
 test "a word narrows the list" {
     Rules
     type "catch_unwind" into "Search"
     expect "as error handling"
-    expect not "94 of 94 rules"
+    expect not "96 of 96 rules"
     expect not "Keep unsafe blocks small"
 }
 
@@ -15,7 +15,7 @@ test "a rule number from the ANSSI PDF finds its rule" {
     Rules
     type "R14" into "Search"
     expect "ERR-03"
-    expect not "94 of 94 rules"
+    expect not "96 of 96 rules"
 }
 
 test "a level narrows the list" {
@@ -30,7 +30,7 @@ test "a search with no match can be cleared" {
     type "zzzz" into "Search"
     expect "No rule matches"
     click "Clear the filters"
-    expect "94 of 94 rules"
+    expect "96 of 96 rules"
 }
 
 test "a rule shows its lints, its sources and the old PDF number" {
@@ -64,4 +64,10 @@ test "a rule shows its exceptions, and the lints our setup leaves off" {
     expect "Optional checks"
     expect "clippy::string_slice"
     expect not "Checked by"
+}
+
+test "related rules link to each other, though only one lists the pair" {
+    for r in RULES.filter(r => r.id == "FFI-07") by r.id { RuleArticle(r) }
+    expect "See also"
+    expect "as error handling"
 }

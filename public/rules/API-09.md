@@ -35,6 +35,9 @@ fn can_write(role: Role) -> bool {
 
 - `Role::Admin | Role::Editor => true,`: Add a role and this stops compiling until you decide
 
+See also:
+- API-08 Leave room for public types to grow
+
 Sources:
 - Google: [Don’t omit patterns on non_exhaustive enums when matching](https://google.github.io/styleguide/rustguide.html#dont-omit-patterns-on-non_exhaustive-enums-when-matching)
 - Google: [Prefer pattern matching over check-then-unwrap](https://google.github.io/styleguide/rustguide.html#prefer-pattern-matching-over-check-then-unwrap)

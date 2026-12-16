@@ -41,6 +41,11 @@ assert!(!format!("{login:?}").contains("hunter2"));
 
 - `f.write_str("Password(…)")`: Every log line and panic message goes through here
 
+See also:
+- API-05 Implement the common traits
+- SEC-02 Wipe secrets from memory when you're done
+- PERF-04 Keep logging out of hot loops
+
 Sources:
 - Microsoft M-PUBLIC-DEBUG: [Public types are Debug](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DEBUG)
 - Microsoft M-PUBLIC-DISPLAY: [Public types meant to be read are Display](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DISPLAY)

@@ -28,6 +28,7 @@ Keep unit tests for private logic that's hard to reach from outside.
 ## TEST-02 Test properties, not copies of the code
 level: should
 sources: microsoft:M-TAUTOLOGICAL-TESTS
+related: AI-03
 
 A test that repeats a constant, or recomputes the answer the same way, passes when both are wrong. Check something that must hold whatever the implementation: a round trip, an order, a total. The `proptest` crate tries such a property on many random values, and shrinks a failing one to its simplest form. Agents often write tests that only repeat the code, so look for them in review.
 
@@ -52,6 +53,7 @@ assert!(RETRY_MS.iter().sum::<u64>() < 5_000, "gives up within five seconds");
 level: should
 optional: clippy::disallowed_methods
 sources: microsoft:M-MOCKABLE-SYSCALLS, microsoft:M-IMPL-IO
+related: API-07
 
 You can't test a timeout by waiting for it. Take `impl Read` rather than a path, and an instant rather than calling `now()` inside. The logic becomes a plain function, and the I/O sits at the edge. The lint works from a list you write in `clippy.toml`. The Setup page has a first entry.
 
@@ -87,6 +89,7 @@ assert_eq!(count_errors(&b"ok\nERROR disk\n"[..]).unwrap(), 1);
 level: should
 enforce: cargo +nightly fuzz run parse
 sources: nist:PW.8.2, aws:kani
+related: SEC-04
 
 Nobody thinks of every malformed input, and a fuzzer doesn't need to. In safe Rust it finds panics, hangs and runaway memory. Keep each input that crashed as a regression test. For a small, critical function, a Kani proof can cover every input up to a bound: in Firecracker it found five bugs in the rate limiter and one in the VirtIO code.
 

@@ -111,6 +111,10 @@ pub fn seconds(text: &str) -> Result<u64, &str> {
 - `# Errors`: When it fails, and what comes back
 - `assert_eq!(seconds("5m"), Ok(300));`: cargo test runs this, so it can't go out of date
 
+See also:
+- ERR-03 Panic on bugs, not on bad input
+- UNS-03 Document the contract of every `unsafe fn`
+
 Sources:
 - Microsoft M-CANONICAL-DOCS: [Documentation has canonical sections](https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-CANONICAL-DOCS)
 - Microsoft M-FIRST-DOC-SENTENCE: [First sentence is one line; approx. 15 words](https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-FIRST-DOC-SENTENCE)
@@ -146,6 +150,9 @@ const UPSTREAM_TIMEOUT: Duration = Duration::from_hours(24);
 ```
 
 - `The job can take 20 hours at month end.`: Now a reader knows what breaks if they lower it
+
+See also:
+- AI-05 Keep the agent's notes out of the docs
 
 Sources:
 - Microsoft M-DOCUMENTED-MAGIC: [Magic values are documented](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-DOCUMENTED-MAGIC)

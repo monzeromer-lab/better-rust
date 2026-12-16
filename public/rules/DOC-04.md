@@ -27,6 +27,9 @@ const UPSTREAM_TIMEOUT: Duration = Duration::from_hours(24);
 
 - `The job can take 20 hours at month end.`: Now a reader knows what breaks if they lower it
 
+See also:
+- AI-05 Keep the agent's notes out of the docs
+
 Sources:
 - Microsoft M-DOCUMENTED-MAGIC: [Magic values are documented](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-DOCUMENTED-MAGIC)
 - Google: [When and how to write documentation](https://google.github.io/styleguide/rustguide.html#when-and-how-to-write-documentation)

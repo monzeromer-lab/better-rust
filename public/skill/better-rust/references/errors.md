@@ -31,6 +31,9 @@ fn read_port(raw: &str) -> Result<u16, ParseIntError> {
 
 - `Result<u16, ParseIntError>`: The caller can see that this can fail, and how
 
+See also:
+- ERR-02 Never `unwrap` data that came from outside the process
+
 Sources:
 - Microsoft M-PANIC-ON-BUG: [Detected programming bugs are panics, not errors](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG)
 - Google: [Reporting errors](https://google.github.io/styleguide/rustguide.html#reporting-errors)
@@ -87,6 +90,10 @@ impl Features {
 
 Note: The error is a `String` to keep the example short. ERR-05 shows what a library should return.
 
+See also:
+- ERR-01 Return `Result` for anything that can fail at runtime
+- SEC-04 Put a limit on everything you read
+
 Sources:
 - Cloudflare: [Cloudflare outage on November 18, 2025](https://blog.cloudflare.com/18-november-2025-outage/)
 - ANSSI LANG-LIMIT-PANIC-SRC: [Limit use of panic-ing functions](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC-SRC)
@@ -117,6 +124,10 @@ fn split(total: u32, parts: u32) -> Vec<u32> {
 - `(total {total})`: The value that helps you find the bug
 
 Where sources differ: ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here. It still says that a library should never use anything that can panic. In high-assurance code, follow that stricter advice and return an error.
+
+See also:
+- CON-01 Don't carry on with data behind a poisoned lock
+- DOC-03 Document every public item in the standard layout
 
 Sources:
 - Microsoft M-PANIC-ON-BUG: [Detected programming bugs are panics, not errors](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG)
@@ -201,6 +212,10 @@ pub fn read_config(path: &Path) -> Result<String, ReadConfigError> {
 
 Where sources differ: Microsoft asks for situation-specific structs that also capture a backtrace, and accepts a single error type in a simple crate. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.
 
+See also:
+- ERR-06 Use `anyhow` in applications, not in libraries
+- OWN-06 Implement the standard trait, not a look-alike method
+
 Sources:
 - Microsoft M-ERRORS-CANONICAL-STRUCTS: [Errors are canonical structs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-ERRORS-CANONICAL-STRUCTS)
 - ANSSI LANG-ERRWRAP: [Implement custom Error type wrapping all possible errors](https://anssi-fr.github.io/rust-guide/errors.html#LANG-ERRWRAP)
@@ -227,6 +242,9 @@ fn port_from(text: &str) -> anyhow::Result<u16> {
 - `.with_context(`: Adds what you were doing to the parser's own message
 
 Where sources differ: ANSSI advises against catch-all error wrappers in complex systems as well as in libraries. Microsoft allows them in applications. For a security-critical application, follow ANSSI.
+
+See also:
+- ERR-05 Give a library its own error types
 
 Sources:
 - Microsoft M-APP-ERROR: [Applications may use Anyhow or derivatives](https://microsoft.github.io/rust-guidelines/guidelines/apps/index.html#M-APP-ERROR)
@@ -256,6 +274,9 @@ let value = "x".parse::<u8>().unwrap_or(0);
 - `.unwrap_or(0)`: The same answer without a panic
 
 Exceptions: There are two legitimate uses: stopping a panic at an `extern "C"` boundary (see FFI-07), and letting a server finish its other requests before it restarts.
+
+See also:
+- FFI-07 Stop panics at the boundary
 
 Sources:
 - Microsoft M-PANIC-CONTINUATION: [Panic continuation is last resort](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-CONTINUATION)

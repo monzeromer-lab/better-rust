@@ -39,5 +39,8 @@ fn can_merge(a: &Account, b: &Account, limit: u64) -> bool {
 - `assert_ne!(a.id, b.id`: Locking the same account twice would also never return
 - `if a.id < b.id`: Every caller locks the lowest id first
 
+See also:
+- CON-02 Don't hold a lock across `.await`
+
 Sources:
 - CERT CON35-C: [Avoid deadlock by locking in a predefined order](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/concurrency-con/con35-c)

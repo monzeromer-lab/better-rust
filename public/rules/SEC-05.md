@@ -16,6 +16,9 @@ mem_forget = "deny"
 
 Note: Leaking one value for the whole life of a program is common in applications, and ANSSI's rule doesn't allow it. `std::sync::LazyLock` or `OnceLock` usually does the same job without a leak.
 
+See also:
+- SEC-02 Wipe secrets from memory when you're done
+
 Sources:
 - ANSSI MEM-FORGET: [Do not use mem::forget](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-FORGET)
 - ANSSI MEM-LEAK: [Do not use leak function](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-LEAK)

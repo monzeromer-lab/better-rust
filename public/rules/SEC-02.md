@@ -19,6 +19,10 @@ assert_eq!(*key, [0u8; 32]);
 
 Where sources differ: This was rule R23 in ANSSI's 2020 PDF. The current web edition no longer has it. It's kept here at a lower level, because the risk hasn't gone away.
 
+See also:
+- SEC-01 Keep secrets out of `Debug`, `Display` and logs
+- SEC-05 Don't leak on purpose
+
 Sources:
 - ANSSI (2020 PDF) R23: [Zero out memory of sensitive data after use](https://cyber.gouv.fr/sites/default/files/2020/06/anssi-guide-programming_rules_to_develop_secure_applications_with_rust-v1.0.pdf)
 - ANSSI LANG-DROP-SEC: [Do not rely only on Drop to ensure security](https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-SEC)

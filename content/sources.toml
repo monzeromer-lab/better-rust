@@ -172,6 +172,16 @@ license = "Apache 2.0 or MIT"
 about = "The official linter. Its lint names appear under “Checked by” on a rule."
 
 [[source]]
+key = "cargo"
+name = "Cargo"
+kind = "project"
+title = "The Cargo Book"
+url = "https://doc.rust-lang.org/cargo/"
+version = "Read December 2026"
+license = "Apache 2.0 or MIT"
+about = "The manual of Rust's build tool. We cite its chapter on which changes break the crates that depend on you."
+
+[[source]]
 key = "std"
 name = "Rust standard library"
 kind = "project"

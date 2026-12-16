@@ -25,5 +25,8 @@ assert!(RETRY_MS.iter().sum::<u64>() < 5_000, "gives up within five seconds");
 
 - `is_sorted_by`: What has to stay true, whatever the numbers are
 
+See also:
+- AI-03 Review generated code as if a stranger sent it
+
 Sources:
 - Microsoft M-TAUTOLOGICAL-TESTS: [Tests do not assert ground truth](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-TAUTOLOGICAL-TESTS)

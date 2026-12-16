@@ -15,6 +15,10 @@ cargo deny check advisories
 
 Where sources differ: ANSSI and Microsoft name `cargo-audit`. `cargo-deny` reads the same database and can also check licences, sources and duplicate versions, so either one meets the rule.
 
+See also:
+- DEP-03 Vet a crate before you add it, and record that you did
+- DEP-04 Update on a schedule
+
 Sources:
 - ANSSI LIBS-AUDIT: [Check for security vulnerability reports on dependencies (cargo-audit)](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-AUDIT)
 - Microsoft M-STATIC-VERIFICATION: [Use static verification](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION)

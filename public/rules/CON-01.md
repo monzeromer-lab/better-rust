@@ -38,6 +38,9 @@ Exceptions: You may recover if you first replace the data, or check that it's co
 
 Where sources differ: Google says never to reach inside a poisoned lock. The standard library documents recovery for data you have replaced or checked, and that's the exception allowed here.
 
+See also:
+- ERR-03 Panic on bugs, not on bad input
+
 Sources:
 - Google: [Handling poison](https://google.github.io/styleguide/rustguide.html#handling-poison)
 - Microsoft M-PANIC-IS-STOP: [Panic means 'stop the program'](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP)

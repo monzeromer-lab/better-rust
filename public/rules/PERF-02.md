@@ -25,6 +25,9 @@ let squares: Vec<u64> = (0..1_000).map(|n| n * n).collect();
 
 Note: Never reserve an amount that comes straight from untrusted input (see SEC-04).
 
+See also:
+- SEC-04 Put a limit on everything you read
+
 Sources:
 - Microsoft M-INITIAL-CAPACITY: [Collections are created with sufficient initial capacity](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-INITIAL-CAPACITY)
 - Microsoft M-MEM-REUSE: [Reuse allocations where possible](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-MEM-REUSE)

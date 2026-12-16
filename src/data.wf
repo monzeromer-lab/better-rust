@@ -22,6 +22,7 @@ type Rule {
     except: String
     note: String
     differs: String
+    related: [String]
     sources: [Citation]
 }
 

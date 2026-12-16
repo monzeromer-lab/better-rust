@@ -142,6 +142,8 @@ main .number.wf-link[aria-current="page"] { background: var(--color-text); color
 .citations li { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 0; border: 0; }
 .citations__org { font-weight: 700; }
 main .citations li > .wf-code { font-size: 0.875rem; line-height: 1.375rem; }
+.wf-stack.see-also { gap: 0; }
+.see-also > .rule-row:last-child { border-block-end: 0; }
 .checks { display: flex; flex-wrap: wrap; gap: 0.25rem 2rem; }
 .wf-prev-next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.25rem 3rem; margin: 0; padding: 1.25rem 0 0; border: 0; border-block-start: 2px solid var(--color-text); }
 main .wf-prev-next > .wf-link { flex: 0 1 24rem; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: none; color: inherit; }

@@ -32,6 +32,10 @@ pub fn seconds(text: &str) -> Result<u64, &str> {
 - `# Errors`: When it fails, and what comes back
 - `assert_eq!(seconds("5m"), Ok(300));`: cargo test runs this, so it can't go out of date
 
+See also:
+- ERR-03 Panic on bugs, not on bad input
+- UNS-03 Document the contract of every `unsafe fn`
+
 Sources:
 - Microsoft M-CANONICAL-DOCS: [Documentation has canonical sections](https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-CANONICAL-DOCS)
 - Microsoft M-FIRST-DOC-SENTENCE: [First sentence is one line; approx. 15 words](https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-FIRST-DOC-SENTENCE)

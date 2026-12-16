@@ -32,6 +32,10 @@ fn first(bytes: &[u8]) -> Option<u8> {
 
 Note: This example shows the comment, not a reason to use `unsafe`. Here `bytes.first().copied()` is the right code.
 
+See also:
+- UNS-03 Document the contract of every `unsafe fn`
+- AI-03 Review generated code as if a stranger sent it
+
 Sources:
 - Chromium (Google): [Using unsafe code in first-party Chromium code](https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md)
 - Linux kernel: [Rust coding guidelines](https://docs.kernel.org/rust/coding-guidelines.html)

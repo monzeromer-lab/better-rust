@@ -1,6 +1,6 @@
 # Content review: proposed changes
 
-**Applied:** A to D, E1 to E5, F1 and F2. **Left for later:** E6, E7 and F3. The text below is the review
+**Applied:** everything, A to F. The text below is the review
 as it was written, before the changes. E2 and E5 have since found sources: the SEI CERT C standard and an
 article by an Amazon engineer.
 

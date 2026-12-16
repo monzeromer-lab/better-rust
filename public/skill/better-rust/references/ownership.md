@@ -34,6 +34,9 @@ Exceptions: Use `Arc` when threads really do share something, or when every othe
 
 Where sources differ: Microsoft recommends that long-lived service types, such as a database client, be cheap to `Clone` through an internal `Arc`. The `Arc` stays hidden inside the type, so the two rules agree.
 
+See also:
+- OWN-05 Break reference cycles with `Weak`
+
 Sources:
 - Google: [Avoid Rc and Arc](https://google.github.io/styleguide/rustguide.html#avoid-rc-and-arc)
 - Microsoft M-AVOID-WRAPPERS: [Avoid smart pointers and wrappers in APIs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-AVOID-WRAPPERS)
@@ -184,6 +187,9 @@ struct Node {
 
 Where sources differ: ANSSI goes further and rules out combining reference-counted recursion with interior mutability at all, which forbids this rule's example. In high-assurance code, use indices into a `Vec`.
 
+See also:
+- OWN-01 Prefer one owner to `Rc` and `Arc`
+
 Sources:
 - ANSSI MEM-MUT-REC-RC: [Avoid cyclic reference counted pointers](https://anssi-fr.github.io/rust-guide/standard.html#MEM-MUT-REC-RC)
 - ANSSI LANG-DROP-NO-CYCLE: [Do not allow cycles of reference-counted Drop](https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-NO-CYCLE)
@@ -222,6 +228,9 @@ assert_eq!("warn".parse(), Ok(Level::Warn));
 - `impl FromStr for Level`: This is what makes "warn".parse() work
 
 Note: The error is a `String` to keep the example short. ERR-05 shows what a library should return.
+
+See also:
+- ERR-05 Give a library its own error types
 
 Sources:
 - Google: [Implement known standard library traits instead of custom methods](https://google.github.io/styleguide/rustguide.html#implement-known-standard-library-traits-instead-of-custom-methods)

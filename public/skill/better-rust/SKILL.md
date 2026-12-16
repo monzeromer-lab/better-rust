@@ -75,6 +75,8 @@ When two rules pull apart, the first of these wins: sound, correct, secure, clea
 - API-07 SHOULD: Reach for concrete types, then generics, then `dyn`
 - API-08 CONSIDER: Leave room for public types to grow
 - API-09 SHOULD: Match every variant of your own enums (`clippy::wildcard_enum_match_arm`)
+- API-10 SHOULD: Check for breaking changes before you publish (`cargo semver-checks`)
+- API-11 SHOULD: Don't use `Deref` to imitate inheritance
 
 ## Ownership and traits
 

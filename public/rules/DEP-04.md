@@ -14,6 +14,9 @@ cargo outdated --root-deps-only
 
 - `--dry-run`: Shows what would change, and changes nothing
 
+See also:
+- DEP-02 Check for known vulnerabilities on every build
+
 Sources:
 - ANSSI LIBS-OUTDATED: [Check for outdated dependencies (cargo-outdated)](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-OUTDATED)
 - NIST PW.4.4: [Verify acquired components throughout their life cycles](https://csrc.nist.gov/pubs/sp/800/218/final)

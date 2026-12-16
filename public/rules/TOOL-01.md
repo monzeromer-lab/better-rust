@@ -15,6 +15,9 @@ components = ["clippy", "rustfmt"]
 
 - `"1.100.0"`: The exact version, so everyone builds with the same compiler
 
+See also:
+- DEP-01 Commit `Cargo.lock`
+
 Sources:
 - ANSSI DENV-STABLE: [Use a stable compilation toolchain](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-STABLE)
 - Google: [No unstable features](https://google.github.io/styleguide/rustguide.html#no-unstable-features)

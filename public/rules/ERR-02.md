@@ -48,6 +48,10 @@ impl Features {
 
 Note: The error is a `String` to keep the example short. ERR-05 shows what a library should return.
 
+See also:
+- ERR-01 Return `Result` for anything that can fail at runtime
+- SEC-04 Put a limit on everything you read
+
 Sources:
 - Cloudflare: [Cloudflare outage on November 18, 2025](https://blog.cloudflare.com/18-november-2025-outage/)
 - ANSSI LANG-LIMIT-PANIC-SRC: [Limit use of panic-ing functions](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC-SRC)

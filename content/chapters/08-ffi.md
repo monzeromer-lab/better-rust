@@ -69,6 +69,7 @@ pub struct Sample {
 ## FFI-04 Never take a Rust `enum`, `bool` or reference from C
 level: must
 sources: anssi:FFI-NOENUM, anssi:FFI-CKNONROBUST, anssi:FFI-INPUT-PTR, anssi:FFI-CKINRUST
+related: FFI-05
 
 Some bit patterns aren't valid for these types, and merely holding one is undefined behaviour. By the time you check it, it's too late. Accept an integer or a raw pointer, then convert it.
 

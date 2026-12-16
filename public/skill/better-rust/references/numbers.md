@@ -29,6 +29,10 @@ fn total(price_cents: u32, quantity: u32) -> Option<u32> {
 
 - `checked_mul`: Returns None when the total doesn't fit
 
+See also:
+- NUM-02 Turn overflow checks on in release builds
+- NUM-05 Rule out a bad divisor before you divide
+
 Sources:
 - ANSSI LANG-ARITH: [Use appropriate arithmetic operations regarding potential overflows](https://anssi-fr.github.io/rust-guide/integer.html#LANG-ARITH)
 - Safety-Critical Rust Consortium gui_dCquvqE1csI3: [Ensure that integer operations do not result in arithmetic overflow](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_dCquvqE1csI3.html)
@@ -50,6 +54,9 @@ overflow-checks = true
 - `overflow-checks = true`: Off by default in release builds
 
 Note: ANSSI documents this setting but doesn't require it. Recommending it for every release build is this guide's judgement.
+
+See also:
+- NUM-01 Say what happens on overflow
 
 Sources:
 - ANSSI LANG-ARITH: [Use appropriate arithmetic operations regarding potential overflows](https://anssi-fr.github.io/rust-guide/integer.html#LANG-ARITH)
@@ -138,6 +145,9 @@ fn pages(items: u32, per_page: NonZeroU32) -> u32 {
 - `per_page: NonZeroU32`: Zero can't be passed, so the division can't panic
 
 Where sources differ: Microsoft prefers plain numbers at public API boundaries and advises against `NonZero` there. Keep `NonZero` for internal code, and use `checked_div` in a public API.
+
+See also:
+- NUM-01 Say what happens on overflow
 
 Sources:
 - Safety-Critical Rust Consortium gui_kMbiWbn8Z6g5: [Do not divide by 0](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_kMbiWbn8Z6g5.html)

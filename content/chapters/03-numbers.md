@@ -7,6 +7,7 @@ group: correct
 level: must
 optional: clippy::arithmetic_side_effects
 sources: anssi:LANG-ARITH, scrc:gui_dCquvqE1csI3, google:reporting-errors
+related: NUM-02, NUM-05
 
 By default `+` panics in a debug build and wraps silently in a release build, so your tests and your users see different programs. Where a value can reach the limit, pick the behaviour by name: `checked_`, `saturating_`, `wrapping_` or `overflowing_`.
 

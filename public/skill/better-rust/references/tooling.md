@@ -19,6 +19,9 @@ components = ["clippy", "rustfmt"]
 
 - `"1.100.0"`: The exact version, so everyone builds with the same compiler
 
+See also:
+- DEP-01 Commit `Cargo.lock`
+
 Sources:
 - ANSSI DENV-STABLE: [Use a stable compilation toolchain](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-STABLE)
 - Google: [No unstable features](https://google.github.io/styleguide/rustguide.html#no-unstable-features)
@@ -41,6 +44,9 @@ unwrap_used = "warn"
 ```
 
 - `priority = -1`: Lets the single lints below override the group
+
+See also:
+- AI-02 Give the agent the checks, not only the rules
 
 Sources:
 - ANSSI DENV-LINTER: [Use linter regularly](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-LINTER)
@@ -121,6 +127,9 @@ cargo test
 ```
 
 - `git diff --quiet`: Stops if you have unstaged edits, so the diff shows only the fixes
+
+See also:
+- AI-03 Review generated code as if a stranger sent it
 
 Sources:
 - ANSSI DENV-AUTOFIX: [Manually check automatic fixes](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-AUTOFIX)

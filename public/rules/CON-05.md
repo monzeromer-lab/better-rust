@@ -31,6 +31,9 @@ if tx.try_send(vec![1]).is_err() {
 - `(QUEUE)`: The limit, and above it the reason for it
 - `.is_err()`: Full is a case you've decided about
 
+See also:
+- SEC-04 Put a limit on everything you read
+
 Sources:
 - Tokio: [mpsc: bounded and unbounded channels](https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html)
 - NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)

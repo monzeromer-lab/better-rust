@@ -33,6 +33,9 @@ fn upload(name: &str) -> Option<PathBuf> {
 
 Note: This checks the text of the path, not the disk. A symbolic link inside the folder can still lead out of it, so don't let users create links there.
 
+See also:
+- SEC-03 Never build a shell command from input
+
 Sources:
 - CISA and the FBI: [Eliminating directory traversal vulnerabilities in software](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-directory-traversal-vulnerabilities-software)
 - Rust standard library: [Path::join](https://doc.rust-lang.org/std/path/struct.Path.html#method.join)

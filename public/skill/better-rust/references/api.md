@@ -31,6 +31,9 @@ fn transfer(from: AccountId, to: AccountId, amount: Cents) {}
 
 - `from: AccountId, to: AccountId, amount: Cents`: The same mistake no longer compiles
 
+See also:
+- API-02 Check once, in the constructor
+
 Sources:
 - Rust project C-NEWTYPE: [Newtypes provide static distinctions](https://rust-lang.github.io/api-guidelines/type-safety.html#newtypes-provide-static-distinctions-c-newtype)
 - Google: [Newtypes versus type aliases](https://google.github.io/styleguide/rustguide.html#newtypes-versus-type-aliases)
@@ -75,6 +78,10 @@ impl TryFrom<u8> for Month {
 - `#[serde(try_from = "u8")]`: Sends JSON through the same check
 - `pub struct Month(u8);`: The field is private, so try_from is the only way in
 - `1..=12 =>`: Checked here and nowhere else
+
+See also:
+- UNS-04 Wrap unsafe code in a safe API that can't be misused
+- API-01 Give distinct things distinct types
 
 Sources:
 - Microsoft M-STRONG-TYPES-GUARD: [Newtypes guard their invariants](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-STRONG-TYPES-GUARD)
@@ -176,6 +183,9 @@ pub struct Endpoint {
 - `Debug, Clone, PartialEq, Eq, Hash`: Other crates can't add these for you later
 
 Where sources differ: Google's guide separates library code, which should anticipate these needs, from application code, which adds traits when something needs them.
+
+See also:
+- SEC-01 Keep secrets out of `Debug`, `Display` and logs
 
 Sources:
 - Rust project C-COMMON-TRAITS: [Types eagerly implement common traits](https://rust-lang.github.io/api-guidelines/interoperability.html#types-eagerly-implement-common-traits-c-common-traits)
@@ -283,6 +293,9 @@ impl Report {
 
 - `created_ms: u64) -> Self`: A test passes a plain number
 
+See also:
+- TEST-03 Make time, files and the network replaceable
+
 Sources:
 - Microsoft M-DI-HIERARCHY: [Prefer types over generics, generics over dyn traits](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-DI-HIERARCHY)
 - Google: [Generics versus dyn Trait](https://google.github.io/styleguide/rustguide.html#generics-versus-dyn-trait)
@@ -309,6 +322,10 @@ pub enum Compression {
 - `#[non_exhaustive]`: Other crates need a wildcard arm, so a new variant won't break them
 
 Exceptions: Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.
+
+See also:
+- API-09 Match every variant of your own enums
+- API-10 Check for breaking changes before you publish
 
 Sources:
 - Google: [Apply #[non_exhaustive] to publicly-exposed enums](https://google.github.io/styleguide/rustguide.html#apply-non_exhaustive-to-publicly-exposed-enums)
@@ -352,7 +369,103 @@ fn can_write(role: Role) -> bool {
 
 - `Role::Admin | Role::Editor => true,`: Add a role and this stops compiling until you decide
 
+See also:
+- API-08 Leave room for public types to grow
+
 Sources:
 - Google: [Don’t omit patterns on non_exhaustive enums when matching](https://google.github.io/styleguide/rustguide.html#dont-omit-patterns-on-non_exhaustive-enums-when-matching)
 - Google: [Prefer pattern matching over check-then-unwrap](https://google.github.io/styleguide/rustguide.html#prefer-pattern-matching-over-check-then-unwrap)
+
+## API-10 Check for breaking changes before you publish
+
+Level: Should
+Checked by: `cargo semver-checks`
+
+Cargo gives your users every release it considers compatible, often without them asking. If one of those breaks their build, they find out before you do. Some breaks are easy to miss: a new private field can take `Send` away from a public type, and a new variant breaks every exhaustive `match`. Run the check before each release. If it finds a break you mean to keep, raise the major version, or the middle number while you're still at 0.x.
+
+Avoid:
+
+```rust
+use std::rc::Rc;
+
+// Released as 1.4.1. Version 1.4.0 had no `cache`.
+pub struct Client {
+    base: String,
+    cache: Rc<str>,
+}
+```
+
+- `cache: Rc<str>`: Private, yet Client is no longer Send, so callers that spawn stop compiling
+
+Prefer:
+
+```bash
+cargo semver-checks
+cargo publish --dry-run
+```
+
+- `semver-checks`: Compares your public API with the last release
+- `--dry-run`: Packs and builds the crate, and uploads nothing
+
+Note: A clean result isn't proof. The tool can't compare types yet, so it misses a parameter that changes from `String` to `i64`. Read the changes to your public API as well.
+
+See also:
+- API-08 Leave room for public types to grow
+- DEP-05 Make features additive, and turn on only what you use
+
+Sources:
+- Cargo: [SemVer compatibility](https://doc.rust-lang.org/cargo/reference/semver.html)
+
+## API-11 Don't use `Deref` to imitate inheritance
+
+Level: Should
+
+`Deref` is for smart pointers such as `Box` and `Arc`. The compiler applies it without being asked, so a type that derefs to its "parent" is accepted wherever the parent is. It isn't inheritance either: the parent's methods never see your type. Hold the other type in a field, and write out the few methods you want to pass on.
+
+Avoid:
+
+```rust
+use std::ops::Deref;
+
+struct User { id: u32 }
+struct Admin { user: User }
+
+impl Deref for Admin {
+    type Target = User;
+    fn deref(&self) -> &User { &self.user }
+}
+
+fn delete(user: &User) -> u32 { user.id }
+
+delete(&admin); // Compiles.
+```
+
+- `type Target = User;`: An admin now counts as a user everywhere, and nothing says so
+- `delete(&admin);`: Was deleting an admin meant to be allowed?
+
+Prefer:
+
+```rust
+struct User { id: u32 }
+struct Admin { user: User }
+
+impl Admin {
+    fn as_user(&self) -> &User { &self.user }
+}
+
+fn delete(user: &User) -> u32 { user.id }
+
+delete(admin.as_user());
+```
+
+- `as_user(&self)`: Someone has to ask for it by name
+- `delete(admin.as_user());`: A reviewer can see what's being deleted
+
+Exceptions: Implement `Deref` when your type really is a pointer to one value it owns or borrows, as `Box`, `Arc` and `String` are.
+
+See also:
+- AI-04 Ask for Rust, not a translation into Rust
+
+Sources:
+- Rust project C-DEREF: [Only smart pointers implement `Deref` and `DerefMut`](https://rust-lang.github.io/api-guidelines/predictability.html#only-smart-pointers-implement-deref-and-derefmut-c-deref)
 

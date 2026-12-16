@@ -27,6 +27,9 @@ fn read_port(raw: &str) -> Result<u16, ParseIntError> {
 
 - `Result<u16, ParseIntError>`: The caller can see that this can fail, and how
 
+See also:
+- ERR-02 Never `unwrap` data that came from outside the process
+
 Sources:
 - Microsoft M-PANIC-ON-BUG: [Detected programming bugs are panics, not errors](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG)
 - Google: [Reporting errors](https://google.github.io/styleguide/rustguide.html#reporting-errors)

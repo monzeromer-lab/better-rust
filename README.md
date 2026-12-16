@@ -40,7 +40,9 @@ says which rule is wrong.
 
 A rule can also have `### Except` (when it doesn't apply), `### Note` and
 `### Differs` (where sources disagree). List a lint under `optional:` instead
-of `enforce:` if `content/setup/lints.toml` leaves it off.
+of `enforce:` if `content/setup/lints.toml` leaves it off. Put the ids of rules
+worth reading next under `related:`. Both pages get the link, so list each pair
+once.
 
 Then regenerate the data and the agent files:
 

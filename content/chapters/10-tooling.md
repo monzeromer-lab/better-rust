@@ -22,6 +22,7 @@ components = ["clippy", "rustfmt"]
 level: must
 enforce: cargo clippy --all-targets --all-features -- -D warnings
 sources: anssi:DENV-LINTER, microsoft:M-STATIC-VERIFICATION, nist:PW.7.2
+related: AI-02
 
 Most of the rules in this guide have a lint behind them. Set the lints in `Cargo.toml`, where everyone gets them, and deny warnings only in CI, so a new compiler doesn't break someone's local build. The Setup page has a complete file.
 
@@ -81,6 +82,7 @@ ANSSI requires these variables to be left alone. Compiler caches such as `sccach
 ## TOOL-06 Read automatic fixes before you commit them
 level: must
 sources: anssi:DENV-AUTOFIX, microsoft:M-DESIGN-FOR-AI
+related: AI-03
 
 `cargo fix` and `cargo clippy --fix` can change what a program does, and so can an AI agent. Run them on a clean working tree, read the diff, and run the tests.
 

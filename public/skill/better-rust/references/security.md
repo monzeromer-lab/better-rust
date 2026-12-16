@@ -45,6 +45,11 @@ assert!(!format!("{login:?}").contains("hunter2"));
 
 - `f.write_str("Password(…)")`: Every log line and panic message goes through here
 
+See also:
+- API-05 Implement the common traits
+- SEC-02 Wipe secrets from memory when you're done
+- PERF-04 Keep logging out of hot loops
+
 Sources:
 - Microsoft M-PUBLIC-DEBUG: [Public types are Debug](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DEBUG)
 - Microsoft M-PUBLIC-DISPLAY: [Public types meant to be read are Display](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DISPLAY)
@@ -70,6 +75,10 @@ assert_eq!(*key, [0u8; 32]);
 - `Zeroizing::new`: Wipes the key on drop, even if you forget
 
 Where sources differ: This was rule R23 in ANSSI's 2020 PDF. The current web edition no longer has it. It's kept here at a lower level, because the risk hasn't gone away.
+
+See also:
+- SEC-01 Keep secrets out of `Debug`, `Display` and logs
+- SEC-05 Don't leak on purpose
 
 Sources:
 - ANSSI (2020 PDF) R23: [Zero out memory of sensitive data after use](https://cyber.gouv.fr/sites/default/files/2020/06/anssi-guide-programming_rules_to_develop_secure_applications_with_rust-v1.0.pdf)
@@ -102,6 +111,10 @@ fn list(dir: &str) -> std::io::Result<std::process::Output> {
 
 - `.arg("--")`: Nothing after this is read as an option
 - `.arg(dir)`: Passed as one argument, with no shell to interpret it
+
+See also:
+- SEC-07 Never join a path from input without checking it
+- SEC-08 Bind values in SQL, never format them in
 
 Sources:
 - CISA and the FBI: [Eliminating OS command injection vulnerabilities](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-os-command-injection-vulnerabilities)
@@ -155,6 +168,12 @@ fn read_frame(mut input: impl Read) -> io::Result<Vec<u8>> {
 
 - `if len > MAX_FRAME`: Checked before any memory is set aside
 
+See also:
+- ERR-02 Never `unwrap` data that came from outside the process
+- CON-05 Bound every queue
+- TEST-04 Fuzz anything that parses untrusted bytes
+- PERF-02 Reserve space when you know the size
+
 Sources:
 - NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
 - ANSSI LANG-LIMIT-PANIC: [Limit panic use](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC)
@@ -177,6 +196,9 @@ mem_forget = "deny"
 - `mem_forget = "deny"`: Forgetting a value skips its Drop, and whatever Drop was wiping or closing
 
 Note: Leaking one value for the whole life of a program is common in applications, and ANSSI's rule doesn't allow it. `std::sync::LazyLock` or `OnceLock` usually does the same job without a leak.
+
+See also:
+- SEC-02 Wipe secrets from memory when you're done
 
 Sources:
 - ANSSI MEM-FORGET: [Do not use mem::forget](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-FORGET)
@@ -242,6 +264,9 @@ fn upload(name: &str) -> Option<PathBuf> {
 
 Note: This checks the text of the path, not the disk. A symbolic link inside the folder can still lead out of it, so don't let users create links there.
 
+See also:
+- SEC-03 Never build a shell command from input
+
 Sources:
 - CISA and the FBI: [Eliminating directory traversal vulnerabilities in software](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-directory-traversal-vulnerabilities-software)
 - Rust standard library: [Path::join](https://doc.rust-lang.org/std/path/struct.Path.html#method.join)
@@ -281,6 +306,9 @@ fn count(db: &Connection, name: &str) -> Result<i64> {
 - `[name]`: Sent beside the SQL, not inside it
 
 Note: Table and column names can't be bound. If a user picks one, look it up in a fixed list.
+
+See also:
+- SEC-03 Never build a shell command from input
 
 Sources:
 - CISA and the FBI: [Eliminating SQL injection vulnerabilities in software](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-sql-injection-vulnerabilities-software)

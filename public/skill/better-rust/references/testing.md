@@ -56,6 +56,9 @@ assert!(RETRY_MS.iter().sum::<u64>() < 5_000, "gives up within five seconds");
 
 - `is_sorted_by`: What has to stay true, whatever the numbers are
 
+See also:
+- AI-03 Review generated code as if a stranger sent it
+
 Sources:
 - Microsoft M-TAUTOLOGICAL-TESTS: [Tests do not assert ground truth](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-TAUTOLOGICAL-TESTS)
 
@@ -98,6 +101,9 @@ assert_eq!(count_errors(&b"ok\nERROR disk\n"[..]).unwrap(), 1);
 
 - `log: impl BufRead`: A file in production, a few bytes in a test
 
+See also:
+- API-07 Reach for concrete types, then generics, then `dyn`
+
 Sources:
 - Microsoft M-MOCKABLE-SYSCALLS: [I/O and system calls are mockable](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-MOCKABLE-SYSCALLS)
 - Microsoft M-IMPL-IO: [Accept `impl 'IO'` where feasible ('sans IO')](https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-IMPL-IO)
@@ -123,6 +129,9 @@ fuzz_target!(|data: &[u8]| {
 ```
 
 - `let _ = parser::parse_bytes(data);`: The fuzzer changes the bytes until this panics
+
+See also:
+- SEC-04 Put a limit on everything you read
 
 Sources:
 - NIST PW.8.2: [Scope, design and perform the testing, and record the results](https://csrc.nist.gov/pubs/sp/800/218/final)
