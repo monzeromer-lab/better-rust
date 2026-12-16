@@ -1,0 +1,200 @@
+[
+  {
+    "key": "anssi",
+    "name": "ANSSI",
+    "kind": "government",
+    "title": "Secure Rust Guidelines",
+    "url": "https://anssi-fr.github.io/rust-guide/",
+    "version": "Web edition, last changed May 2026",
+    "license": "Open Licence 2.0",
+    "about": "France's national cybersecurity agency wrote the only government guide we found that is about Rust itself. Its rules are strict, and it's aimed at software with high security needs.",
+    "rules": 42
+  },
+  {
+    "key": "anssi-pdf",
+    "name": "ANSSI (2020 PDF)",
+    "kind": "government",
+    "title": "Programming rules to develop secure applications with Rust, v1.0",
+    "url": "https://cyber.gouv.fr/sites/default/files/2020/06/anssi-guide-programming_rules_to_develop_secure_applications_with_rust-v1.0.pdf",
+    "version": "v1.0, 9 June 2020",
+    "license": "Open Licence",
+    "about": "The first edition of the guide above, with rules numbered R1 to R51. We cite the web edition wherever it still has the rule, and give the old R number next to it.",
+    "rules": 1
+  },
+  {
+    "key": "nist",
+    "name": "NIST",
+    "kind": "government",
+    "title": "Secure Software Development Framework (SP 800-218)",
+    "url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+    "version": "v1.1, February 2022",
+    "license": "Public domain",
+    "about": "The United States' general framework for secure development. It never mentions Rust. We cite it for process: building, reviewing, testing and third-party code.",
+    "rules": 14
+  },
+  {
+    "key": "microsoft",
+    "name": "Microsoft",
+    "kind": "company",
+    "title": "Pragmatic Rust Guidelines",
+    "url": "https://microsoft.github.io/rust-guidelines/",
+    "version": "Read December 2026",
+    "license": "MIT",
+    "about": "About ninety guidelines from teams that ship Rust at scale, with a chapter on AI agents. It's the most detailed source for library design, errors and panics.",
+    "rules": 55
+  },
+  {
+    "key": "google",
+    "name": "Google",
+    "kind": "company",
+    "title": "Rust Style Guide",
+    "url": "https://google.github.io/styleguide/rustguide.html",
+    "version": "Read December 2026",
+    "license": "CC BY 3.0",
+    "about": "Google's house style, which Android, Chromium and other codebases are expected to adopt. Strong on readability and everyday choices.",
+    "rules": 31
+  },
+  {
+    "key": "android",
+    "name": "Android (Google)",
+    "kind": "company",
+    "title": "Rust in Android: move fast and fix things",
+    "url": "https://blog.google/security/rust-in-android-move-fast-fix-things/",
+    "version": "13 November 2025",
+    "license": "Article",
+    "about": "Google's own measurements from about five million lines of Rust, with an account of a memory-safety bug in unsafe Rust that was caught before release.",
+    "rules": 1
+  },
+  {
+    "key": "chromium",
+    "name": "Chromium (Google)",
+    "kind": "company",
+    "title": "Rust documentation in the Chromium source tree",
+    "url": "https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md",
+    "version": "Read December 2026",
+    "license": "BSD 3-Clause",
+    "about": "When unsafe code is allowed in the browser, how to comment it, and how to design APIs around C++.",
+    "rules": 7
+  },
+  {
+    "key": "fuchsia",
+    "name": "Fuchsia (Google)",
+    "kind": "company",
+    "title": "Unsafe code in Rust",
+    "url": "https://fuchsia.googlesource.com/fuchsia/+/master/docs/development/languages/rust/unsafe.md",
+    "version": "Read December 2026",
+    "license": "BSD-style",
+    "about": "Rules for unsafe code in an operating system, where a dedicated reviewer looks at each change.",
+    "rules": 3
+  },
+  {
+    "key": "aws",
+    "name": "Amazon Web Services",
+    "kind": "company",
+    "title": "How open source projects are using Kani",
+    "url": "https://aws.amazon.com/blogs/opensource/how-open-source-projects-are-using-kani-to-write-better-software-in-rust/",
+    "version": "6 November 2023",
+    "license": "Article",
+    "about": "What model checking found in Firecracker, the virtual machine monitor behind AWS Lambda.",
+    "rules": 2
+  },
+  {
+    "key": "cloudflare",
+    "name": "Cloudflare",
+    "kind": "company",
+    "title": "Cloudflare outage on November 18, 2025",
+    "url": "https://blog.cloudflare.com/18-november-2025-outage/",
+    "version": "18 November 2025",
+    "license": "Article",
+    "about": "A public post-mortem that shows what one unwrap on outside data can cost.",
+    "rules": 2
+  },
+  {
+    "key": "mozilla",
+    "name": "Mozilla",
+    "kind": "company",
+    "title": "cargo vet",
+    "url": "https://mozilla.github.io/cargo-vet/",
+    "version": "Read December 2026",
+    "license": "Apache 2.0 or MIT",
+    "about": "The tool Mozilla built to record who has audited each dependency.",
+    "rules": 1
+  },
+  {
+    "key": "linux",
+    "name": "Linux kernel",
+    "kind": "project",
+    "title": "Rust coding guidelines",
+    "url": "https://docs.kernel.org/rust/coding-guidelines.html",
+    "version": "Read December 2026",
+    "license": "GPL 2.0",
+    "about": "Short and strict. The clearest statement of what a SAFETY comment is for.",
+    "rules": 7
+  },
+  {
+    "key": "api",
+    "name": "Rust project",
+    "kind": "project",
+    "title": "Rust API Guidelines",
+    "url": "https://rust-lang.github.io/api-guidelines/",
+    "version": "Read December 2026",
+    "license": "Apache 2.0 or MIT",
+    "about": "The official checklist for library APIs. Google, Microsoft and ANSSI all build on it.",
+    "rules": 17
+  },
+  {
+    "key": "scrc",
+    "name": "Safety-Critical Rust Consortium",
+    "kind": "project",
+    "title": "Safety-Critical Rust Coding Guidelines",
+    "url": "https://coding-guidelines.arewesafetycriticalyet.org/",
+    "version": "Drafts, read December 2026",
+    "license": "CC BY 4.0, Apache 2.0 or MIT",
+    "about": "A Rust Foundation group writing rules for cars, aircraft and medical devices. Everything we cite from it is still marked as a draft.",
+    "rules": 5
+  },
+  {
+    "key": "clippy",
+    "name": "Clippy",
+    "kind": "project",
+    "title": "Clippy lint list",
+    "url": "https://rust-lang.github.io/rust-clippy/stable/index.html",
+    "version": "Read December 2026",
+    "license": "Apache 2.0 or MIT",
+    "about": "The official linter. Its lint names appear on the “Checked by” line of a rule.",
+    "rules": 1
+  },
+  {
+    "key": "std",
+    "name": "Rust standard library",
+    "kind": "project",
+    "title": "Standard library documentation",
+    "url": "https://doc.rust-lang.org/std/",
+    "version": "Read December 2026",
+    "license": "Apache 2.0 or MIT",
+    "about": "Cited for behaviour the library itself guarantees.",
+    "rules": 1
+  },
+  {
+    "key": "tokio",
+    "name": "Tokio",
+    "kind": "project",
+    "title": "Tokio documentation",
+    "url": "https://docs.rs/tokio/latest/tokio/",
+    "version": "Read December 2026",
+    "license": "MIT",
+    "about": "The most widely used async runtime, cited for how tasks, locks and channels behave.",
+    "rules": 3
+  },
+  {
+    "key": "zeroize",
+    "name": "zeroize",
+    "kind": "project",
+    "title": "zeroize crate documentation",
+    "url": "https://docs.rs/zeroize/latest/zeroize/",
+    "version": "Read December 2026",
+    "license": "Apache 2.0 or MIT",
+    "about": "The crate ANSSI's 2020 guide names for wiping secrets.",
+    "rules": 1
+  }
+]

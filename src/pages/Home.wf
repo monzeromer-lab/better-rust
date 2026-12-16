@@ -1,0 +1,54 @@
+page Home(path: "/", title: "Better Rust", description: "Rules for writing Rust, each one linked to the government or company guideline it comes from.") {
+    state search = ""
+    derived words = search.trim().toLowerCase().split(" ").filter(w => w != "")
+    derived found = INDEX.filter(r => words.every(w => r.find.includes(w)))
+    // A rule's text starts with its id and title, so an early match is a close one.
+    derived closest = found.toSorted((a: RuleEntry, b: RuleEntry) => a.find.indexOf(words[0] ?? "") - b.find.indexOf(words[0] ?? ""))
+
+    Band {
+        Heading("Rules for writing better Rust", class: "display").h1
+        Row(class: "opening") {
+            Text("{INDEX.length} rules, each one linked to the government or company guideline it comes from. Written for people, and for the AI agents that write code with them.", class: "lead")
+            Input(bind: search, aria-label: "Search the rules", placeholder: "Search {INDEX.length} rules", class: "big-search").search
+        }
+        if words.length > 0 {
+            Stack(class: "results") {
+                Text("{if found.length == 1 { "1 rule" } else { "{found.length} rules" }} found", role: "status", class: "results__count")
+                for r in closest.slice(0, 8) by r.id { RuleRow(r) }
+                if found.length == 0 { Text("Try a shorter word, or the name of a lint or a source.") }
+                if found.length > 8 { Link("Search and filter all the rules", to: "/rules") }
+            }
+        }
+    }
+    for g in GROUPS by g.key {
+        Section(class: "band band--{g.key} group") {
+            Heading(g.title).h2
+            Grid(class: "group__chapters") {
+                for c in CHAPTERS.filter(c => c.group == g.key) by c.slug {
+                    Link(to: "/guide/{c.slug}", class: "chapter") {
+                        Text(c.title, class: "chapter__title")
+                        Text(c.lead)
+                        Text("{c.count} rules", class: "chapter__count")
+                    }
+                }
+            }
+        }
+    }
+    Part("What the levels mean") {
+        DescriptionList(class: "levels") {
+            DescriptionList.Item {
+                DescriptionList.Term { LevelPlate(.must) }
+                DescriptionList.Details { Text("Breaking the rule risks undefined behaviour, a security hole, an outage or a build nobody can reproduce.") }
+            }
+            DescriptionList.Item {
+                DescriptionList.Term { LevelPlate(.should) }
+                DescriptionList.Details { Text("Follow it unless you can say why not.") }
+            }
+            DescriptionList.Item {
+                DescriptionList.Term { LevelPlate(.consider) }
+                DescriptionList.Details { Text("It depends on your project. Weigh it up.") }
+            }
+        }
+        Text("The levels are this guide's own judgement, because the sources use different scales. Where they disagree, the rule says so.")
+    }
+}

@@ -1,0 +1,20 @@
+app {
+    Navbar(class: "site-header") {
+        Navbar.Brand { Link("Better Rust", to: "/") }
+        Navbar.Links {
+            Link("All rules", to: "/rules")
+            Link("Project setup", to: "/setup")
+            Link("For AI agents", to: "/agents")
+            Link("Sources", to: "/sources")
+        }
+        Navbar.Actions { ThemeToggle }
+    }
+    Router
+    Section(class: "site-footer", role: "contentinfo") {
+        Text("The rules are our own wording, drawn from the sources and checked against them in December 2026. Every Rust example is compiled, and run where it can be, each time the guide is tested.")
+        Row(gap: .lg, class: "site-footer__links") {
+            Link("Where sources differ", to: "/differences")
+            Link("llms.txt", to: "/llms.txt", target: "_blank")
+        }
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "Better Rust",
+  "version": "1.0.0",
+  "author": "",
+  "theme": { "name": "Day", "dark": "Night" },
+  "build": {
+    "output": "./build",
+    "output_type": "static",
+    "minify": true,
+    "ssg": true,
+    "csp": true
+  },
+  "dev": { "port": 3000 },
+  "meta": {
+    "title": "Better Rust",
+    "description": "Rules for writing Rust, each one linked to the government or company guideline it comes from.",
+    "lang": "en"
+  }
+}

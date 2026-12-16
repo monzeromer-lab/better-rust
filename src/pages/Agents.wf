@@ -1,0 +1,62 @@
+const COPY_SKILL = "mkdir -p ~/.claude/skills && cp -r public/skill/better-rust ~/.claude/skills/"
+const COPY_BRIEF = "mkdir -p docs && cp path/to/better-rust-code/public/better-rust.md docs/"
+
+page Agents(path: "/agents", title: "For AI agents · Better Rust", description: "The guide as plain text, JSON and a skill, and how to point an agent at it.") {
+    derived instructions = SETUP.find(f => f.name == "agents.md")
+
+    Band(group: "agents") {
+        Heading("For AI agents").h1
+        Text("The whole guide is also plain text, so an agent can read it without loading a web page. Give it the short version, and let it fetch a rule in full when it needs one.", class: "lead")
+    }
+    Part("What to fetch") {
+        Table(caption: "Versions of the guide for agents", class: "files") {
+            Table.Head {
+                Table.Row {
+                    Table.Cell("File")
+                    Table.Cell("What's in it")
+                    Table.Cell("Size")
+                }
+            }
+            Table.Body {
+                Table.Row {
+                    Table.Cell { Link("/llms.txt", to: "/llms.txt", target: "_blank") }
+                    Table.Cell("An index with a link to each rule. Start here.")
+                    Table.Cell("7 kB")
+                }
+                Table.Row {
+                    Table.Cell { Link("/better-rust.md", to: "/better-rust.md", target: "_blank") }
+                    Table.Cell("Every rule on one line, with the lint that checks it.")
+                    Table.Cell("8 kB")
+                }
+                Table.Row {
+                    Table.Cell { Link("/rules/ERR-01.md", to: "/rules/ERR-01.md", target: "_blank") }
+                    Table.Cell("One rule in full. Put any rule's id in the address.")
+                    Table.Cell("1 kB")
+                }
+                Table.Row {
+                    Table.Cell { Link("/llms-full.txt", to: "/llms-full.txt", target: "_blank") }
+                    Table.Cell("Every rule, example and source.")
+                    Table.Cell("105 kB")
+                }
+                Table.Row {
+                    Table.Cell { Link("/rules.json", to: "/rules.json", target: "_blank") }
+                    Table.Cell("The same as data, for tools and bots.")
+                    Table.Cell("155 kB")
+                }
+            }
+        }
+    }
+    Part("Add it to a project") {
+        Text("Copy the short version into the repository, then add these lines to AGENTS.md or CLAUDE.md. They rely on the check script from the setup page.")
+        CodeBlock(COPY_BRIEF, language: "bash").copy
+        if let f = instructions { CodeSample("AGENTS.md", html: f.html, code: f.code) }
+        Link("Get the check script", to: "/setup")
+    }
+    Part("Install it as a skill") {
+        Text("Agents that support skills load this one when they work on Rust, and open only the chapter they need. For Claude Code, run this in the guide's repository:")
+        CodeBlock(COPY_SKILL, language: "bash").copy
+    }
+    Part("Ask for ids in reviews") {
+        Text("Ask the agent to cite a rule's id with each finding, such as ERR-02. You can then look up the rule and its source, rather than take the agent's word for it.")
+    }
+}

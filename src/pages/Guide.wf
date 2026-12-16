@@ -1,0 +1,30 @@
+page Guide(
+    path: "/guide/:slug",
+    slug: String,
+    paths: CHAPTERS.map(c => c.slug),
+    title: "{CHAPTERS.find(c => c.slug == slug)?.title ?? "Not found"} · Better Rust",
+    description: "{CHAPTERS.find(c => c.slug == slug)?.lead ?? "No such chapter."}"
+) {
+    derived chapter = CHAPTERS.find(c => c.slug == slug)
+    derived rules = INDEX.filter(entry => entry.slug == slug)
+
+    if let c = chapter {
+        Band(group: c.group) {
+            Heading(c.title).h1
+            Text(c.lead, class: "lead")
+        }
+        Row(class: "with-tabs") {
+            Stack(class: "main-column") {
+                Stack(class: "rule-list") {
+                    for r in rules by r.id { RuleRow(r) }
+                }
+            }
+            ChapterTabs(current: slug)
+        }
+    } else {
+        Band {
+            Heading("No such chapter").h1
+            Link("See all the chapters", to: "/")
+        }
+    }
+}

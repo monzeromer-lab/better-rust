@@ -1,0 +1,70 @@
+# The WebFluent 8.1.0 reference, a file a section
+
+Read [core.md](core.md) first: it covers most sites and apps. For anything else, read only the section you need — every file you read stays in your context for the rest of the session, and the whole reference is about 256 kB. Or ask the compiler: `wf components Name`, `wf explain CODE`, `wf scope FILE:LINE`, `wf config schema`.
+
+- [Project Structure](language/project-structure.md) — 2 kB
+- [CLI](language/cli.md) — 17 kB
+- [Core Syntax](language/core-syntax.md) — 1 kB
+  - [Pages](language/pages.md) — 4 kB
+  - [Components](language/components.md) — 5 kB
+  - [Types and enums](language/types-and-enums.md) — 1 kB
+  - [Built-in types](language/built-in-types.md) — 6 kB
+  - [Dictionaries, functions, aliases, JSON and results](language/dictionaries-functions-aliases-json-and-results.md) — 4 kB
+  - [Constants and `env`](language/constants-and-env.md) — 2 kB
+  - [Images](language/images.md) — 4 kB
+  - [Attributes](language/attributes.md) — 3 kB
+  - [App (Router + Layout)](language/app-router-layout.md) — 2 kB
+  - [Stores (Shared State)](language/stores-shared-state.md) — 2 kB
+  - [State & Reactivity](language/state-reactivity.md) — 3 kB
+  - [Events](language/events.md) — 6 kB
+  - [Validation](language/validation.md) — 3 kB
+  - [Actions, `let`, `return` and `await`](language/actions-let-return-and-await.md) — 2 kB
+  - [Browser Globals](language/browser-globals.md) — 3 kB
+  - [Expressions](language/expressions.md) — 2 kB
+  - [Formatting](language/formatting.md) — 2 kB
+  - [Control Flow](language/control-flow.md) — 2 kB
+  - [Data Fetching](language/data-fetching.md) — 5 kB
+  - [API services](language/api-services.md) — 19 kB
+  - [WebSockets, streams and channels](language/websockets-streams-and-channels.md) — 6 kB
+  - [Network status](language/network-status.md) — 1 kB
+  - [Offline](language/offline.md) — 4 kB
+  - [Optimistic updates](language/optimistic-updates.md) — 1 kB
+  - [JavaScript interop](language/javascript-interop.md) — 4 kB
+  - [Portals](language/portals.md) — 2 kB
+  - [External libraries](language/external-libraries.md) — 2 kB
+  - [Custom elements](language/custom-elements.md) — 1 kB
+  - [Publishing custom elements](language/publishing-custom-elements.md) — 1 kB
+  - [Desktop and mobile apps (Tauri, Electron)](language/desktop-and-mobile-apps-tauri-electron.md) — 3 kB
+  - [Navigation](language/navigation.md) — 1 kB
+  - [Toasts, confirmations and announcements](language/toasts-confirmations-and-announcements.md) — 2 kB
+  - [Indented syntax (`.wfx`)](language/indented-syntax-wfx.md) — 3 kB
+- [Built-in Components](language/built-in-components.md) — 1 kB
+  - [Layout](language/layout.md) — 5 kB
+  - [Navigation](language/navigation-2.md) — 5 kB
+  - [Data Display](language/data-display.md) — 4 kB
+  - [Form & Input](language/form-input.md) — 8 kB
+  - [Content](language/content.md) — 3 kB
+  - [Feedback](language/feedback.md) — 6 kB
+  - [Actions](language/actions.md) — 3 kB
+  - [Media](language/media.md) — 3 kB
+  - [Typography](language/typography.md) — 3 kB
+  - [Component Details](language/component-details.md) — 4 kB
+  - [Icon System](language/icon-system.md) — 2 kB
+- [Flags Reference](language/flags-reference.md) — 2 kB
+- [Animation](language/animation.md) — 5 kB
+- [Styling](language/styling.md) — 11 kB
+- [Build output](language/build-output.md) — 6 kB
+- [Runtime](language/runtime.md) — 6 kB
+- [SEO and link previews](language/seo-and-link-previews.md) — 4 kB
+- [Security](language/security.md) — 7 kB
+- [i18n (Internationalization)](language/i18n-internationalization.md) — 4 kB
+- [SSG (Static Site Generation)](language/ssg-static-site-generation.md) — 1 kB
+- [PDF Output](language/pdf-output.md) — 8 kB
+- [Slides Output (PDF Slide Decks)](language/slides-output-pdf-slide-decks.md) — 4 kB
+- [Strings](language/strings.md) — 2 kB
+- [Compiler diagnostics](language/compiler-diagnostics.md) — 25 kB
+- [Migrating](language/migrating.md) — 4 kB
+- [Configuration Reference (webfluent.app.json)](language/configuration-reference-webfluent-app-json.md) — 4 kB
+- [Template Engine (Server-Side Rendering)](language/template-engine-server-side-rendering.md) — 10 kB
+- [For agents](language/for-agents.md) — 6 kB
+- [Key Rules](language/key-rules.md) — 4 kB

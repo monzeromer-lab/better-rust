@@ -1,0 +1,49 @@
+page Rules(path: "/rules", title: "All rules · Better Rust", description: "Search every rule by word, level, lint or source.") {
+    state search = ""
+    state level = "all"
+    state org = "all"
+    derived words = search.trim().toLowerCase().split(" ").filter(w => w != "")
+    derived shown = INDEX.filter(r =>
+        words.every(w => r.find.includes(w))
+        && (level == "all" || r.level == level)
+        && (org == "all" || r.orgs.includes(org))
+    )
+
+    Band {
+        Heading("All rules").h1
+        Stack(gap: .md, class: "filters") {
+            Input(bind: search, label: "Search", hint: "A word, a lint such as unwrap_used, or a source's own code such as M-UNSAFE or R14").search
+            Row(gap: .md, align: .end).stacks {
+                ToggleGroup(bind: level, label: "Level") {
+                    ToggleGroup.Item("All", value: "all")
+                    ToggleGroup.Item("Must", value: "must")
+                    ToggleGroup.Item("Should", value: "should")
+                    ToggleGroup.Item("Consider", value: "consider")
+                }
+                Select(bind: org, label: "Source") {
+                    Select.Option("Any source", value: "all")
+                    for s in SOURCES by s.key { Select.Option(s.name, value: s.name) }
+                }
+            }
+        }
+    }
+    Stack(class: "main-column main-column--rules") {
+        Text("{shown.length} of {INDEX.length} rules", role: "status", class: "result-count")
+
+        if shown.length == 0 {
+            EmptyState(title: "No rule matches", text: "Try a shorter word, or clear the filters.") {
+                Button("Clear the filters") {
+                    on click {
+                        search = ""
+                        level = "all"
+                        org = "all"
+                    }
+                }
+            }
+        } else {
+            Stack(class: "rule-list") {
+                for r in shown by r.id { RuleRow(r) }
+            }
+        }
+    }
+}

@@ -1,0 +1,8 @@
+/// Every chapter, as the coloured tabs down the edge of a handbook.
+component ChapterTabs(current: String) {
+    Stack(class: "tabs", role: "navigation", aria-label: "Chapters") {
+        for c in CHAPTERS by c.slug {
+            Link(c.title, to: "/guide/{c.slug}", class: "tab tab--{c.group} {if c.slug == current { "is-here" } else { "" }}")
+        }
+    }
+}

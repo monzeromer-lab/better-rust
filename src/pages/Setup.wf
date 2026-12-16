@@ -1,0 +1,34 @@
+/// The setup file called `name`, under its path in a project.
+component SetupSample(_ name: String, label: String) {
+    derived file = SETUP.find(f => f.name == name)
+    if let f = file { CodeSample(label, html: f.html, code: f.code) }
+}
+
+page Setup(path: "/setup", title: "Project setup · Better Rust", description: "Files that make Cargo, Clippy and CI enforce the rules.") {
+    Band(group: "healthy") {
+        Heading("Project setup").h1
+        Text("Copy these files into a project, and Cargo, Clippy and CI will check many of the rules for you. This guide's own tools are built with the same lints.", class: "lead")
+    }
+    Part("Lints") {
+        Text("Each lint names the rule it checks. A new project can take them all. In an existing one, start with the unsafe and async lints, then add the rest one at a time.")
+        SetupSample("lints.toml", label: "Cargo.toml")
+        Text("Tests may unwrap and panic, so tell Clippy to allow it there.")
+        SetupSample("clippy.toml", label: "clippy.toml")
+    }
+    Part("Release profile") {
+        Text("Stop on integer overflow in release builds too.")
+        SetupSample("profile.toml", label: "Cargo.toml")
+    }
+    Part("Toolchain") {
+        Text("Pin one stable compiler for everyone. Change the number to the current stable release.")
+        SetupSample("rust-toolchain.toml", label: "rust-toolchain.toml")
+    }
+    Part("Dependencies") {
+        Text("Used by cargo-deny, which checks for known vulnerabilities, licences and where crates come from. Set the licence list to what your project accepts.")
+        SetupSample("deny.toml", label: "deny.toml")
+    }
+    Part("One command that checks everything") {
+        Text("Run the same script by hand, in CI and from an agent, so that “it passes” always means the same thing. If you have unsafe code, run Miri as well.")
+        SetupSample("ci.sh", label: "ci/check.sh")
+    }
+}

@@ -1,0 +1,105 @@
+    <section class="wf-section band band--correct">
+        <div class="wf-row rule-nav" role="navigation" aria-label="Rules in this chapter">
+            <a class="wf-link rule-nav__chapter" href="/guide/errors">Errors and panics</a>
+            <div class="wf-row rule-nav__numbers">
+                <a class="wf-link number" href="/rules/ERR-01" aria-label="ERR-01">1</a>
+                <a class="wf-link number" href="/rules/ERR-02" aria-label="ERR-02">2</a>
+                <a class="wf-link number" href="/rules/ERR-03" aria-label="ERR-03">3</a>
+                <a class="wf-link number" href="/rules/ERR-04" aria-label="ERR-04">4</a>
+                <a class="wf-link number" href="/rules/ERR-05" aria-label="ERR-05">5</a>
+                <a class="wf-link number" href="/rules/ERR-06" aria-label="ERR-06">6</a>
+                <a class="wf-link number" href="/rules/ERR-07" aria-label="ERR-07">7</a>
+                <a class="wf-link number" href="/rules/ERR-08" aria-label="ERR-08">8</a>
+            </div>
+        </div>
+        <h1 class="wf-heading">
+            <p class="wf-text">Return </p>
+            <code class="wf-code">Result</code>
+            <p class="wf-text"> for anything that can fail at runtime</p>
+        </h1>
+        <div class="wf-row rule-facts">
+            <p class="wf-text level level--must">Must</p>
+            <p class="wf-text">ERR-01</p>
+        </div>
+    </section>
+    <div class="wf-row with-tabs">
+        <div class="wf-stack main-column">
+            <div class="wf-markdown why">
+<p>I/O, parsing, network replies and anything a user typed can fail while your code is correct. Those failures belong in the return type, where the caller has to deal with them. Use <code>Option</code> when the only useful answer is &quot;there isn't one&quot;.</p>
+            </div>
+            <section class="wf-section sample sample--avoid" data-verdict="avoid">
+                <div class="wf-row wf-align--center wf-justify--between sample__bar">
+                    <h2 class="wf-heading">Avoid</h2>
+                </div>
+                <div class="wf-html"><pre tabindex="0"><code><span class="line"><span class="tok-keyword">fn</span> <span class="tok-call">read_port</span>(raw: &amp;str) -&gt; u16 {
+</span><span class="line line--on">    raw.<span class="tok-call">parse</span>().<span class="tok-call">unwrap</span>()
+</span><span class="remark"><span class="remark__at" aria-hidden="true">    ^^^^^^^^^^^^^^^^^^^^</span><span class="remark__text"><span class="remark__pad" aria-hidden="true">    </span><span>A typo in the input stops the whole program</span></span></span><span class="line">}
+</span></code></pre></div>
+            </section>
+            <section class="wf-section sample sample--prefer" data-verdict="prefer">
+                <div class="wf-row wf-align--center wf-justify--between sample__bar">
+                    <h2 class="wf-heading">Prefer</h2>
+                    <button class="wf-btn wf-copy-button button" type="button">Copy</button>
+                </div>
+                <div class="wf-html"><pre tabindex="0"><code><span class="line"><span class="tok-keyword">use</span> std::num::<span class="tok-type">ParseIntError</span>;
+</span><span class="line">
+</span><span class="line line--on"><span class="tok-keyword">fn</span> <span class="tok-call">read_port</span>(raw: &amp;str) -&gt; <span class="tok-type">Result</span>&lt;u16, <span class="tok-type">ParseIntError</span>&gt; {
+</span><span class="remark"><span class="remark__at" aria-hidden="true">                           ^^^^^^^^^^^^^^^^^^^^^^^^^^</span><span class="remark__text"><span class="remark__pad" aria-hidden="true">                           </span><span>The caller can see that this can fail, and how</span></span></span><span class="line">    raw.<span class="tok-call">trim</span>().<span class="tok-call">parse</span>()
+</span><span class="line">}
+</span></code></pre></div>
+            </section>
+            <section class="wf-section aside">
+                <h2 class="wf-heading">Sources</h2>
+                <ul class="wf-list citations">
+                    <li class="wf-list__item">
+                        <p class="wf-text citations__org">Microsoft</p>
+                        <a class="wf-link" href="https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG">Detected programming bugs are panics, not errors</a>
+                        <code class="wf-code">M-PANIC-ON-BUG</code>
+                    </li>
+                    <li class="wf-list__item">
+                        <p class="wf-text citations__org">Google</p>
+                        <a class="wf-link" href="https://google.github.io/styleguide/rustguide.html#reporting-errors">Reporting errors</a>
+                    </li>
+                    <li class="wf-list__item">
+                        <p class="wf-text citations__org">ANSSI</p>
+                        <a class="wf-link" href="https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC">Limit panic use</a>
+                        <code class="wf-code">LANG-LIMIT-PANIC</code>
+                        <p class="wf-text">R14 in the 2020 PDF</p>
+                    </li>
+                    <li class="wf-list__item">
+                        <p class="wf-text citations__org">Linux kernel</p>
+                        <a class="wf-link" href="https://docs.kernel.org/rust/coding-guidelines.html">Rust coding guidelines</a>
+                    </li>
+                </ul>
+            </section>
+            <section class="wf-section aside">
+                <h2 class="wf-heading">Checked by</h2>
+                <div class="wf-row checks">
+                    <code class="wf-code">clippy::unwrap_used</code>
+                    <code class="wf-code">clippy::panic_in_result_fn</code>
+                </div>
+            </section>
+            <nav class="wf-prev-next" aria-label="More rules">
+                <a class="wf-link" href="/rules/ERR-02" rel="next" data-dir="next">
+                    <p class="wf-text wf-text--small wf-text--muted">Next</p>
+                    <p class="wf-text wf-text--bold">ERR-02 Never unwrap data that came from outside the process</p>
+                </a>
+            </nav>
+        </div>
+        <div class="wf-stack tabs" role="navigation" aria-label="Chapters">
+            <a class="wf-link tab tab--correct is-here" href="/guide/errors">Errors and panics</a>
+            <a class="wf-link tab tab--correct" href="/guide/unsafe">Unsafe code</a>
+            <a class="wf-link tab tab--correct" href="/guide/numbers">Numbers and indexing</a>
+            <a class="wf-link tab tab--design" href="/guide/api">Types and API design</a>
+            <a class="wf-link tab tab--design" href="/guide/ownership">Ownership and traits</a>
+            <a class="wf-link tab tab--design" href="/guide/concurrency">Concurrency and async</a>
+            <a class="wf-link tab tab--safe" href="/guide/security">Secrets and untrusted input</a>
+            <a class="wf-link tab tab--safe" href="/guide/ffi">Foreign function interface</a>
+            <a class="wf-link tab tab--safe" href="/guide/dependencies">Dependencies</a>
+            <a class="wf-link tab tab--healthy" href="/guide/tooling">Toolchain and lints</a>
+            <a class="wf-link tab tab--healthy" href="/guide/testing">Testing</a>
+            <a class="wf-link tab tab--healthy" href="/guide/docs">Names and documentation</a>
+            <a class="wf-link tab tab--healthy" href="/guide/performance">Performance</a>
+            <a class="wf-link tab tab--agents" href="/guide/agents-code">Working with AI agents</a>
+        </div>
+    </div>

@@ -1,0 +1,34 @@
+# Cargo.toml (in a workspace, use [workspace.lints.*] at the root and
+# `lints.workspace = true` in each crate)
+
+[lints.rust]
+unsafe_code = "forbid" # UNS-01. Use "warn" in a crate that needs unsafe.
+missing_debug_implementations = "warn" # API-05
+missing_docs = "warn" # DOC-03. Libraries only.
+unsafe_op_in_unsafe_fn = "deny" # UNS-03
+unused_lifetimes = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+# Errors and panics
+unwrap_used = "warn" # ERR-01, ERR-02, ERR-04
+panic_in_result_fn = "warn" # ERR-01
+let_underscore_must_use = "warn" # ERR-08
+map_err_ignore = "warn" # ERR-08
+
+# Unsafe code
+undocumented_unsafe_blocks = "deny" # UNS-02
+multiple_unsafe_ops_per_block = "warn" # UNS-05
+mem_forget = "deny" # SEC-05
+
+# Async
+await_holding_lock = "deny" # CON-02
+
+# Overrides
+allow_attributes = "warn" # TOOL-04
+allow_attributes_without_reason = "warn" # TOOL-04
+
+# Turn these on as well where bad input must never cause a panic.
+# arithmetic_side_effects = "warn" # NUM-01
+# indexing_slicing = "warn" # NUM-04

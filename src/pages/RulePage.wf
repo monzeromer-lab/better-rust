@@ -1,0 +1,18 @@
+page RulePage(
+    path: "/rules/:id",
+    id: String,
+    paths: INDEX.map(r => r.id),
+    title: "{RULES.find(r => r.id == id)?.title ?? "Not found"} · Better Rust",
+    description: "{id}: {RULES.find(r => r.id == id)?.title ?? "no such rule"}. Why, with examples and sources."
+) {
+    derived rule = RULES.find(r => r.id == id)
+
+    if let r = rule {
+        RuleArticle(r)
+    } else {
+        Band {
+            Heading("No such rule").h1
+            Link("Search all the rules", to: "/rules")
+        }
+    }
+}

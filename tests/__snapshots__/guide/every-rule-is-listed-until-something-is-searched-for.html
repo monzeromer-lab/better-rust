@@ -1,0 +1,721 @@
+    <section class="wf-section band band--plain">
+        <h1 class="wf-heading">All rules</h1>
+        <div class="wf-stack wf-gap--md filters">
+            <div class="wf-field">
+                <label class="wf-label" for="wf-field-1">Search</label>
+                <input class="wf-input" type="search" id="wf-field-1" aria-describedby="wf-field-1-hint">
+                <p class="wf-field__hint" id="wf-field-1-hint">A word, a lint such as unwrap_used, or a source&#x27;s own code such as M-UNSAFE or R14</p>
+            </div>
+            <div class="wf-row wf-stacks wf-gap--md wf-align--end">
+                <div class="wf-toggle-group" aria-label="Level" role="group">
+                    <button class="wf-btn wf-toggle-group__item" type="button" aria-pressed="true">All</button>
+                    <button class="wf-btn wf-toggle-group__item" type="button" aria-pressed="false">Must</button>
+                    <button class="wf-btn wf-toggle-group__item" type="button" aria-pressed="false">Should</button>
+                    <button class="wf-btn wf-toggle-group__item" type="button" aria-pressed="false">Consider</button>
+                </div>
+                <div class="wf-field">
+                    <label class="wf-label" for="wf-field-2">Source</label>
+                    <select class="wf-select" id="wf-field-2">
+                    <option value="all">Any source</option>
+                    <option value="ANSSI">ANSSI</option>
+                    <option value="ANSSI (2020 PDF)">ANSSI (2020 PDF)</option>
+                    <option value="NIST">NIST</option>
+                    <option value="Microsoft">Microsoft</option>
+                    <option value="Google">Google</option>
+                    <option value="Android (Google)">Android (Google)</option>
+                    <option value="Chromium (Google)">Chromium (Google)</option>
+                    <option value="Fuchsia (Google)">Fuchsia (Google)</option>
+                    <option value="Amazon Web Services">Amazon Web Services</option>
+                    <option value="Cloudflare">Cloudflare</option>
+                    <option value="Mozilla">Mozilla</option>
+                    <option value="Linux kernel">Linux kernel</option>
+                    <option value="Rust project">Rust project</option>
+                    <option value="Safety-Critical Rust Consortium">Safety-Critical Rust Consortium</option>
+                    <option value="Clippy">Clippy</option>
+                    <option value="Rust standard library">Rust standard library</option>
+                    <option value="Tokio">Tokio</option>
+                    <option value="zeroize">zeroize</option>
+                </select>
+                </div>
+            </div>
+        </div>
+    </section>
+    <div class="wf-stack main-column main-column--rules">
+        <p class="wf-text result-count" role="status">89 of 89 rules</p>
+        <div class="wf-stack rule-list">
+            <a class="wf-link rule-row" href="/rules/ERR-01">
+                <p class="wf-text rule-row__id">ERR-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Return </span>
+                    <code class="wf-code">Result</code>
+                    <span class="wf-text"> for anything that can fail at runtime</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/ERR-02">
+                <p class="wf-text rule-row__id">ERR-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Never </span>
+                    <code class="wf-code">unwrap</code>
+                    <span class="wf-text"> data that came from outside the process</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/ERR-03">
+                <p class="wf-text rule-row__id">ERR-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Panic on bugs, not on bad input</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/ERR-04">
+                <p class="wf-text rule-row__id">ERR-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Say why with </span>
+                    <code class="wf-code">expect</code>
+                    <span class="wf-text">, and put values in assertions</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/ERR-05">
+                <p class="wf-text rule-row__id">ERR-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Give a library its own error types</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/ERR-06">
+                <p class="wf-text rule-row__id">ERR-06</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Use </span>
+                    <code class="wf-code">anyhow</code>
+                    <span class="wf-text"> in applications, not in libraries</span>
+                </p>
+                <p class="wf-text level level--consider">Consider</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/ERR-07">
+                <p class="wf-text rule-row__id">ERR-07</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Don&#x27;t use </span>
+                    <code class="wf-code">catch_unwind</code>
+                    <span class="wf-text"> as error handling</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/ERR-08">
+                <p class="wf-text rule-row__id">ERR-08</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Never discard a </span>
+                    <code class="wf-code">Result</code>
+                    <span class="wf-text"> silently</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/UNS-01">
+                <p class="wf-text rule-row__id">UNS-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Forbid unsafe code unless the crate needs it</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/UNS-02">
+                <p class="wf-text rule-row__id">UNS-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Put a </span>
+                    <code class="wf-code">SAFETY:</code>
+                    <span class="wf-text"> comment on every unsafe block</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/UNS-03">
+                <p class="wf-text rule-row__id">UNS-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Document the contract of every </span>
+                    <code class="wf-code">unsafe fn</code>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/UNS-04">
+                <p class="wf-text rule-row__id">UNS-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Wrap unsafe code in a safe API that can&#x27;t be misused</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/UNS-05">
+                <p class="wf-text rule-row__id">UNS-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Keep unsafe blocks small</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/UNS-06">
+                <p class="wf-text rule-row__id">UNS-06</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Run Miri on all unsafe code</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/UNS-07">
+                <p class="wf-text rule-row__id">UNS-07</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Don&#x27;t implement </span>
+                    <code class="wf-code">Send</code>
+                    <span class="wf-text"> or </span>
+                    <code class="wf-code">Sync</code>
+                    <span class="wf-text"> by hand</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/UNS-08">
+                <p class="wf-text rule-row__id">UNS-08</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Never create uninitialised values</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/UNS-09">
+                <p class="wf-text rule-row__id">UNS-09</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Use </span>
+                    <code class="wf-code">unsafe</code>
+                    <span class="wf-text"> only to mean undefined behaviour</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/NUM-01">
+                <p class="wf-text rule-row__id">NUM-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Say what happens on overflow</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/NUM-02">
+                <p class="wf-text rule-row__id">NUM-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Turn overflow checks on in release builds</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/NUM-03">
+                <p class="wf-text rule-row__id">NUM-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Convert with </span>
+                    <code class="wf-code">From</code>
+                    <span class="wf-text"> and </span>
+                    <code class="wf-code">TryFrom</code>
+                    <span class="wf-text">, not </span>
+                    <code class="wf-code">as</code>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/NUM-04">
+                <p class="wf-text rule-row__id">NUM-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Use </span>
+                    <code class="wf-code">get</code>
+                    <span class="wf-text"> or iterators instead of unchecked indexing</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/NUM-05">
+                <p class="wf-text rule-row__id">NUM-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Rule out division by zero before you divide</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/API-01">
+                <p class="wf-text rule-row__id">API-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Give distinct things distinct types</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/API-02">
+                <p class="wf-text rule-row__id">API-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Check once, in the constructor</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/API-03">
+                <p class="wf-text rule-row__id">API-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Use an enum where a </span>
+                    <code class="wf-code">bool</code>
+                    <span class="wf-text"> would be unclear</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/API-04">
+                <p class="wf-text rule-row__id">API-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Borrow the most general type you can</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/API-05">
+                <p class="wf-text rule-row__id">API-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Implement the common traits</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/API-06">
+                <p class="wf-text rule-row__id">API-06</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Use a builder once optional settings pile up</span>
+                </p>
+                <p class="wf-text level level--consider">Consider</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/API-07">
+                <p class="wf-text rule-row__id">API-07</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Reach for concrete types, then generics, then </span>
+                    <code class="wf-code">dyn</code>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/API-08">
+                <p class="wf-text rule-row__id">API-08</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Leave room for public types to grow</span>
+                </p>
+                <p class="wf-text level level--consider">Consider</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/API-09">
+                <p class="wf-text rule-row__id">API-09</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Match every variant of your own enums</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/OWN-01">
+                <p class="wf-text rule-row__id">OWN-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Prefer one owner to </span>
+                    <code class="wf-code">Rc</code>
+                    <span class="wf-text"> and </span>
+                    <code class="wf-code">Arc</code>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/OWN-02">
+                <p class="wf-text rule-row__id">OWN-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Don&#x27;t clone to quiet the borrow checker</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/OWN-03">
+                <p class="wf-text rule-row__id">OWN-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Derive comparison traits</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/OWN-04">
+                <p class="wf-text rule-row__id">OWN-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Never panic in </span>
+                    <code class="wf-code">Drop</code>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/OWN-05">
+                <p class="wf-text rule-row__id">OWN-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Break reference cycles with </span>
+                    <code class="wf-code">Weak</code>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/OWN-06">
+                <p class="wf-text rule-row__id">OWN-06</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Implement the standard trait, not a look-alike method</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/CON-01">
+                <p class="wf-text rule-row__id">CON-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Never use data behind a poisoned lock</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/CON-02">
+                <p class="wf-text rule-row__id">CON-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Don&#x27;t hold a lock across </span>
+                    <code class="wf-code">.await</code>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/CON-03">
+                <p class="wf-text rule-row__id">CON-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Keep blocking work off the async runtime</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/CON-04">
+                <p class="wf-text rule-row__id">CON-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Make public types and futures </span>
+                    <code class="wf-code">Send</code>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/CON-05">
+                <p class="wf-text rule-row__id">CON-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Bound every queue</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/CON-06">
+                <p class="wf-text rule-row__id">CON-06</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Let the application own threads and global state</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/SEC-01">
+                <p class="wf-text rule-row__id">SEC-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Keep secrets out of </span>
+                    <code class="wf-code">Debug</code>
+                    <span class="wf-text">, </span>
+                    <code class="wf-code">Display</code>
+                    <span class="wf-text"> and logs</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/SEC-02">
+                <p class="wf-text rule-row__id">SEC-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Wipe secrets from memory when you&#x27;re done</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/SEC-03">
+                <p class="wf-text rule-row__id">SEC-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Never build a shell command from input</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/SEC-04">
+                <p class="wf-text rule-row__id">SEC-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Put a limit on everything you read</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/SEC-05">
+                <p class="wf-text rule-row__id">SEC-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Don&#x27;t leak on purpose</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/SEC-06">
+                <p class="wf-text rule-row__id">SEC-06</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Keep the default hasher for untrusted keys</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/FFI-01">
+                <p class="wf-text rule-row__id">FFI-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Split bindings from the safe wrapper</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/FFI-02">
+                <p class="wf-text rule-row__id">FFI-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Generate the bindings</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/FFI-03">
+                <p class="wf-text rule-row__id">FFI-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Pass only C-compatible types</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/FFI-04">
+                <p class="wf-text rule-row__id">FFI-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Never take a Rust </span>
+                    <code class="wf-code">enum</code>
+                    <span class="wf-text">, </span>
+                    <code class="wf-code">bool</code>
+                    <span class="wf-text"> or reference from C</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/FFI-05">
+                <p class="wf-text rule-row__id">FFI-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Check every foreign pointer before you use it</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/FFI-06">
+                <p class="wf-text rule-row__id">FFI-06</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Free memory on the side that allocated it</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/FFI-07">
+                <p class="wf-text rule-row__id">FFI-07</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Stop panics at the boundary</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/DEP-01">
+                <p class="wf-text rule-row__id">DEP-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Commit </span>
+                    <code class="wf-code">Cargo.lock</code>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/DEP-02">
+                <p class="wf-text rule-row__id">DEP-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Check for known vulnerabilities on every build</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/DEP-03">
+                <p class="wf-text rule-row__id">DEP-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Vet a crate before you add it, and record that you did</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/DEP-04">
+                <p class="wf-text rule-row__id">DEP-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Update on a schedule</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/DEP-05">
+                <p class="wf-text rule-row__id">DEP-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Make features additive, and turn on only what you use</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/DEP-06">
+                <p class="wf-text rule-row__id">DEP-06</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Share versions and lints across the workspace</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/TOOL-01">
+                <p class="wf-text rule-row__id">TOOL-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Build releases with a pinned stable toolchain</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/TOOL-02">
+                <p class="wf-text rule-row__id">TOOL-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Run Clippy on every change and fail on warnings</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/TOOL-03">
+                <p class="wf-text rule-row__id">TOOL-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Format with </span>
+                    <code class="wf-code">rustfmt</code>
+                    <span class="wf-text"> and stop discussing it</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/TOOL-04">
+                <p class="wf-text rule-row__id">TOOL-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Silence a lint with </span>
+                    <code class="wf-code">#[expect]</code>
+                    <span class="wf-text"> and a reason</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/TOOL-05">
+                <p class="wf-text rule-row__id">TOOL-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Keep build settings in files, not in the environment</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/TOOL-06">
+                <p class="wf-text rule-row__id">TOOL-06</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Read automatic fixes before you commit them</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/TOOL-07">
+                <p class="wf-text rule-row__id">TOOL-07</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Start new crates on the latest edition</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/TEST-01">
+                <p class="wf-text rule-row__id">TEST-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Test through the public API</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/TEST-02">
+                <p class="wf-text rule-row__id">TEST-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Test properties, not copies of the code</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/TEST-03">
+                <p class="wf-text rule-row__id">TEST-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Make time, files and the network replaceable</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/TEST-04">
+                <p class="wf-text rule-row__id">TEST-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Fuzz anything that parses untrusted bytes</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/TEST-05">
+                <p class="wf-text rule-row__id">TEST-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Keep test helpers out of production builds</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/DOC-01">
+                <p class="wf-text rule-row__id">DOC-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Follow Rust&#x27;s naming conventions exactly</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/DOC-02">
+                <p class="wf-text rule-row__id">DOC-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Choose names that say something</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/DOC-03">
+                <p class="wf-text rule-row__id">DOC-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Document every public item in the standard layout</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/DOC-04">
+                <p class="wf-text rule-row__id">DOC-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Comment the reason, not the code</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/DOC-05">
+                <p class="wf-text rule-row__id">DOC-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Give each public item one path</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/DOC-06">
+                <p class="wf-text rule-row__id">DOC-06</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Use macros last</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/PERF-01">
+                <p class="wf-text rule-row__id">PERF-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Measure before you optimise</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/PERF-02">
+                <p class="wf-text rule-row__id">PERF-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Reserve space when you know the size</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/PERF-03">
+                <p class="wf-text rule-row__id">PERF-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Choose clear iteration over clever chains</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/PERF-04">
+                <p class="wf-text rule-row__id">PERF-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Keep logging out of hot loops</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/AI-01">
+                <p class="wf-text rule-row__id">AI-01</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Make the codebase easy to get right</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/AI-02">
+                <p class="wf-text rule-row__id">AI-02</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Give the agent the checks, not only the rules</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/AI-03">
+                <p class="wf-text rule-row__id">AI-03</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Review generated code as if a stranger sent it</span>
+                </p>
+                <p class="wf-text level level--must">Must</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/AI-04">
+                <p class="wf-text rule-row__id">AI-04</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Ask for Rust, not a translation into Rust</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+            <a class="wf-link rule-row" href="/rules/AI-05">
+                <p class="wf-text rule-row__id">AI-05</p>
+                <p class="wf-text rule-row__name">
+                    <span class="wf-text">Keep the agent&#x27;s notes out of the docs</span>
+                </p>
+                <p class="wf-text level level--should">Should</p>
+            </a>
+        </div>
+    </div>

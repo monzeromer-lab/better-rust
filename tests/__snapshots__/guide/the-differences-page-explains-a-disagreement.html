@@ -1,0 +1,174 @@
+    <section class="wf-section band band--plain">
+        <h1 class="wf-heading">Where sources differ</h1>
+        <p class="wf-text lead">The sources agree on most things. These are the 16 rules where they don&#x27;t, or where one goes further than the rest. If your project has high security needs, take the stricter side.</p>
+    </section>
+    <div class="wf-stack main-column main-column--rules">
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/ERR-03">
+                    <p class="wf-text">Panic on bugs, not on bad input</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/ERR-05">
+                    <p class="wf-text">Give a library its own error types</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>Microsoft asks for situation-specific structs that also capture a backtrace. ANSSI recommends one <code>Error</code> type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/ERR-06">
+                    <p class="wf-text">Use </p>
+                    <code class="wf-code">anyhow</code>
+                    <p class="wf-text"> in applications, not in libraries</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>ANSSI advises against catch-all error wrappers in complex systems as well as in libraries. Microsoft allows them in applications. For a security-critical application, follow ANSSI.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/UNS-01">
+                    <p class="wf-text">Forbid unsafe code unless the crate needs it</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>Chromium needs no extra approval for unsafe code and leaves it to ordinary review. Fuchsia sends every unsafe change to a dedicated reviewer. Google's Android team reports that about 4% of its Rust is inside <code>unsafe</code> blocks and says a total ban isn't workable for an operating system.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/NUM-05">
+                    <p class="wf-text">Rule out division by zero before you divide</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>Microsoft prefers plain numbers at public API boundaries and advises against <code>NonZero</code> there. Keep <code>NonZero</code> for internal code, and use <code>checked_div</code> in a public API.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/API-05">
+                    <p class="wf-text">Implement the common traits</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>Google's guide separates library code, which should anticipate these needs, from application code, which adds traits when something needs them.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/OWN-01">
+                    <p class="wf-text">Prefer one owner to </p>
+                    <code class="wf-code">Rc</code>
+                    <p class="wf-text"> and </p>
+                    <code class="wf-code">Arc</code>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>Microsoft recommends that long-lived service types, such as a database client, be cheap to <code>Clone</code> through an internal <code>Arc</code>. The <code>Arc</code> stays hidden inside the type, so the two rules agree.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/OWN-05">
+                    <p class="wf-text">Break reference cycles with </p>
+                    <code class="wf-code">Weak</code>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>ANSSI goes further and rules out combining reference-counted recursion with interior mutability at all, which forbids this rule's example. In high-assurance code, use indices into a <code>Vec</code>.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/SEC-02">
+                    <p class="wf-text">Wipe secrets from memory when you&#x27;re done</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>This was rule R23 in ANSSI's 2020 PDF. The current web edition no longer has it. It's kept here at a lower level, because the risk hasn't gone away.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/FFI-07">
+                    <p class="wf-text">Stop panics at the boundary</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>ANSSI's 2020 PDF describes unwinding into C as undefined behaviour. Since Rust 1.81 it's an abort instead, which is safe but still takes the host down.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/DEP-02">
+                    <p class="wf-text">Check for known vulnerabilities on every build</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>ANSSI and Microsoft name <code>cargo-audit</code>. <code>cargo-deny</code> reads the same database and can also check licences, sources and duplicate versions, so either one meets the rule.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/DEP-03">
+                    <p class="wf-text">Vet a crate before you add it, and record that you did</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>ANSSI makes vetting direct dependencies mandatory and recommends it for transitive ones. Treat this rule as a &quot;must&quot; when you build something security-critical.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/TOOL-03">
+                    <p class="wf-text">Format with </p>
+                    <code class="wf-code">rustfmt</code>
+                    <p class="wf-text"> and stop discussing it</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>Google sets <code>max_width = 100</code>, which is also rustfmt's default. The Linux kernel uses the defaults unchanged.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/TOOL-05">
+                    <p class="wf-text">Keep build settings in files, not in the environment</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>ANSSI requires these variables to be left alone. Compiler caches such as <code>sccache</code> work by setting <code>RUSTC_WRAPPER</code>, so a strict reading rules them out. Don't use one for the builds you release.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/TOOL-07">
+                    <p class="wf-text">Start new crates on the latest edition</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>ANSSI recommends no particular edition, as long as you follow the rules for the one you choose.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/DOC-06">
+                    <p class="wf-text">Use macros last</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>Drafts from the Safety-Critical Rust Consortium go further and propose avoiding procedural and declarative macros in safety-critical code.</p>
+            </div>
+        </section>
+    </div>

@@ -1,0 +1,70 @@
+/// One rule in full: what, why, examples, and where it comes from.
+component RuleArticle(_ rule: Rule) {
+    derived siblings = INDEX.filter(entry => entry.slug == rule.slug)
+    derived place = INDEX.findIndex(r => r.id == rule.id)
+    derived previous = INDEX.find((r, i) => i == place - 1)
+    derived following = INDEX.find((r, i) => i == place + 1)
+
+    Band(group: rule.group) {
+        Row(class: "rule-nav", role: "navigation", aria-label: "Rules in this chapter") {
+            Link(rule.chapter, to: "/guide/{rule.slug}", class: "rule-nav__chapter")
+            Row(class: "rule-nav__numbers") {
+                for r, i in siblings by r.id {
+                    Link("{i + 1}", to: "/rules/{r.id}", aria-label: r.id, class: "number")
+                }
+            }
+        }
+        Heading().h1 { RuleName(rule.spans) }
+        Row(class: "rule-facts") {
+            LevelPlate(rule.level)
+            Text(rule.id)
+        }
+    }
+    Row(class: "with-tabs") {
+        Stack(class: "main-column") {
+            Markdown(rule.why, class: { "why": true, "why--long": rule.why.length > 360 })
+
+            if let s = rule.avoid { CodeSample("Avoid", html: s.html, code: s.code, verdict: .avoid) }
+            if let s = rule.prefer { CodeSample("Prefer", html: s.html, code: s.code, verdict: .prefer) }
+
+            if rule.note != "" {
+                Section(class: "aside") {
+                    Heading("Note").h2
+                    Markdown(rule.note)
+                }
+            }
+            if rule.differs != "" {
+                Section(class: "aside") {
+                    Heading("Where sources differ").h2
+                    Markdown(rule.differs)
+                }
+            }
+            Section(class: "aside") {
+                Heading("Sources").h2
+                List(class: "citations") {
+                    for c in rule.sources by c.url {
+                        List.Item {
+                            Text(c.org, class: "citations__org")
+                            Link(c.title, to: c.url)
+                            if c.code != "" { Code(c.code) }
+                            if c.pdf != "" { Text("{c.pdf} in the 2020 PDF") }
+                        }
+                    }
+                }
+            }
+            if rule.enforce.length > 0 {
+                Section(class: "aside") {
+                    Heading("Checked by").h2
+                    Row(class: "checks") {
+                        for check in rule.enforce by check { Code(check) }
+                    }
+                }
+            }
+            PrevNext(label: "More rules") {
+                if let p = previous { PrevNext.Prev("{p.id} {p.spans.map(s => s.text).join("")}", to: "/rules/{p.id}") }
+                if let n = following { PrevNext.Next("{n.id} {n.spans.map(s => s.text).join("")}", to: "/rules/{n.id}") }
+            }
+        }
+        ChapterTabs(current: rule.slug)
+    }
+}

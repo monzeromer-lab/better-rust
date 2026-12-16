@@ -1,0 +1,4 @@
+/// The top of a page: its heading on the colour of a group, or on none.
+component Band(group: String = "plain") {
+    Section(class: "band band--{group}") { children }
+}

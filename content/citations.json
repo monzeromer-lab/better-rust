@@ -1,0 +1,961 @@
+{
+  "android:rust-2025": {
+    "code": "",
+    "title": "Rust in Android: move fast and fix things",
+    "url": "https://blog.google/security/rust-in-android-move-fast-fix-things/"
+  },
+  "anssi-pdf:R23": {
+    "code": "R23",
+    "title": "Zero out memory of sensitive data after use",
+    "url": "https://cyber.gouv.fr/sites/default/files/2020/06/anssi-guide-programming_rules_to_develop_secure_applications_with_rust-v1.0.pdf"
+  },
+  "anssi:DENV-AUTOFIX": {
+    "code": "DENV-AUTOFIX",
+    "title": "Manually check automatic fixes",
+    "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-AUTOFIX",
+    "pdf": "R6"
+  },
+  "anssi:DENV-CARGO-ENVVARS": {
+    "code": "DENV-CARGO-ENVVARS",
+    "title": "Keep default values for compiler environment variables when running cargo",
+    "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-CARGO-ENVVARS",
+    "pdf": "R3"
+  },
+  "anssi:DENV-CARGO-LOCK": {
+    "code": "DENV-CARGO-LOCK",
+    "title": "Track Cargo.lock in version control system",
+    "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-CARGO-LOCK"
+  },
+  "anssi:DENV-CARGO-OPTS": {
+    "code": "DENV-CARGO-OPTS",
+    "title": "Keep default values for critical variables in cargo profiles",
+    "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-CARGO-OPTS",
+    "pdf": "R2"
+  },
+  "anssi:DENV-FORMAT": {
+    "code": "DENV-FORMAT",
+    "title": "Use Rust formatter (rustfmt)",
+    "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-FORMAT",
+    "pdf": "R5"
+  },
+  "anssi:DENV-LINTER": {
+    "code": "DENV-LINTER",
+    "title": "Use linter regularly",
+    "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-LINTER",
+    "pdf": "R4"
+  },
+  "anssi:DENV-STABLE": {
+    "code": "DENV-STABLE",
+    "title": "Use a stable compilation toolchain",
+    "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-STABLE",
+    "pdf": "R1"
+  },
+  "anssi:FFI-AUTOMATE": {
+    "code": "FFI-AUTOMATE",
+    "title": "Use automatic binding generator tools",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-AUTOMATE",
+    "pdf": "R34"
+  },
+  "anssi:FFI-CK-PTR-VALID": {
+    "code": "FFI-CK-PTR-VALID",
+    "title": "Check foreign pointers",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CK-PTR-VALID",
+    "pdf": "R40"
+  },
+  "anssi:FFI-CKFUNPTR": {
+    "code": "FFI-CKFUNPTR",
+    "title": "Check foreign function pointers",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CKFUNPTR",
+    "pdf": "R42"
+  },
+  "anssi:FFI-CKINRUST": {
+    "code": "FFI-CKINRUST",
+    "title": "Check foreign values in Rust",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CKINRUST",
+    "pdf": "R37"
+  },
+  "anssi:FFI-CKNONROBUST": {
+    "code": "FFI-CKNONROBUST",
+    "title": "Do not use unchecked non-robust foreign values",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CKNONROBUST",
+    "pdf": "R36"
+  },
+  "anssi:FFI-CTYPE": {
+    "code": "FFI-CTYPE",
+    "title": "Use only C-compatible types in FFI",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CTYPE",
+    "pdf": "R32"
+  },
+  "anssi:FFI-INPUT-PTR": {
+    "code": "FFI-INPUT-PTR",
+    "title": "Use raw pointer to encode pointers coming from the external language",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-INPUT-PTR",
+    "pdf": "R38"
+  },
+  "anssi:FFI-MARKEDFUNPTR": {
+    "code": "FFI-MARKEDFUNPTR",
+    "title": "Mark function pointer types in FFI as extern and unsafe",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-MARKEDFUNPTR",
+    "pdf": "R41"
+  },
+  "anssi:FFI-MEM-NODROP": {
+    "code": "FFI-MEM-NODROP",
+    "title": "Do not use types that implement Drop at FFI boundary",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-MEM-NODROP",
+    "pdf": "R46"
+  },
+  "anssi:FFI-MEM-OWNER": {
+    "code": "FFI-MEM-OWNER",
+    "title": "Ensure clear data ownership in FFI",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-MEM-OWNER",
+    "pdf": "R47"
+  },
+  "anssi:FFI-MEM-WRAPPING": {
+    "code": "FFI-MEM-WRAPPING",
+    "title": "Wrap foreign data in memory releasing wrapper",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-MEM-WRAPPING",
+    "pdf": "R48"
+  },
+  "anssi:FFI-NOENUM": {
+    "code": "FFI-NOENUM",
+    "title": "Do not use incoming Rust enum at FFI boundary",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOENUM",
+    "pdf": "R43"
+  },
+  "anssi:FFI-NOPANIC": {
+    "code": "FFI-NOPANIC",
+    "title": "Handle panic! correctly in FFI",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOPANIC",
+    "pdf": "R49"
+  },
+  "anssi:FFI-PFTYPE": {
+    "code": "FFI-PFTYPE",
+    "title": "Use portable aliases c_ when binding to platform-dependent types",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-PFTYPE",
+    "pdf": "R35"
+  },
+  "anssi:FFI-SAFEWRAPPING": {
+    "code": "FFI-SAFEWRAPPING",
+    "title": "Provide safe wrapping to foreign library",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-SAFEWRAPPING",
+    "pdf": "R50"
+  },
+  "anssi:FFI-TCONS": {
+    "code": "FFI-TCONS",
+    "title": "Use consistent types at FFI boundaries",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-TCONS",
+    "pdf": "R33"
+  },
+  "anssi:LANG-ARITH": {
+    "code": "LANG-ARITH",
+    "title": "Use appropriate arithmetic operations regarding potential overflows",
+    "url": "https://anssi-fr.github.io/rust-guide/integer.html#LANG-ARITH",
+    "pdf": "R11"
+  },
+  "anssi:LANG-ARRINDEXING": {
+    "code": "LANG-ARRINDEXING",
+    "title": "Test properly array indexing or use the get method",
+    "url": "https://anssi-fr.github.io/rust-guide/errors.html#LANG-ARRINDEXING",
+    "pdf": "R15"
+  },
+  "anssi:LANG-CMP-DEFAULTS": {
+    "code": "LANG-CMP-DEFAULTS",
+    "title": "Use the default method implementation of standard comparison traits",
+    "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-CMP-DEFAULTS",
+    "pdf": "R30"
+  },
+  "anssi:LANG-CMP-DERIVE": {
+    "code": "LANG-CMP-DERIVE",
+    "title": "Derive comparison traits when possible",
+    "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-CMP-DERIVE",
+    "pdf": "R31"
+  },
+  "anssi:LANG-CMP-INV": {
+    "code": "LANG-CMP-INV",
+    "title": "Respect the invariants of standard comparison traits",
+    "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-CMP-INV",
+    "pdf": "R29"
+  },
+  "anssi:LANG-DROP": {
+    "code": "LANG-DROP",
+    "title": "Justify Drop implementation",
+    "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP",
+    "pdf": "R24"
+  },
+  "anssi:LANG-DROP-NO-CYCLE": {
+    "code": "LANG-DROP-NO-CYCLE",
+    "title": "Do not allow cycles of reference-counted Drop",
+    "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-NO-CYCLE",
+    "pdf": "R26"
+  },
+  "anssi:LANG-DROP-NO-PANIC": {
+    "code": "LANG-DROP-NO-PANIC",
+    "title": "Do not panic in Drop implementation",
+    "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-NO-PANIC",
+    "pdf": "R25"
+  },
+  "anssi:LANG-DROP-SEC": {
+    "code": "LANG-DROP-SEC",
+    "title": "Do not rely only on Drop to ensure security",
+    "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-SEC",
+    "pdf": "R27"
+  },
+  "anssi:LANG-ERRWRAP": {
+    "code": "LANG-ERRWRAP",
+    "title": "Implement custom Error type wrapping all possible errors",
+    "url": "https://anssi-fr.github.io/rust-guide/errors.html#LANG-ERRWRAP",
+    "pdf": "R12"
+  },
+  "anssi:LANG-LIMIT-PANIC": {
+    "code": "LANG-LIMIT-PANIC",
+    "title": "Limit panic use",
+    "url": "https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC",
+    "pdf": "R14"
+  },
+  "anssi:LANG-LIMIT-PANIC-SRC": {
+    "code": "LANG-LIMIT-PANIC-SRC",
+    "title": "Limit use of panic-ing functions",
+    "url": "https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC-SRC"
+  },
+  "anssi:LANG-NAMING": {
+    "code": "LANG-NAMING",
+    "title": "Respect naming conventions",
+    "url": "https://anssi-fr.github.io/rust-guide/naming.html#LANG-NAMING",
+    "pdf": "R9"
+  },
+  "anssi:LANG-SYNC-TRAITS": {
+    "code": "LANG-SYNC-TRAITS",
+    "title": "Justify Send and Sync implementation",
+    "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-SYNC-TRAITS",
+    "pdf": "R28"
+  },
+  "anssi:LANG-UNSAFE": {
+    "code": "LANG-UNSAFE",
+    "title": "Don't use unsafe blocks",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE",
+    "pdf": "R10"
+  },
+  "anssi:LANG-UNSAFE-ENCP": {
+    "code": "LANG-UNSAFE-ENCP",
+    "title": "Encapsulation of unsafe features",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE-ENCP"
+  },
+  "anssi:LIBS-AUDIT": {
+    "code": "LIBS-AUDIT",
+    "title": "Check for security vulnerability reports on dependencies (cargo-audit)",
+    "url": "https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-AUDIT",
+    "pdf": "R8"
+  },
+  "anssi:LIBS-OUTDATED": {
+    "code": "LIBS-OUTDATED",
+    "title": "Check for outdated dependencies (cargo-outdated)",
+    "url": "https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-OUTDATED",
+    "pdf": "R7"
+  },
+  "anssi:LIBS-VETTING-DIRECT": {
+    "code": "LIBS-VETTING-DIRECT",
+    "title": "Validation of Direct Third-Party Dependencies",
+    "url": "https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-VETTING-DIRECT"
+  },
+  "anssi:LIBS-VETTING-TRANSITIVE": {
+    "code": "LIBS-VETTING-TRANSITIVE",
+    "title": "Validation of Transitive Third-Party Dependencies",
+    "url": "https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-VETTING-TRANSITIVE"
+  },
+  "anssi:MEM-FORGET": {
+    "code": "MEM-FORGET",
+    "title": "Do not use mem::forget",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-FORGET",
+    "pdf": "R17"
+  },
+  "anssi:MEM-FORGET-LINT": {
+    "code": "MEM-FORGET-LINT",
+    "title": "Use clippy lint to detect use of mem::forget",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-FORGET-LINT",
+    "pdf": "R18"
+  },
+  "anssi:MEM-INTOFROMRAWALWAYS": {
+    "code": "MEM-INTOFROMRAWALWAYS",
+    "title": "Always call from_raw on into_rawed value",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-INTOFROMRAWALWAYS",
+    "pdf": "R21"
+  },
+  "anssi:MEM-INTOFROMRAWONLY": {
+    "code": "MEM-INTOFROMRAWONLY",
+    "title": "Call from_raw only on into_rawed value",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-INTOFROMRAWONLY"
+  },
+  "anssi:MEM-LEAK": {
+    "code": "MEM-LEAK",
+    "title": "Do not use leak function",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-LEAK",
+    "pdf": "R19"
+  },
+  "anssi:MEM-MANUALLYDROP": {
+    "code": "MEM-MANUALLYDROP",
+    "title": "Do release value wrapped in ManuallyDrop",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-MANUALLYDROP",
+    "pdf": "R20"
+  },
+  "anssi:MEM-MUT-REC-RC": {
+    "code": "MEM-MUT-REC-RC",
+    "title": "Avoid cyclic reference counted pointers",
+    "url": "https://anssi-fr.github.io/rust-guide/standard.html#MEM-MUT-REC-RC"
+  },
+  "anssi:MEM-NO-LEAK": {
+    "code": "MEM-NO-LEAK",
+    "title": "No memory leak",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-NO-LEAK"
+  },
+  "anssi:MEM-UNINIT": {
+    "code": "MEM-UNINIT",
+    "title": "Do not use uninitialized memory",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-UNINIT",
+    "pdf": "R22"
+  },
+  "anssi:UNSAFE-NOUB": {
+    "code": "UNSAFE-NOUB",
+    "title": "No Undefined Behavior",
+    "url": "https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#UNSAFE-NOUB"
+  },
+  "anssi:errors": {
+    "code": "",
+    "title": "Error handling: a Result must be tested, never ignored",
+    "url": "https://anssi-fr.github.io/rust-guide/errors.html"
+  },
+  "api:C-BUILDER": {
+    "code": "C-BUILDER",
+    "title": "Builders enable construction of complex values",
+    "url": "https://rust-lang.github.io/api-guidelines/type-safety.html#builders-enable-construction-of-complex-values-c-builder"
+  },
+  "api:C-CALLER-CONTROL": {
+    "code": "C-CALLER-CONTROL",
+    "title": "Caller decides where to copy and place data",
+    "url": "https://rust-lang.github.io/api-guidelines/flexibility.html#caller-decides-where-to-copy-and-place-data-c-caller-control"
+  },
+  "api:C-CASE": {
+    "code": "C-CASE",
+    "title": "Casing conforms to RFC 430",
+    "url": "https://rust-lang.github.io/api-guidelines/naming.html#casing-conforms-to-rfc-430-c-case"
+  },
+  "api:C-COMMON-TRAITS": {
+    "code": "C-COMMON-TRAITS",
+    "title": "Types eagerly implement common traits",
+    "url": "https://rust-lang.github.io/api-guidelines/interoperability.html#types-eagerly-implement-common-traits-c-common-traits"
+  },
+  "api:C-CONV": {
+    "code": "C-CONV",
+    "title": "Ad-hoc conversions follow as_, to_, into_ conventions",
+    "url": "https://rust-lang.github.io/api-guidelines/naming.html#ad-hoc-conversions-follow-as_-to_-into_-conventions-c-conv"
+  },
+  "api:C-CONV-TRAITS": {
+    "code": "C-CONV-TRAITS",
+    "title": "Conversions use the standard traits From, AsRef, AsMut",
+    "url": "https://rust-lang.github.io/api-guidelines/interoperability.html#conversions-use-the-standard-traits-from-asref-asmut-c-conv-traits"
+  },
+  "api:C-CUSTOM-TYPE": {
+    "code": "C-CUSTOM-TYPE",
+    "title": "Arguments convey meaning through types, not bool or Option",
+    "url": "https://rust-lang.github.io/api-guidelines/type-safety.html#arguments-convey-meaning-through-types-not-bool-or-option-c-custom-type"
+  },
+  "api:C-DTOR-FAIL": {
+    "code": "C-DTOR-FAIL",
+    "title": "Destructors never fail",
+    "url": "https://rust-lang.github.io/api-guidelines/dependability.html#destructors-never-fail-c-dtor-fail"
+  },
+  "api:C-FAILURE": {
+    "code": "C-FAILURE",
+    "title": "Function docs include error, panic, and safety considerations",
+    "url": "https://rust-lang.github.io/api-guidelines/documentation.html#function-docs-include-error-panic-and-safety-considerations-c-failure"
+  },
+  "api:C-FEATURE": {
+    "code": "C-FEATURE",
+    "title": "Feature names are free of placeholder words",
+    "url": "https://rust-lang.github.io/api-guidelines/naming.html#feature-names-are-free-of-placeholder-words-c-feature"
+  },
+  "api:C-GETTER": {
+    "code": "C-GETTER",
+    "title": "Getter names follow Rust convention",
+    "url": "https://rust-lang.github.io/api-guidelines/naming.html#getter-names-follow-rust-convention-c-getter"
+  },
+  "api:C-GOOD-ERR": {
+    "code": "C-GOOD-ERR",
+    "title": "Error types are meaningful and well-behaved",
+    "url": "https://rust-lang.github.io/api-guidelines/interoperability.html#error-types-are-meaningful-and-well-behaved-c-good-err"
+  },
+  "api:C-NEWTYPE": {
+    "code": "C-NEWTYPE",
+    "title": "Newtypes provide static distinctions",
+    "url": "https://rust-lang.github.io/api-guidelines/type-safety.html#newtypes-provide-static-distinctions-c-newtype"
+  },
+  "api:C-SEND-SYNC": {
+    "code": "C-SEND-SYNC",
+    "title": "Types are Send and Sync where possible",
+    "url": "https://rust-lang.github.io/api-guidelines/interoperability.html#types-are-send-and-sync-where-possible-c-send-sync"
+  },
+  "api:C-STRUCT-PRIVATE": {
+    "code": "C-STRUCT-PRIVATE",
+    "title": "Structs have private fields",
+    "url": "https://rust-lang.github.io/api-guidelines/future-proofing.html#structs-have-private-fields-c-struct-private"
+  },
+  "api:C-VALIDATE": {
+    "code": "C-VALIDATE",
+    "title": "Functions validate their arguments",
+    "url": "https://rust-lang.github.io/api-guidelines/dependability.html#functions-validate-their-arguments-c-validate"
+  },
+  "aws:kani": {
+    "code": "",
+    "title": "How open source projects are using Kani",
+    "url": "https://aws.amazon.com/blogs/opensource/how-open-source-projects-are-using-kani-to-write-better-software-in-rust/"
+  },
+  "chromium:api-design": {
+    "code": "",
+    "title": "Rust API design principles",
+    "url": "https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/api_design.md"
+  },
+  "chromium:crates": {
+    "code": "",
+    "title": "Importing new third-party crates",
+    "url": "https://chromium.googlesource.com/chromium/src.git/+/main/third_party/rust/README-importing-new-crates.md"
+  },
+  "chromium:unsafe": {
+    "code": "",
+    "title": "Using unsafe code in first-party Chromium code",
+    "url": "https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md"
+  },
+  "clippy:await_holding_lock": {
+    "code": "await_holding_lock",
+    "title": "Holding a lock across an await point",
+    "url": "https://rust-lang.github.io/rust-clippy/stable/index.html#await_holding_lock"
+  },
+  "cloudflare:outage-2025-11-18": {
+    "code": "",
+    "title": "Cloudflare outage on November 18, 2025",
+    "url": "https://blog.cloudflare.com/18-november-2025-outage/"
+  },
+  "fuchsia:unsafe": {
+    "code": "",
+    "title": "Unsafe code in Rust",
+    "url": "https://fuchsia.googlesource.com/fuchsia/+/master/docs/development/languages/rust/unsafe.md"
+  },
+  "google:accept-flexible-references-for-immutable-data": {
+    "code": "",
+    "title": "Accept flexible references for immutable data",
+    "url": "https://google.github.io/styleguide/rustguide.html#accept-flexible-references-for-immutable-data"
+  },
+  "google:apply-non_exhaustive-to-publicly-exposed-enums": {
+    "code": "",
+    "title": "Apply #[non_exhaustive] to publicly-exposed enums",
+    "url": "https://google.github.io/styleguide/rustguide.html#apply-non_exhaustive-to-publicly-exposed-enums"
+  },
+  "google:avoid-abbreviations": {
+    "code": "",
+    "title": "Avoid abbreviations",
+    "url": "https://google.github.io/styleguide/rustguide.html#avoid-abbreviations"
+  },
+  "google:avoid-rc-and-arc": {
+    "code": "",
+    "title": "Avoid Rc and Arc",
+    "url": "https://google.github.io/styleguide/rustguide.html#avoid-rc-and-arc"
+  },
+  "google:dont-call-paniccatch_unwind": {
+    "code": "",
+    "title": "Don’t call panic::catch_unwind",
+    "url": "https://google.github.io/styleguide/rustguide.html#dont-call-paniccatch_unwind"
+  },
+  "google:dont-omit-patterns-on-non_exhaustive-enums-when-matching": {
+    "code": "",
+    "title": "Don’t omit patterns on non_exhaustive enums when matching",
+    "url": "https://google.github.io/styleguide/rustguide.html#dont-omit-patterns-on-non_exhaustive-enums-when-matching"
+  },
+  "google:dont-start-new-threads-through-the-rust-standard-library-chrome": {
+    "code": "",
+    "title": "Don’t start new threads through the Rust standard library",
+    "url": "https://google.github.io/styleguide/rustguide.html#dont-start-new-threads-through-the-rust-standard-library-chrome"
+  },
+  "google:dont-use-glob-imports": {
+    "code": "",
+    "title": "Don’t use glob imports",
+    "url": "https://google.github.io/styleguide/rustguide.html#dont-use-glob-imports"
+  },
+  "google:dont-use-iterator-combinator-chains-when-direct-iteration-is-clearer": {
+    "code": "",
+    "title": "Don’t use iterator combinator chains when direct iteration is clearer",
+    "url": "https://google.github.io/styleguide/rustguide.html#dont-use-iterator-combinator-chains-when-direct-iteration-is-clearer"
+  },
+  "google:generics-versus-dyn-trait": {
+    "code": "",
+    "title": "Generics versus dyn Trait",
+    "url": "https://google.github.io/styleguide/rustguide.html#generics-versus-dyn-trait"
+  },
+  "google:handling-poison": {
+    "code": "",
+    "title": "Handling poison",
+    "url": "https://google.github.io/styleguide/rustguide.html#handling-poison"
+  },
+  "google:implement-known-standard-library-traits-instead-of-custom-methods": {
+    "code": "",
+    "title": "Implement known standard library traits instead of custom methods",
+    "url": "https://google.github.io/styleguide/rustguide.html#implement-known-standard-library-traits-instead-of-custom-methods"
+  },
+  "google:macros": {
+    "code": "",
+    "title": "Macros",
+    "url": "https://google.github.io/styleguide/rustguide.html#macros"
+  },
+  "google:must_use-on-functions": {
+    "code": "",
+    "title": "#[must_use] on functions",
+    "url": "https://google.github.io/styleguide/rustguide.html#must_use-on-functions"
+  },
+  "google:naming-methods": {
+    "code": "",
+    "title": "Naming methods",
+    "url": "https://google.github.io/styleguide/rustguide.html#naming-methods"
+  },
+  "google:newtypes-versus-type-aliases": {
+    "code": "",
+    "title": "Newtypes versus type aliases",
+    "url": "https://google.github.io/styleguide/rustguide.html#newtypes-versus-type-aliases"
+  },
+  "google:no-unstable-features": {
+    "code": "",
+    "title": "No unstable features",
+    "url": "https://google.github.io/styleguide/rustguide.html#no-unstable-features"
+  },
+  "google:prefer-borrows-over-deep-copies": {
+    "code": "",
+    "title": "Prefer borrows over deep copies",
+    "url": "https://google.github.io/styleguide/rustguide.html#prefer-borrows-over-deep-copies"
+  },
+  "google:prefer-enum-over-bool-in-apis": {
+    "code": "",
+    "title": "Prefer enum over bool in APIs",
+    "url": "https://google.github.io/styleguide/rustguide.html#prefer-enum-over-bool-in-apis"
+  },
+  "google:prefer-expect-over-unwrap": {
+    "code": "",
+    "title": "Prefer expect over unwrap",
+    "url": "https://google.github.io/styleguide/rustguide.html#prefer-expect-over-unwrap"
+  },
+  "google:prefer-pattern-matching-over-check-then-unwrap": {
+    "code": "",
+    "title": "Prefer pattern matching over check-then-unwrap",
+    "url": "https://google.github.io/styleguide/rustguide.html#prefer-pattern-matching-over-check-then-unwrap"
+  },
+  "google:reporting-errors": {
+    "code": "",
+    "title": "Reporting errors",
+    "url": "https://google.github.io/styleguide/rustguide.html#reporting-errors"
+  },
+  "google:unsafe-code": {
+    "code": "",
+    "title": "Unsafe code",
+    "url": "https://google.github.io/styleguide/rustguide.html#unsafe-code"
+  },
+  "google:use-context-strings-to-clarify-assertions": {
+    "code": "",
+    "title": "Use context strings to clarify assertions",
+    "url": "https://google.github.io/styleguide/rustguide.html#use-context-strings-to-clarify-assertions"
+  },
+  "google:use-derive-if-possible": {
+    "code": "",
+    "title": "Use #[derive()] if possible",
+    "url": "https://google.github.io/styleguide/rustguide.html#use-derive-if-possible"
+  },
+  "google:use-the-appropriate-formatting-tool": {
+    "code": "",
+    "title": "Use the appropriate formatting tool",
+    "url": "https://google.github.io/styleguide/rustguide.html#use-the-appropriate-formatting-tool"
+  },
+  "google:when-and-how-to-write-documentation": {
+    "code": "",
+    "title": "When and how to write documentation",
+    "url": "https://google.github.io/styleguide/rustguide.html#when-and-how-to-write-documentation"
+  },
+  "google:when-to-define-a-trait-versus-an-inherent-implementation": {
+    "code": "",
+    "title": "When to define a trait versus an inherent implementation",
+    "url": "https://google.github.io/styleguide/rustguide.html#when-to-define-a-trait-versus-an-inherent-implementation"
+  },
+  "linux:coding-guidelines": {
+    "code": "",
+    "title": "Rust coding guidelines",
+    "url": "https://docs.kernel.org/rust/coding-guidelines.html"
+  },
+  "microsoft:M-APP-ERROR": {
+    "code": "M-APP-ERROR",
+    "title": "Applications may use Anyhow or derivatives",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/apps/index.html#M-APP-ERROR"
+  },
+  "microsoft:M-AVOID-STATICS": {
+    "code": "M-AVOID-STATICS",
+    "title": "Avoid statics",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-AVOID-STATICS"
+  },
+  "microsoft:M-AVOID-WRAPPERS": {
+    "code": "M-AVOID-WRAPPERS",
+    "title": "Avoid smart pointers and wrappers in APIs",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-AVOID-WRAPPERS"
+  },
+  "microsoft:M-BUILD-RESULT": {
+    "code": "M-BUILD-RESULT",
+    "title": "Builders validate in final `.build()`",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-BUILD-RESULT"
+  },
+  "microsoft:M-CANONICAL-DOCS": {
+    "code": "M-CANONICAL-DOCS",
+    "title": "Documentation has canonical sections",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-CANONICAL-DOCS"
+  },
+  "microsoft:M-CARGO-WORKSPACE": {
+    "code": "M-CARGO-WORKSPACE",
+    "title": "Common settings come from the workspace Cargo.toml",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-CARGO-WORKSPACE"
+  },
+  "microsoft:M-CRATES-IN-WORKSPACE": {
+    "code": "M-CRATES-IN-WORKSPACE",
+    "title": "The workspace lists and versions all crates",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-CRATES-IN-WORKSPACE"
+  },
+  "microsoft:M-DESIGN-FOR-AI": {
+    "code": "M-DESIGN-FOR-AI",
+    "title": "Design with AI use in mind",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-DESIGN-FOR-AI"
+  },
+  "microsoft:M-DI-HIERARCHY": {
+    "code": "M-DI-HIERARCHY",
+    "title": "Prefer types over generics, generics over dyn traits",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-DI-HIERARCHY"
+  },
+  "microsoft:M-DOCUMENTED-MAGIC": {
+    "code": "M-DOCUMENTED-MAGIC",
+    "title": "Magic values are documented",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-DOCUMENTED-MAGIC"
+  },
+  "microsoft:M-DONT-LEAK-TYPES": {
+    "code": "M-DONT-LEAK-TYPES",
+    "title": "Don't leak external types",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-DONT-LEAK-TYPES"
+  },
+  "microsoft:M-ERRORS-CANONICAL-STRUCTS": {
+    "code": "M-ERRORS-CANONICAL-STRUCTS",
+    "title": "Errors are canonical structs",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-ERRORS-CANONICAL-STRUCTS"
+  },
+  "microsoft:M-EXAMPLE-OVER-PROC": {
+    "code": "M-EXAMPLE-OVER-PROC",
+    "title": "Prefer 'macros by example' over proc macros",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/macros/index.html#M-EXAMPLE-OVER-PROC"
+  },
+  "microsoft:M-FAST-HASHER": {
+    "code": "M-FAST-HASHER",
+    "title": "Use a fast hasher where possible",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-FAST-HASHER"
+  },
+  "microsoft:M-FEATURES-ADDITIVE": {
+    "code": "M-FEATURES-ADDITIVE",
+    "title": "Features are additive",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/building/index.html#M-FEATURES-ADDITIVE"
+  },
+  "microsoft:M-FFI-NAMING": {
+    "code": "M-FFI-NAMING",
+    "title": "FFI crates follow established naming conventions",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/ffi/index.html#M-FFI-NAMING"
+  },
+  "microsoft:M-FFI-TRANSLATES": {
+    "code": "M-FFI-TRANSLATES",
+    "title": "Business logic belongs in core crates, FFI only translates",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/ffi/index.html#M-FFI-TRANSLATES"
+  },
+  "microsoft:M-FIRST-DOC-SENTENCE": {
+    "code": "M-FIRST-DOC-SENTENCE",
+    "title": "First sentence is one line; approx. 15 words",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-FIRST-DOC-SENTENCE"
+  },
+  "microsoft:M-FROM-ERROR": {
+    "code": "M-FROM-ERROR",
+    "title": "Canonical error conversion uses `From`, not `map_err`",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-FROM-ERROR"
+  },
+  "microsoft:M-HOTPATH": {
+    "code": "M-HOTPATH",
+    "title": "Identify, profile, optimize the hot path early",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-HOTPATH"
+  },
+  "microsoft:M-IMPL-ASREF": {
+    "code": "M-IMPL-ASREF",
+    "title": "Accept `impl AsRef<>` where feasible",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-IMPL-ASREF"
+  },
+  "microsoft:M-IMPL-IO": {
+    "code": "M-IMPL-IO",
+    "title": "Accept `impl 'IO'` where feasible ('sans IO')",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-IMPL-IO"
+  },
+  "microsoft:M-INIT-BUILDER": {
+    "code": "M-INIT-BUILDER",
+    "title": "Complex type construction has builders",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-INIT-BUILDER"
+  },
+  "microsoft:M-INITIAL-CAPACITY": {
+    "code": "M-INITIAL-CAPACITY",
+    "title": "Collections are created with sufficient initial capacity",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-INITIAL-CAPACITY"
+  },
+  "microsoft:M-INTEGRATION-TESTS": {
+    "code": "M-INTEGRATION-TESTS",
+    "title": "Integration tests live under `tests/`",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-INTEGRATION-TESTS"
+  },
+  "microsoft:M-LATEST-EDITION": {
+    "code": "M-LATEST-EDITION",
+    "title": "New crates target latest edition",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-LATEST-EDITION"
+  },
+  "microsoft:M-LINT-OVERRIDE-EXPECT": {
+    "code": "M-LINT-OVERRIDE-EXPECT",
+    "title": "Lint overrides should use `#[expect]`",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-LINT-OVERRIDE-EXPECT"
+  },
+  "microsoft:M-LOG-NOT-PRINT": {
+    "code": "M-LOG-NOT-PRINT",
+    "title": "Production code uses telemetry, not println",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-LOG-NOT-PRINT"
+  },
+  "microsoft:M-LOG-OVERHEAD": {
+    "code": "M-LOG-OVERHEAD",
+    "title": "Library telemetry does not tank performance",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-LOG-OVERHEAD"
+  },
+  "microsoft:M-LOG-STRUCTURED": {
+    "code": "M-LOG-STRUCTURED",
+    "title": "Use structured logging with message templates",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-LOG-STRUCTURED"
+  },
+  "microsoft:M-MACRO-LAST-RESORT": {
+    "code": "M-MACRO-LAST-RESORT",
+    "title": "Macros are a last resort",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/macros/index.html#M-MACRO-LAST-RESORT"
+  },
+  "microsoft:M-MEM-REUSE": {
+    "code": "M-MEM-REUSE",
+    "title": "Reuse allocations where possible",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-MEM-REUSE"
+  },
+  "microsoft:M-MOCKABLE-SYSCALLS": {
+    "code": "M-MOCKABLE-SYSCALLS",
+    "title": "I/O and system calls are mockable",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-MOCKABLE-SYSCALLS"
+  },
+  "microsoft:M-MSRV": {
+    "code": "M-MSRV",
+    "title": "MSRV is conservatively updated",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-MSRV"
+  },
+  "microsoft:M-NO-GLOB-REEXPORTS": {
+    "code": "M-NO-GLOB-REEXPORTS",
+    "title": "Don't glob re-export items",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-NO-GLOB-REEXPORTS"
+  },
+  "microsoft:M-NO-META-DESIGN-DOCUMENTATION": {
+    "code": "M-NO-META-DESIGN-DOCUMENTATION",
+    "title": "Avoid meta design documentation",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-NO-META-DESIGN-DOCUMENTATION"
+  },
+  "microsoft:M-PANIC-CONTINUATION": {
+    "code": "M-PANIC-CONTINUATION",
+    "title": "Panic continuation is last resort",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-CONTINUATION"
+  },
+  "microsoft:M-PANIC-IS-STOP": {
+    "code": "M-PANIC-IS-STOP",
+    "title": "Panic means 'stop the program'",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP"
+  },
+  "microsoft:M-PANIC-MESSAGE": {
+    "code": "M-PANIC-MESSAGE",
+    "title": "Custom panics have a helpful message",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-MESSAGE"
+  },
+  "microsoft:M-PANIC-ON-BUG": {
+    "code": "M-PANIC-ON-BUG",
+    "title": "Detected programming bugs are panics, not errors",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG"
+  },
+  "microsoft:M-PUBLIC-DEBUG": {
+    "code": "M-PUBLIC-DEBUG",
+    "title": "Public types are Debug",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DEBUG"
+  },
+  "microsoft:M-PUBLIC-DISPLAY": {
+    "code": "M-PUBLIC-DISPLAY",
+    "title": "Public types meant to be read are Display",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DISPLAY"
+  },
+  "microsoft:M-RUST-SHAPED": {
+    "code": "M-RUST-SHAPED",
+    "title": "Rust code solves Rust problems",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-RUST-SHAPED"
+  },
+  "microsoft:M-SHORT-NAMES": {
+    "code": "M-SHORT-NAMES",
+    "title": "Names of items are short",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-SHORT-NAMES"
+  },
+  "microsoft:M-SINGLE-ITEM-PATH": {
+    "code": "M-SINGLE-ITEM-PATH",
+    "title": "Items are only visible through one path",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-SINGLE-ITEM-PATH"
+  },
+  "microsoft:M-SMALLER-CRATES": {
+    "code": "M-SMALLER-CRATES",
+    "title": "If in doubt, split the crate",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-SMALLER-CRATES"
+  },
+  "microsoft:M-STATIC-VERIFICATION": {
+    "code": "M-STATIC-VERIFICATION",
+    "title": "Use static verification",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION"
+  },
+  "microsoft:M-STRONG-TYPES": {
+    "code": "M-STRONG-TYPES",
+    "title": "Use the proper type family",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-STRONG-TYPES"
+  },
+  "microsoft:M-STRONG-TYPES-GUARD": {
+    "code": "M-STRONG-TYPES-GUARD",
+    "title": "Newtypes guard their invariants",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-STRONG-TYPES-GUARD"
+  },
+  "microsoft:M-TAUTOLOGICAL-TESTS": {
+    "code": "M-TAUTOLOGICAL-TESTS",
+    "title": "Tests do not assert ground truth",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-TAUTOLOGICAL-TESTS"
+  },
+  "microsoft:M-TEST-UTIL": {
+    "code": "M-TEST-UTIL",
+    "title": "Test utilities are feature gated",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-TEST-UTIL"
+  },
+  "microsoft:M-TYPES-SEND": {
+    "code": "M-TYPES-SEND",
+    "title": "Types are Send",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-TYPES-SEND"
+  },
+  "microsoft:M-UNSAFE": {
+    "code": "M-UNSAFE",
+    "title": "Unsafe needs reason, should be avoided",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE"
+  },
+  "microsoft:M-UNSAFE-IMPLIES-UB": {
+    "code": "M-UNSAFE-IMPLIES-UB",
+    "title": "Unsafe implies undefined behavior",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE-IMPLIES-UB"
+  },
+  "microsoft:M-UNSOUND": {
+    "code": "M-UNSOUND",
+    "title": "All code must be sound",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSOUND"
+  },
+  "microsoft:M-WEASEL-WORDS": {
+    "code": "M-WEASEL-WORDS",
+    "title": "Names are free of weasel words",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-WEASEL-WORDS"
+  },
+  "microsoft:M-YIELD-POINTS": {
+    "code": "M-YIELD-POINTS",
+    "title": "Long-running tasks should have yield points",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-YIELD-POINTS"
+  },
+  "mozilla:cargo-vet": {
+    "code": "",
+    "title": "cargo vet",
+    "url": "https://mozilla.github.io/cargo-vet/"
+  },
+  "nist:PS.1.1": {
+    "code": "PS.1.1",
+    "title": "Store all forms of code with least-privilege access and version control",
+    "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+  },
+  "nist:PW.4.4": {
+    "code": "PW.4.4",
+    "title": "Verify acquired components throughout their life cycles",
+    "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+  },
+  "nist:PW.5.1": {
+    "code": "PW.5.1",
+    "title": "Follow secure coding practices, starting with validating all inputs",
+    "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+  },
+  "nist:PW.6.1": {
+    "code": "PW.6.1",
+    "title": "Use compiler and build tools that improve security",
+    "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+  },
+  "nist:PW.6.2": {
+    "code": "PW.6.2",
+    "title": "Decide which compiler and build features to use, and how",
+    "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+  },
+  "nist:PW.7.2": {
+    "code": "PW.7.2",
+    "title": "Review or analyse the code, and record the issues found",
+    "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+  },
+  "nist:PW.8.2": {
+    "code": "PW.8.2",
+    "title": "Scope, design and perform the testing, and record the results",
+    "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+  },
+  "scrc:gui_ADHABsmK9FXz": {
+    "code": "gui_ADHABsmK9FXz",
+    "title": "The 'as' operator should not be used with numeric operands",
+    "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_ADHABsmK9FXz.html"
+  },
+  "scrc:gui_a3PpM90Fppwh": {
+    "code": "gui_a3PpM90Fppwh",
+    "title": "Prevent OS command injection",
+    "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/program-structure-and-compilation/index.html"
+  },
+  "scrc:gui_dCquvqE1csI3": {
+    "code": "gui_dCquvqE1csI3",
+    "title": "Ensure that integer operations do not result in arithmetic overflow",
+    "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_dCquvqE1csI3.html"
+  },
+  "scrc:gui_kMbiWbn8Z6g5": {
+    "code": "gui_kMbiWbn8Z6g5",
+    "title": "Do not divide by 0",
+    "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_kMbiWbn8Z6g5.html"
+  },
+  "scrc:gui_xztNdXA2oFNC": {
+    "code": "gui_xztNdXA2oFNC",
+    "title": "Use strong types to differentiate between logically distinct values",
+    "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/types-and-traits/gui_xztNdXA2oFNC.html"
+  },
+  "std:hashmap": {
+    "code": "",
+    "title": "HashMap: resistance against HashDoS attacks",
+    "url": "https://doc.rust-lang.org/std/collections/struct.HashMap.html"
+  },
+  "tokio:channels": {
+    "code": "",
+    "title": "mpsc: bounded and unbounded channels",
+    "url": "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"
+  },
+  "tokio:mutex": {
+    "code": "",
+    "title": "Which kind of mutex should you use?",
+    "url": "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
+  },
+  "tokio:spawn_blocking": {
+    "code": "",
+    "title": "spawn_blocking",
+    "url": "https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html"
+  },
+  "zeroize:docs": {
+    "code": "",
+    "title": "zeroize crate",
+    "url": "https://docs.rs/zeroize/latest/zeroize/"
+  }
+}

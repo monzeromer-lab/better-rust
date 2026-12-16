@@ -1,0 +1,7 @@
+page Missing(path: "*", title: "Page not found · Better Rust", description: "There's nothing at this address.") {
+    Band {
+        Heading("Page not found").h1
+        Text("There's nothing at this address.")
+        Link("Go to the contents", to: "/")
+    }
+}

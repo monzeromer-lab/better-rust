@@ -1,0 +1,2780 @@
+# Better Rust
+
+> Rules for writing Rust, each one linked to the government or company guideline it comes from. The levels are this guide's own judgement.
+
+# Errors and panics
+
+Return errors the caller can act on. Panic only when the program itself is wrong.
+
+## ERR-01 Return `Result` for anything that can fail at runtime
+
+Level: Must
+Checked by: `clippy::unwrap_used`, `clippy::panic_in_result_fn`
+
+I/O, parsing, network replies and anything a user typed can fail while your code is correct. Those failures belong in the return type, where the caller has to deal with them. Use `Option` when the only useful answer is "there isn't one".
+
+Avoid:
+
+```rust
+fn read_port(raw: &str) -> u16 {
+    raw.parse().unwrap()
+}
+```
+
+- `raw.parse().unwrap()`: A typo in the input stops the whole program
+
+Prefer:
+
+```rust
+use std::num::ParseIntError;
+
+fn read_port(raw: &str) -> Result<u16, ParseIntError> {
+    raw.trim().parse()
+}
+```
+
+- `Result<u16, ParseIntError>`: The caller can see that this can fail, and how
+
+Sources:
+- Microsoft M-PANIC-ON-BUG: [Detected programming bugs are panics, not errors](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG)
+- Google: [Reporting errors](https://google.github.io/styleguide/rustguide.html#reporting-errors)
+- ANSSI LANG-LIMIT-PANIC: [Limit panic use](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC)
+- Linux kernel: [Rust coding guidelines](https://docs.kernel.org/rust/coding-guidelines.html)
+
+## ERR-02 Never `unwrap` data that came from outside the process
+
+Level: Must
+Checked by: `clippy::unwrap_used`
+
+Config files, database rows and feature files count as outside data even when your own systems write them. On 18 November 2025 a generated file at Cloudflare exceeded a hard-coded limit, an `unwrap()` on the resulting `Err` panicked, and a large part of its network returned 5xx errors. Decide what the program does with bad input: reject it and keep the last good value, or fail with a message.
+
+Avoid:
+
+```rust
+const MAX_FEATURES: usize = 200;
+
+fn load(names: &[String]) -> Vec<String> {
+    let checked: Result<_, String> = if names.len() > MAX_FEATURES {
+        Err("too many features".into())
+    } else {
+        Ok(names.to_vec())
+    };
+    checked.unwrap()
+}
+```
+
+- `checked.unwrap()`: One name over the limit and the whole process stops
+
+Prefer:
+
+```rust
+const MAX_FEATURES: usize = 200;
+
+struct Features {
+    active: Vec<String>,
+}
+
+impl Features {
+    /// Replaces the active set, or keeps the old one if the new set is too large.
+    fn reload(&mut self, names: Vec<String>) -> Result<(), String> {
+        if names.len() > MAX_FEATURES {
+            return Err(format!("{} features, limit is {MAX_FEATURES}", names.len()));
+        }
+        self.active = names;
+        Ok(())
+    }
+}
+```
+
+- `return Err(format!("{} features, limit is {MAX_FEATURES}", names.len()));`: The caller hears what was wrong
+- `self.active = names;`: Replaced only once the new set has passed
+
+Sources:
+- Cloudflare: [Cloudflare outage on November 18, 2025](https://blog.cloudflare.com/18-november-2025-outage/)
+- ANSSI LANG-LIMIT-PANIC-SRC: [Limit use of panic-ing functions](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC-SRC)
+- Microsoft M-PANIC-IS-STOP: [Panic means 'stop the program'](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP)
+
+## ERR-03 Panic on bugs, not on bad input
+
+Level: Should
+Checked by: `clippy::missing_panics_doc`
+
+A broken invariant inside your own code is a bug. Returning an error for it hands the caller something they can't act on, so stop instead. Better still, choose types that make the bad state impossible to build. Document every panic a caller can trigger under `# Panics`.
+
+Prefer:
+
+```rust
+/// Splits `total` into `parts` near-equal shares.
+///
+/// # Panics
+///
+/// Panics if `parts` is zero, which is a bug in the caller.
+fn split(total: u32, parts: u32) -> Vec<u32> {
+    assert!(parts > 0, "split called with zero parts (total {total})");
+    (0..parts).map(|i| total / parts + u32::from(i < total % parts)).collect()
+}
+```
+
+- `# Panics`: The caller is told before they make the mistake
+- `(total {total})`: The value that helps you find the bug
+
+Where sources differ: ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here.
+
+Sources:
+- Microsoft M-PANIC-ON-BUG: [Detected programming bugs are panics, not errors](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG)
+- Microsoft M-PANIC-IS-STOP: [Panic means 'stop the program'](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP)
+- Google: [Reporting errors](https://google.github.io/styleguide/rustguide.html#reporting-errors)
+- ANSSI LANG-LIMIT-PANIC: [Limit panic use](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC)
+
+## ERR-04 Say why with `expect`, and put values in assertions
+
+Level: Should
+Checked by: `clippy::unwrap_used`
+
+When a panic really can't happen, write down why. The message is for whoever reads the crash log after it happened anyway. State the reason or the actual values. Don't repeat the condition.
+
+Avoid:
+
+```rust
+let mut parts = "a,b".split(',');
+let first = parts.next().unwrap();
+```
+
+- `parts.next().unwrap()`: Why can't this fail? The reader has to work it out
+
+Prefer:
+
+```rust
+let mut parts = "a,b".split(',');
+let first = parts.next().expect("split always yields at least one item");
+```
+
+- `"split always yields at least one item"`: The reason it can't fail, where you'll see it if it does
+
+Sources:
+- Google: [Prefer expect over unwrap](https://google.github.io/styleguide/rustguide.html#prefer-expect-over-unwrap)
+- Google: [Use context strings to clarify assertions](https://google.github.io/styleguide/rustguide.html#use-context-strings-to-clarify-assertions)
+- Microsoft M-PANIC-MESSAGE: [Custom panics have a helpful message](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-MESSAGE)
+
+## ERR-05 Give a library its own error types
+
+Level: Should
+
+A library's error is part of its API. Implement `std::error::Error` and `Display`, keep the type `Send + Sync + 'static`, and expose the cause through `source()`. Prefer one error per situation over a single enum for the whole crate, so a function's signature says what can actually go wrong in it.
+
+Prefer:
+
+```rust
+use std::path::{Path, PathBuf};
+use std::{error, fmt, fs, io};
+
+#[derive(Debug)]
+pub struct ReadConfigError {
+    path: PathBuf,
+    source: io::Error,
+}
+
+impl ReadConfigError {
+    /// The file that could not be read.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl fmt::Display for ReadConfigError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "could not read config {}", self.path.display())
+    }
+}
+
+impl error::Error for ReadConfigError {
+    fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+        Some(&self.source)
+    }
+}
+
+pub fn read_config(path: &Path) -> Result<String, ReadConfigError> {
+    fs::read_to_string(path).map_err(|source| ReadConfigError { path: path.into(), source })
+}
+```
+
+- `path: PathBuf,`: Says which file, which io::Error doesn't
+- `Some(&self.source)`: Keeps the original error for whoever logs it
+
+Where sources differ: Microsoft asks for situation-specific structs that also capture a backtrace. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.
+
+Sources:
+- Microsoft M-ERRORS-CANONICAL-STRUCTS: [Errors are canonical structs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-ERRORS-CANONICAL-STRUCTS)
+- ANSSI LANG-ERRWRAP: [Implement custom Error type wrapping all possible errors](https://anssi-fr.github.io/rust-guide/errors.html#LANG-ERRWRAP)
+- Rust project C-GOOD-ERR: [Error types are meaningful and well-behaved](https://rust-lang.github.io/api-guidelines/interoperability.html#error-types-are-meaningful-and-well-behaved-c-good-err)
+
+## ERR-06 Use `anyhow` in applications, not in libraries
+
+Level: Consider
+
+An application mostly reports errors, so one catch-all type with context is enough. A library's callers need to tell failures apart, and a catch-all type takes that away. Pick one application-level error crate and stay with it.
+
+Prefer:
+
+```rust
+use anyhow::Context;
+
+fn port_from(text: &str) -> anyhow::Result<u16> {
+    text.trim()
+        .parse()
+        .with_context(|| format!("PORT must be a number from 0 to 65535, got {text:?}"))
+}
+```
+
+- `.with_context(`: Adds what you were doing to the parser's own message
+
+Where sources differ: ANSSI advises against catch-all error wrappers in complex systems as well as in libraries. Microsoft allows them in applications. For a security-critical application, follow ANSSI.
+
+Sources:
+- Microsoft M-APP-ERROR: [Applications may use Anyhow or derivatives](https://microsoft.github.io/rust-guidelines/guidelines/apps/index.html#M-APP-ERROR)
+- ANSSI LANG-ERRWRAP: [Implement custom Error type wrapping all possible errors](https://anssi-fr.github.io/rust-guide/errors.html#LANG-ERRWRAP)
+
+## ERR-07 Don't use `catch_unwind` as error handling
+
+Level: Must
+
+A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = "abort"`. There are two legitimate uses: stopping a panic at an `extern "C"` boundary, and letting a server finish its other requests before it restarts.
+
+Avoid:
+
+```rust
+let outcome = std::panic::catch_unwind(|| "x".parse::<u8>().unwrap());
+let value = outcome.unwrap_or(0);
+```
+
+- `catch_unwind`: Still prints the panic, and can't catch it if the build aborts on panic
+
+Prefer:
+
+```rust
+let value = "x".parse::<u8>().unwrap_or(0);
+```
+
+- `.unwrap_or(0)`: The same answer without a panic
+
+Sources:
+- Microsoft M-PANIC-CONTINUATION: [Panic continuation is last resort](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-CONTINUATION)
+- Google: [Don’t call panic::catch_unwind](https://google.github.io/styleguide/rustguide.html#dont-call-paniccatch_unwind)
+- ANSSI FFI-NOPANIC: [Handle panic! correctly in FFI](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOPANIC)
+
+## ERR-08 Never discard a `Result` silently
+
+Level: Must
+Checked by: `unused_must_use`, `clippy::let_underscore_must_use`, `clippy::map_err_ignore`
+
+An ignored error becomes a mystery later. Propagate it, handle it, or log it. If it truly doesn't matter, say why in a comment. Mark your own functions `#[must_use]` when dropping the return value is always a mistake.
+
+Avoid:
+
+```rust
+let _ = std::fs::remove_file("session.lock");
+```
+
+- `let _ =`: If the lock is still there, nobody finds out
+
+Prefer:
+
+```rust
+use std::{fs, io};
+
+fn unlock() -> io::Result<()> {
+    match fs::remove_file("session.lock") {
+        // Already gone is the state we wanted.
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+        other => other,
+    }
+}
+```
+
+- `io::ErrorKind::NotFound`: The one failure that doesn't matter, by name
+- `other => other,`: Every other failure reaches the caller
+
+Sources:
+- ANSSI: [Error handling: a Result must be tested, never ignored](https://anssi-fr.github.io/rust-guide/errors.html)
+- Google: [#[must_use] on functions](https://google.github.io/styleguide/rustguide.html#must_use-on-functions)
+
+# Unsafe code
+
+Every guarantee Rust gives you rests on the unsafe code being right. Write as little as you can, and prove what you write.
+
+## UNS-01 Forbid unsafe code unless the crate needs it
+
+Level: Must
+Checked by: `unsafe_code = "forbid"`
+
+There are three good reasons to write `unsafe`: calling foreign code or hardware, building an abstraction that doesn't exist yet, and a performance problem you have measured. Shortening code, dodging a lifetime, or forcing a type to be `Send` are not among them. Turn the lint on by default, so that needing `unsafe` becomes a visible decision.
+
+Prefer:
+
+```toml
+[lints.rust]
+unsafe_code = "forbid"
+```
+
+- `"forbid"`: Unlike "deny", no #[allow] further down can undo it
+
+Where sources differ: Chromium needs no extra approval for unsafe code and leaves it to ordinary review. Fuchsia sends every unsafe change to a dedicated reviewer. Google's Android team reports that about 4% of its Rust is inside `unsafe` blocks and says a total ban isn't workable for an operating system.
+
+Sources:
+- ANSSI LANG-UNSAFE: [Don't use unsafe blocks](https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE)
+- Google: [Unsafe code](https://google.github.io/styleguide/rustguide.html#unsafe-code)
+- Microsoft M-UNSAFE: [Unsafe needs reason, should be avoided](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE)
+- Chromium (Google): [Using unsafe code in first-party Chromium code](https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md)
+- Fuchsia (Google): [Unsafe code in Rust](https://fuchsia.googlesource.com/fuchsia/+/master/docs/development/languages/rust/unsafe.md)
+- Android (Google): [Rust in Android: move fast and fix things](https://blog.google/security/rust-in-android-move-fast-fix-things/)
+
+## UNS-02 Put a `SAFETY:` comment on every unsafe block
+
+Level: Must
+Checked by: `clippy::undocumented_unsafe_blocks`
+
+The comment says how this code meets each requirement of the operation it calls. Writing it is often how you find out that it doesn't. Keep it complete and precise, and assume the reader knows Rust.
+
+Avoid:
+
+```rust
+fn first(bytes: &[u8]) -> u8 {
+    unsafe { *bytes.get_unchecked(0) }
+}
+```
+
+- `get_unchecked(0)`: Undefined behaviour if the slice is empty
+
+Prefer:
+
+```rust
+fn first(bytes: &[u8]) -> Option<u8> {
+    if bytes.is_empty() {
+        return None;
+    }
+    // SAFETY: `bytes` is not empty, so index 0 is in bounds.
+    Some(unsafe { *bytes.get_unchecked(0) })
+}
+```
+
+- `bytes.is_empty()`: This check is what the comment below relies on
+- `SAFETY:`: States the fact a reviewer has to confirm
+
+Note: This example shows the comment, not a reason to use `unsafe`. Here `bytes.first().copied()` is the right code.
+
+Sources:
+- Chromium (Google): [Using unsafe code in first-party Chromium code](https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md)
+- Linux kernel: [Rust coding guidelines](https://docs.kernel.org/rust/coding-guidelines.html)
+- Google: [Unsafe code](https://google.github.io/styleguide/rustguide.html#unsafe-code)
+- Fuchsia (Google): [Unsafe code in Rust](https://fuchsia.googlesource.com/fuchsia/+/master/docs/development/languages/rust/unsafe.md)
+
+## UNS-03 Document the contract of every `unsafe fn`
+
+Level: Must
+Checked by: `clippy::missing_safety_doc`, `unsafe_op_in_unsafe_fn`
+
+`unsafe` on a function hands a duty to the caller. The `# Safety` section lists that duty in full. If a condition isn't written there, the caller can't be expected to meet it, and you can't rely on it.
+
+Prefer:
+
+```rust
+/// Reads the `u32` at `ptr`.
+///
+/// # Safety
+///
+/// `ptr` must be non-null, aligned for `u32`, and point to an initialised
+/// `u32` that no other thread writes to during the call.
+pub unsafe fn read_reg(ptr: *const u32) -> u32 {
+    // SAFETY: the caller upholds the requirements listed above.
+    unsafe { ptr.read_volatile() }
+}
+```
+
+- `# Safety`: What the caller has to guarantee
+- `unsafe { ptr.read_volatile() }`: Still needs a block of its own inside an unsafe fn
+
+Sources:
+- Rust project C-FAILURE: [Function docs include error, panic, and safety considerations](https://rust-lang.github.io/api-guidelines/documentation.html#function-docs-include-error-panic-and-safety-considerations-c-failure)
+- Microsoft M-CANONICAL-DOCS: [Documentation has canonical sections](https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-CANONICAL-DOCS)
+- Linux kernel: [Rust coding guidelines](https://docs.kernel.org/rust/coding-guidelines.html)
+- ANSSI LANG-UNSAFE-ENCP: [Encapsulation of unsafe features](https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE-ENCP)
+
+## UNS-04 Wrap unsafe code in a safe API that can't be misused
+
+Level: Must
+
+If any sequence of safe calls can reach undefined behaviour, the API is unsound, however unlikely the sequence. Keep the fields that uphold the invariant private, and remember that every function in the module can break it. When you can't make the API safe, mark it `unsafe` and document why.
+
+Avoid:
+
+```rust
+/// Callers can set `len` past the end of `data`, then call `last`.
+pub struct Stack {
+    pub data: [u8; 16],
+    pub len: usize,
+}
+
+impl Stack {
+    pub fn last(&self) -> u8 {
+        unsafe { *self.data.get_unchecked(self.len - 1) }
+    }
+}
+```
+
+- `pub len: usize,`: Anyone can set this to 200 from safe code
+- `get_unchecked(self.len - 1)`: Then this reads memory that isn't ours
+
+Prefer:
+
+```rust
+pub struct Stack {
+    data: [u8; 16],
+    len: usize, // Invariant: len <= data.len()
+}
+
+impl Stack {
+    pub fn push(&mut self, byte: u8) -> Result<(), u8> {
+        let slot = self.data.get_mut(self.len).ok_or(byte)?;
+        *slot = byte;
+        self.len += 1;
+        Ok(())
+    }
+
+    pub fn last(&self) -> Option<u8> {
+        self.data[..self.len].last().copied()
+    }
+}
+```
+
+- `len: usize, // Invariant: len <= data.len()`: Private, so only this module can break it
+- `.last().copied()`: Safe code turned out to be enough
+
+Sources:
+- ANSSI LANG-UNSAFE-ENCP: [Encapsulation of unsafe features](https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE-ENCP)
+- Microsoft M-UNSOUND: [All code must be sound](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSOUND)
+- Google: [Unsafe code](https://google.github.io/styleguide/rustguide.html#unsafe-code)
+- Fuchsia (Google): [Unsafe code in Rust](https://fuchsia.googlesource.com/fuchsia/+/master/docs/development/languages/rust/unsafe.md)
+
+## UNS-05 Keep unsafe blocks small
+
+Level: Should
+Checked by: `clippy::multiple_unsafe_ops_per_block`
+
+Put only the operation that needs it inside the block. A long block hides which line carries the risk, and it lets new unsafe operations slip in unnoticed.
+
+Avoid:
+
+```rust
+// SAFETY: `checked_len` never exceeds `v.len()`.
+let head = unsafe { v.get_unchecked(..checked_len(&v)) };
+```
+
+- `checked_len(&v)`: Runs inside the block, so a reviewer has to check it too
+
+Prefer:
+
+```rust
+let len = checked_len(&v);
+// SAFETY: `checked_len` never exceeds `v.len()`.
+let head = unsafe { v.get_unchecked(..len) };
+```
+
+- `unsafe { v.get_unchecked(..len) }`: Only the operation that needs it is inside
+
+Sources:
+- Chromium (Google): [Using unsafe code in first-party Chromium code](https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md)
+- ANSSI LANG-UNSAFE: [Don't use unsafe blocks](https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE)
+
+## UNS-06 Run Miri on all unsafe code
+
+Level: Must
+Checked by: `cargo +nightly miri test`
+
+Undefined behaviour can pass every ordinary test and break with the next compiler. Miri runs your tests in an interpreter that detects many kinds of it. It only sees the paths your tests take, so test the edges too, including closures that panic and badly behaved trait implementations. For critical code, AWS uses the Kani model checker to prove properties across all inputs within a bound.
+
+Prefer:
+
+```bash
+rustup +nightly component add miri
+cargo +nightly miri test
+```
+
+- `miri test`: Runs your tests in an interpreter that reports undefined behaviour
+
+Note: Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable.
+
+Sources:
+- Microsoft M-UNSAFE: [Unsafe needs reason, should be avoided](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE)
+- Amazon Web Services: [How open source projects are using Kani](https://aws.amazon.com/blogs/opensource/how-open-source-projects-are-using-kani-to-write-better-software-in-rust/)
+- ANSSI UNSAFE-NOUB: [No Undefined Behavior](https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#UNSAFE-NOUB)
+
+## UNS-07 Don't implement `Send` or `Sync` by hand
+
+Level: Should
+Checked by: `clippy::non_send_fields_in_send_ty`
+
+The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it. If you're building a real synchronisation primitive, justify the implementation in writing.
+
+Avoid:
+
+```rust
+use std::rc::Rc;
+
+struct Shared(Rc<u32>);
+// Wrong: cloning an `Rc` from two threads is a data race.
+unsafe impl Send for Shared {}
+```
+
+- `unsafe impl Send`: Turns off the check that would have caught this
+
+Prefer:
+
+```rust
+use std::sync::Arc;
+
+struct Shared(Arc<u32>);
+```
+
+- `Arc<u32>`: Already Send, so there's nothing to promise
+
+Sources:
+- ANSSI LANG-SYNC-TRAITS: [Justify Send and Sync implementation](https://anssi-fr.github.io/rust-guide/standard.html#LANG-SYNC-TRAITS)
+- Microsoft M-UNSAFE: [Unsafe needs reason, should be avoided](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE)
+
+## UNS-08 Never create uninitialised values
+
+Level: Must
+Checked by: `clippy::uninit_assumed_init`, `clippy::uninit_vec`
+
+`mem::uninitialized` is deprecated and can't be used correctly for most types. `MaybeUninit` is the sound replacement, and each use needs its own justification. Most code needs neither, because an initialised buffer is usually fast enough.
+
+Avoid:
+
+```rust
+let mut buf: Vec<u8> = Vec::with_capacity(1024);
+unsafe { buf.set_len(1024) };
+```
+
+- `buf.set_len(1024)`: These 1,024 bytes were never written
+
+Prefer:
+
+```rust
+let mut buf = vec![0u8; 1024];
+```
+
+- `vec![0u8; 1024]`: Every byte has a value, and no unsafe is needed
+
+Sources:
+- ANSSI MEM-UNINIT: [Do not use uninitialized memory](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-UNINIT)
+
+## UNS-09 Use `unsafe` only to mean undefined behaviour
+
+Level: Should
+
+Deleting a database is dangerous, but it's not undefined behaviour. If `unsafe` also means "be careful", reviewers stop reading it as a memory-safety warning. Use a clear name or a confirmation type for operations that are merely destructive.
+
+Avoid:
+
+```rust
+impl Db {
+    pub unsafe fn drop_all_tables(&self) {}
+}
+```
+
+- `unsafe fn`: Dangerous for the business, but no memory is at risk
+
+Prefer:
+
+```rust
+/// Proof that the caller confirmed the deletion.
+pub struct Confirmed(());
+
+impl Db {
+    pub fn drop_all_tables(&self, _confirmed: Confirmed) {}
+}
+```
+
+- `_confirmed: Confirmed`: The caller can't get here without confirming
+
+Sources:
+- Microsoft M-UNSAFE-IMPLIES-UB: [Unsafe implies undefined behavior](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE-IMPLIES-UB)
+
+# Numbers and indexing
+
+Safe Rust still lets arithmetic wrap and indexing panic. Choose the behaviour instead of inheriting it.
+
+## NUM-01 Say what happens on overflow
+
+Level: Must
+Checked by: `clippy::arithmetic_side_effects`
+
+By default `+` panics in a debug build and wraps silently in a release build, so your tests and your users see different programs. Where a value can reach the limit, pick the behaviour by name: `checked_`, `saturating_`, `wrapping_` or `overflowing_`.
+
+Avoid:
+
+```rust
+fn total(price_cents: u32, quantity: u32) -> u32 {
+    price_cents * quantity
+}
+```
+
+- `price_cents * quantity`: Wraps to a small total in release builds by default
+
+Prefer:
+
+```rust
+fn total(price_cents: u32, quantity: u32) -> Option<u32> {
+    price_cents.checked_mul(quantity)
+}
+```
+
+- `checked_mul`: Returns None when the total doesn't fit
+
+Sources:
+- ANSSI LANG-ARITH: [Use appropriate arithmetic operations regarding potential overflows](https://anssi-fr.github.io/rust-guide/integer.html#LANG-ARITH)
+- Safety-Critical Rust Consortium gui_dCquvqE1csI3: [Ensure that integer operations do not result in arithmetic overflow](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_dCquvqE1csI3.html)
+- Google: [Reporting errors](https://google.github.io/styleguide/rustguide.html#reporting-errors)
+
+## NUM-02 Turn overflow checks on in release builds
+
+Level: Should
+
+This catches the overflows nobody thought about: the program stops rather than carrying on with a wrong number. Leave `overflow-checks` and `debug-assertions` at their defaults in the `dev` and `test` profiles. If a hot loop pays too much for the check, use `wrapping_` there.
+
+Prefer:
+
+```toml
+[profile.release]
+overflow-checks = true
+```
+
+- `overflow-checks = true`: Off by default in release builds
+
+Note: ANSSI documents this setting but doesn't require it. Recommending it for every release build is this guide's judgement.
+
+Sources:
+- ANSSI LANG-ARITH: [Use appropriate arithmetic operations regarding potential overflows](https://anssi-fr.github.io/rust-guide/integer.html#LANG-ARITH)
+- ANSSI DENV-CARGO-OPTS: [Keep default values for critical variables in cargo profiles](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-CARGO-OPTS)
+
+## NUM-03 Convert with `From` and `TryFrom`, not `as`
+
+Level: Should
+Checked by: `clippy::cast_possible_truncation`, `clippy::cast_sign_loss`, `clippy::cast_lossless`
+
+`as` never fails. It truncates, changes sign or rounds without a word. `From` compiles only when no value can be lost, and `TryFrom` makes you handle the case where one can.
+
+Avoid:
+
+```rust
+let len: usize = 70_000;
+let header = len as u16;
+assert_eq!(header, 4_464);
+```
+
+- `len as u16`: Silently drops the high bits
+
+Prefer:
+
+```rust
+let len: usize = 70_000;
+let header = u16::try_from(len);
+assert!(header.is_err());
+```
+
+- `try_from`: Fails when the value doesn't fit
+
+Sources:
+- Safety-Critical Rust Consortium gui_ADHABsmK9FXz: [The 'as' operator should not be used with numeric operands](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_ADHABsmK9FXz.html)
+- Rust project C-CONV-TRAITS: [Conversions use the standard traits From, AsRef, AsMut](https://rust-lang.github.io/api-guidelines/interoperability.html#conversions-use-the-standard-traits-from-asref-asmut-c-conv-traits)
+
+## NUM-04 Use `get` or iterators instead of unchecked indexing
+
+Level: Should
+Checked by: `clippy::indexing_slicing`, `clippy::string_slice`
+
+`v[i]` panics when `i` is out of range, and slicing a `str` panics inside a multi-byte character. If the index comes from input, use `get` and handle `None`. If you're walking the whole collection, iterate. Plain indexing is fine when the bound has just been checked.
+
+Avoid:
+
+```rust
+fn field(row: &[&str], column: usize) -> String {
+    row[column].to_owned()
+}
+```
+
+- `row[column]`: Panics on a short row
+
+Prefer:
+
+```rust
+fn field<'a>(row: &[&'a str], column: usize) -> Option<&'a str> {
+    row.get(column).copied()
+}
+```
+
+- `row.get(column)`: A short row gives None
+
+Sources:
+- ANSSI LANG-ARRINDEXING: [Test properly array indexing or use the get method](https://anssi-fr.github.io/rust-guide/errors.html#LANG-ARRINDEXING)
+
+## NUM-05 Rule out division by zero before you divide
+
+Level: Should
+Checked by: `clippy::arithmetic_side_effects`
+
+Integer `/` and `%` panic on a zero divisor. Use `checked_div`, or take a `NonZero` type so the check happens once, where the value enters the program.
+
+Prefer:
+
+```rust
+use std::num::NonZeroU32;
+
+fn pages(items: u32, per_page: NonZeroU32) -> u32 {
+    items.div_ceil(per_page.get())
+}
+```
+
+- `per_page: NonZeroU32`: Zero can't be passed, so the division can't panic
+
+Where sources differ: Microsoft prefers plain numbers at public API boundaries and advises against `NonZero` there. Keep `NonZero` for internal code, and use `checked_div` in a public API.
+
+Sources:
+- Safety-Critical Rust Consortium gui_kMbiWbn8Z6g5: [Do not divide by 0](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_kMbiWbn8Z6g5.html)
+- ANSSI LANG-LIMIT-PANIC: [Limit panic use](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC)
+- Microsoft M-STRONG-TYPES: [Use the proper type family](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-STRONG-TYPES)
+
+# Types and API design
+
+A good signature makes wrong calls fail to compile and right calls obvious.
+
+## API-01 Give distinct things distinct types
+
+Level: Should
+
+Two `u64` ids are interchangeable to the compiler, so it can't catch a swapped argument. A newtype costs nothing at runtime. A type alias gives you no protection, because it's the same type under another name.
+
+Avoid:
+
+```rust
+fn transfer(from: u64, to: u64, cents: u64) {}
+transfer(500, alice, bob); // Compiles.
+```
+
+- `transfer(500, alice, bob);`: The amount went in as the account, and nothing objects
+
+Prefer:
+
+```rust
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct AccountId(u64);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Cents(u64);
+
+fn transfer(from: AccountId, to: AccountId, amount: Cents) {}
+```
+
+- `from: AccountId, to: AccountId, amount: Cents`: The same mistake no longer compiles
+
+Sources:
+- Rust project C-NEWTYPE: [Newtypes provide static distinctions](https://rust-lang.github.io/api-guidelines/type-safety.html#newtypes-provide-static-distinctions-c-newtype)
+- Google: [Newtypes versus type aliases](https://google.github.io/styleguide/rustguide.html#newtypes-versus-type-aliases)
+- Safety-Critical Rust Consortium gui_xztNdXA2oFNC: [Use strong types to differentiate between logically distinct values](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/types-and-traits/gui_xztNdXA2oFNC.html)
+
+## API-02 Check once, in the constructor
+
+Level: Should
+
+When a type has a rule, enforce it where the value is made and keep the field private. Everything after that point can trust the type and needn't check again. Offer `TryFrom` or `FromStr`, never an infallible `From` that could build an invalid value.
+
+Prefer:
+
+```rust
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Month(u8);
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct InvalidMonth(pub u8);
+
+impl TryFrom<u8> for Month {
+    type Error = InvalidMonth;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        match value {
+            1..=12 => Ok(Self(value)),
+            other => Err(InvalidMonth(other)),
+        }
+    }
+}
+```
+
+- `pub struct Month(u8);`: The field is private, so try_from is the only way in
+- `1..=12 =>`: Checked here and nowhere else
+
+Sources:
+- Microsoft M-STRONG-TYPES-GUARD: [Newtypes guard their invariants](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-STRONG-TYPES-GUARD)
+- Rust project C-VALIDATE: [Functions validate their arguments](https://rust-lang.github.io/api-guidelines/dependability.html#functions-validate-their-arguments-c-validate)
+- Rust project C-STRUCT-PRIVATE: [Structs have private fields](https://rust-lang.github.io/api-guidelines/future-proofing.html#structs-have-private-fields-c-struct-private)
+- NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## API-03 Use an enum where a `bool` would be unclear
+
+Level: Should
+Checked by: `clippy::fn_params_excessive_bools`, `clippy::struct_excessive_bools`
+
+`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option.
+
+Avoid:
+
+```rust
+fn render(text: &str, escape: bool) -> String {
+render("<b>", false);
+```
+
+- `false`: False what? The reader has to open the function
+
+Prefer:
+
+```rust
+#[derive(Debug, Clone, Copy)]
+enum Markup {
+    Escape,
+    Trust,
+}
+
+fn render(text: &str, markup: Markup) -> String {
+    match markup {
+        Markup::Escape => text.replace('<', "&lt;"),
+        Markup::Trust => text.to_owned(),
+    }
+}
+```
+
+- `markup: Markup`: A call now reads render(text, Markup::Escape)
+
+Sources:
+- Google: [Prefer enum over bool in APIs](https://google.github.io/styleguide/rustguide.html#prefer-enum-over-bool-in-apis)
+- Rust project C-CUSTOM-TYPE: [Arguments convey meaning through types, not bool or Option](https://rust-lang.github.io/api-guidelines/type-safety.html#arguments-convey-meaning-through-types-not-bool-or-option-c-custom-type)
+
+## API-04 Borrow the most general type you can
+
+Level: Should
+Checked by: `clippy::ptr_arg`, `clippy::borrowed_box`
+
+Take `&str` rather than `&String`, `&[T]` rather than `&Vec<T>`, and `Option<&T>` rather than `&Option<T>`. Callers holding something else then don't have to allocate to call you. If you need to own the value, take it by value and let the caller decide whether to clone.
+
+Avoid:
+
+```rust
+fn longest(words: &Vec<String>) -> usize {
+    words.iter().map(|w| w.len()).max().unwrap_or(0)
+}
+```
+
+- `&Vec<String>`: A caller with an array has to build a Vec first
+
+Prefer:
+
+```rust
+fn longest(words: &[String]) -> usize {
+    words.iter().map(String::len).max().unwrap_or(0)
+}
+```
+
+- `&[String]`: Takes a Vec, an array or part of either
+
+Sources:
+- Google: [Accept flexible references for immutable data](https://google.github.io/styleguide/rustguide.html#accept-flexible-references-for-immutable-data)
+- Microsoft M-IMPL-ASREF: [Accept `impl AsRef<>` where feasible](https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-IMPL-ASREF)
+- Rust project C-CALLER-CONTROL: [Caller decides where to copy and place data](https://rust-lang.github.io/api-guidelines/flexibility.html#caller-decides-where-to-copy-and-place-data-c-caller-control)
+
+## API-05 Implement the common traits
+
+Level: Should
+Checked by: `missing_debug_implementations`
+
+Users of your crate can't add `Debug`, `Clone`, `PartialEq` or `Hash` to your type, because of the orphan rule. Derive the ones that make sense before you publish. Every public type should have `Debug`, written by hand if the type holds a secret (see SEC-01).
+
+Prefer:
+
+```rust
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Endpoint {
+    pub host: String,
+    pub port: u16,
+}
+```
+
+- `Debug, Clone, PartialEq, Eq, Hash`: Other crates can't add these for you later
+
+Where sources differ: Google's guide separates library code, which should anticipate these needs, from application code, which adds traits when something needs them.
+
+Sources:
+- Rust project C-COMMON-TRAITS: [Types eagerly implement common traits](https://rust-lang.github.io/api-guidelines/interoperability.html#types-eagerly-implement-common-traits-c-common-traits)
+- Microsoft M-PUBLIC-DEBUG: [Public types are Debug](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DEBUG)
+- Google: [Use #[derive()] if possible](https://google.github.io/styleguide/rustguide.html#use-derive-if-possible)
+
+## API-06 Use a builder once optional settings pile up
+
+Level: Consider
+Checked by: `clippy::too_many_arguments`
+
+For one or two options, constructors such as `new` and `with_timeout` are simpler. Beyond that, a builder reads better and can grow without breaking callers. Keep the setters infallible and validate everything in `build()`, where rules that span several fields can be checked.
+
+Prefer:
+
+```rust
+#[derive(Debug)]
+pub struct Pool {
+    min: u32,
+    max: u32,
+}
+
+#[derive(Debug, Default)]
+pub struct PoolBuilder {
+    min: u32,
+    max: Option<u32>,
+}
+
+impl Pool {
+    pub fn builder() -> PoolBuilder {
+        PoolBuilder::default()
+    }
+}
+
+impl PoolBuilder {
+    pub fn min(mut self, min: u32) -> Self {
+        self.min = min;
+        self
+    }
+
+    pub fn max(mut self, max: u32) -> Self {
+        self.max = Some(max);
+        self
+    }
+
+    pub fn build(self) -> Result<Pool, String> {
+        let max = self.max.unwrap_or(10);
+        if self.min > max {
+            return Err(format!("min {} is greater than max {max}", self.min));
+        }
+        Ok(Pool { min: self.min, max })
+    }
+}
+```
+
+- `mut self, min: u32`: Takes and returns self, so calls chain
+- `if self.min > max`: Settings are checked together, once, at the end
+
+Sources:
+- Microsoft M-INIT-BUILDER: [Complex type construction has builders](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-INIT-BUILDER)
+- Microsoft M-BUILD-RESULT: [Builders validate in final `.build()`](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-BUILD-RESULT)
+- Rust project C-BUILDER: [Builders enable construction of complex values](https://rust-lang.github.io/api-guidelines/type-safety.html#builders-enable-construction-of-complex-values-c-builder)
+
+## API-07 Reach for concrete types, then generics, then `dyn`
+
+Level: Should
+
+Don't write a trait for a type that has one implementation. Interfaces "just in case" are a habit from other languages, and here they cost readability and compile-time checks. Add a trait when you have generic code to write, and `dyn` when the set of types is only known at runtime.
+
+Avoid:
+
+```rust
+trait Clock {
+    fn now_ms(&self) -> u64;
+}
+
+struct Report {
+    clock: std::rc::Rc<dyn Clock>,
+}
+```
+
+- `std::rc::Rc<dyn Clock>`: A trait, an allocation and a lost Send, all to pass one number
+
+Prefer:
+
+```rust
+struct Report {
+    created_ms: u64,
+}
+
+impl Report {
+    /// The caller reads the clock, so a test can pass any time it likes.
+    fn new(created_ms: u64) -> Self {
+        Self { created_ms }
+    }
+}
+```
+
+- `created_ms: u64) -> Self`: A test passes a plain number
+
+Sources:
+- Microsoft M-DI-HIERARCHY: [Prefer types over generics, generics over dyn traits](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-DI-HIERARCHY)
+- Google: [Generics versus dyn Trait](https://google.github.io/styleguide/rustguide.html#generics-versus-dyn-trait)
+- Google: [When to define a trait versus an inherent implementation](https://google.github.io/styleguide/rustguide.html#when-to-define-a-trait-versus-an-inherent-implementation)
+
+## API-08 Leave room for public types to grow
+
+Level: Consider
+Checked by: `clippy::exhaustive_enums`
+
+Adding a variant to a public enum, or a field to a public struct, breaks every caller that matched or built it. Use `#[non_exhaustive]` or private fields where you expect growth. Keep third-party types out of your public API for the same reason: their breaking release becomes yours.
+
+Prefer:
+
+```rust
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Compression {
+    None,
+    Gzip,
+}
+```
+
+- `#[non_exhaustive]`: Other crates need a wildcard arm, so a new variant won't break them
+
+Note: Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.
+
+Sources:
+- Google: [Apply #[non_exhaustive] to publicly-exposed enums](https://google.github.io/styleguide/rustguide.html#apply-non_exhaustive-to-publicly-exposed-enums)
+- Rust project C-STRUCT-PRIVATE: [Structs have private fields](https://rust-lang.github.io/api-guidelines/future-proofing.html#structs-have-private-fields-c-struct-private)
+- Microsoft M-DONT-LEAK-TYPES: [Don't leak external types](https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-DONT-LEAK-TYPES)
+
+## API-09 Match every variant of your own enums
+
+Level: Should
+Checked by: `clippy::wildcard_enum_match_arm`
+
+A `_` arm hides the next variant someone adds. List them all and the compiler will point to every place that needs a decision. When you care about only one variant, `if let` or `let … else` says so.
+
+Avoid:
+
+```rust
+enum Role { Admin, Editor, Guest }
+
+fn can_write(role: Role) -> bool {
+    match role {
+        Role::Guest => false,
+        _ => true,
+    }
+}
+```
+
+- `_ => true,`: Add a Viewer role and it can write
+
+Prefer:
+
+```rust
+enum Role { Admin, Editor, Guest }
+
+fn can_write(role: Role) -> bool {
+    match role {
+        Role::Admin | Role::Editor => true,
+        Role::Guest => false,
+    }
+}
+```
+
+- `Role::Admin | Role::Editor => true,`: Add a role and this stops compiling until you decide
+
+Sources:
+- Google: [Don’t omit patterns on non_exhaustive enums when matching](https://google.github.io/styleguide/rustguide.html#dont-omit-patterns-on-non_exhaustive-enums-when-matching)
+- Google: [Prefer pattern matching over check-then-unwrap](https://google.github.io/styleguide/rustguide.html#prefer-pattern-matching-over-check-then-unwrap)
+
+# Ownership and traits
+
+Let one thing own each value, and let the standard traits behave the way everyone expects.
+
+## OWN-01 Prefer one owner to `Rc` and `Arc`
+
+Level: Should
+
+Shared ownership is often a sign that the design hasn't decided who owns what. Try passing a reference, moving the value, or storing an index into a collection first. Use `Arc` when threads really do share something, and keep it out of public signatures.
+
+Avoid:
+
+```rust
+use std::rc::Rc;
+
+fn print_title(title: Rc<String>) {
+    println!("{title}");
+}
+```
+
+- `Rc<String>`: Every caller now needs an Rc, only to print
+
+Prefer:
+
+```rust
+fn print_title(title: &str) {
+    println!("{title}");
+}
+```
+
+- `&str`: Borrows, which is all that printing needs
+
+Where sources differ: Microsoft recommends that long-lived service types, such as a database client, be cheap to `Clone` through an internal `Arc`. The `Arc` stays hidden inside the type, so the two rules agree.
+
+Sources:
+- Google: [Avoid Rc and Arc](https://google.github.io/styleguide/rustguide.html#avoid-rc-and-arc)
+- Microsoft M-AVOID-WRAPPERS: [Avoid smart pointers and wrappers in APIs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-AVOID-WRAPPERS)
+
+## OWN-02 Don't clone to quiet the borrow checker
+
+Level: Should
+Checked by: `clippy::redundant_clone`, `clippy::needless_pass_by_value`
+
+A clone you don't need costs time, and it also creates a second copy that can drift from the first. Borrow for a shorter time, or split the struct. Clone when you need an independent copy, or when the borrowed version would be much harder to read.
+
+Avoid:
+
+```rust
+struct Order { lines: Vec<u32>, total: u32 }
+
+fn refresh(order: &mut Order) {
+    let lines = order.lines.clone();
+    order.total = lines.iter().sum();
+}
+```
+
+- `order.lines.clone()`: Copies every line to read it once
+
+Prefer:
+
+```rust
+struct Order { lines: Vec<u32>, total: u32 }
+
+fn refresh(order: &mut Order) {
+    order.total = order.lines.iter().sum();
+}
+```
+
+- `order.lines.iter()`: Two different fields, so the borrow checker is happy
+
+Sources:
+- Google: [Prefer borrows over deep copies](https://google.github.io/styleguide/rustguide.html#prefer-borrows-over-deep-copies)
+- Rust project C-CALLER-CONTROL: [Caller decides where to copy and place data](https://rust-lang.github.io/api-guidelines/flexibility.html#caller-decides-where-to-copy-and-place-data-c-caller-control)
+
+## OWN-03 Derive comparison traits
+
+Level: Should
+Checked by: `clippy::derive_ord_xor_partial_ord`, `clippy::derived_hash_with_manual_eq`
+
+Sorting, maps and schedulers assume that your ordering is consistent, and the compiler doesn't check that it is. Deriving gets it right. If you must write `Ord` yourself, define only `cmp`, and have `partial_cmp` call it.
+
+Prefer:
+
+```rust
+use std::cmp::Ordering;
+
+#[derive(Debug, PartialEq, Eq)]
+struct Job { priority: u8, id: u32 }
+
+// Written by hand because high priority sorts first.
+impl Ord for Job {
+    fn cmp(&self, other: &Self) -> Ordering {
+        other.priority.cmp(&self.priority).then(self.id.cmp(&other.id))
+    }
+}
+
+impl PartialOrd for Job {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+```
+
+- `other.priority.cmp(&self.priority)`: Reversed on purpose, as the comment above says
+- `Some(self.cmp(other))`: Calls cmp, so the two orderings can't disagree
+
+Note: A derived order follows the order in which fields and variants are declared. Reordering them changes how values sort.
+
+Sources:
+- ANSSI LANG-CMP-DERIVE: [Derive comparison traits when possible](https://anssi-fr.github.io/rust-guide/standard.html#LANG-CMP-DERIVE)
+- ANSSI LANG-CMP-INV: [Respect the invariants of standard comparison traits](https://anssi-fr.github.io/rust-guide/standard.html#LANG-CMP-INV)
+- ANSSI LANG-CMP-DEFAULTS: [Use the default method implementation of standard comparison traits](https://anssi-fr.github.io/rust-guide/standard.html#LANG-CMP-DEFAULTS)
+- Google: [Use #[derive()] if possible](https://google.github.io/styleguide/rustguide.html#use-derive-if-possible)
+
+## OWN-04 Never panic in `Drop`
+
+Level: Must
+
+A panic in `drop` while another panic is unwinding aborts the process, and whatever was left to clean up stays as it was. If cleanup can fail, offer an explicit `close()` that returns a `Result`, and have `Drop` do its best as a fallback.
+
+Prefer:
+
+```rust
+use std::io::{self, Write};
+
+pub struct Journal<W: Write> {
+    out: Option<W>,
+}
+
+impl<W: Write> Journal<W> {
+    /// Flushes and closes. Call this if you need to know that it worked.
+    pub fn close(mut self) -> io::Result<()> {
+        match self.out.take() {
+            Some(mut out) => out.flush(),
+            None => Ok(()),
+        }
+    }
+}
+
+impl<W: Write> Drop for Journal<W> {
+    fn drop(&mut self) {
+        if let Some(out) = &mut self.out {
+            if let Err(e) = out.flush() {
+                // Not `eprintln!`, which panics if stderr is closed.
+                let _ = writeln!(io::stderr(), "journal not flushed: {e}");
+            }
+        }
+    }
+}
+```
+
+- `pub fn close(mut self)`: The only place a caller can see the error
+- `let _ = writeln!`: Drop has nobody to return an error to
+
+Sources:
+- ANSSI LANG-DROP-NO-PANIC: [Do not panic in Drop implementation](https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-NO-PANIC)
+- Rust project C-DTOR-FAIL: [Destructors never fail](https://rust-lang.github.io/api-guidelines/dependability.html#destructors-never-fail-c-dtor-fail)
+- ANSSI LANG-DROP: [Justify Drop implementation](https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP)
+
+## OWN-05 Break reference cycles with `Weak`
+
+Level: Must
+
+Two `Rc`s that point at each other are never freed and their destructors never run. Rust counts that as safe, but a long-running service still runs out of memory. Own in one direction and use `Weak` for the way back, or store nodes in a `Vec` and link them by index.
+
+Prefer:
+
+```rust
+use std::cell::RefCell;
+use std::rc::{Rc, Weak};
+
+struct Node {
+    parent: RefCell<Weak<Node>>,
+    children: RefCell<Vec<Rc<Node>>>,
+}
+```
+
+- `Weak<Node>`: Doesn't keep the parent alive, so the tree can be freed
+
+Where sources differ: ANSSI goes further and rules out combining reference-counted recursion with interior mutability at all, which forbids this rule's example. In high-assurance code, use indices into a `Vec`.
+
+Sources:
+- ANSSI MEM-MUT-REC-RC: [Avoid cyclic reference counted pointers](https://anssi-fr.github.io/rust-guide/standard.html#MEM-MUT-REC-RC)
+- ANSSI LANG-DROP-NO-CYCLE: [Do not allow cycles of reference-counted Drop](https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-NO-CYCLE)
+- ANSSI MEM-NO-LEAK: [No memory leak](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-NO-LEAK)
+
+## OWN-06 Implement the standard trait, not a look-alike method
+
+Level: Should
+Checked by: `clippy::should_implement_trait`, `clippy::wrong_self_convention`
+
+`impl FromStr` makes `"…".parse()` work, `impl From` makes `?` and `.into()` work, and `impl Display` gives you `to_string()`. A custom `from_string` gives you none of that.
+
+Prefer:
+
+```rust
+use std::str::FromStr;
+
+#[derive(Debug, PartialEq)]
+enum Level { Info, Warn }
+
+impl FromStr for Level {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "info" => Ok(Self::Info),
+            "warn" => Ok(Self::Warn),
+            other => Err(format!("unknown level {other:?}")),
+        }
+    }
+}
+
+assert_eq!("warn".parse(), Ok(Level::Warn));
+```
+
+- `impl FromStr for Level`: This is what makes "warn".parse() work
+
+Sources:
+- Google: [Implement known standard library traits instead of custom methods](https://google.github.io/styleguide/rustguide.html#implement-known-standard-library-traits-instead-of-custom-methods)
+- Rust project C-CONV-TRAITS: [Conversions use the standard traits From, AsRef, AsMut](https://rust-lang.github.io/api-guidelines/interoperability.html#conversions-use-the-standard-traits-from-asref-asmut-c-conv-traits)
+- Microsoft M-FROM-ERROR: [Canonical error conversion uses `From`, not `map_err`](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-FROM-ERROR)
+
+# Concurrency and async
+
+The compiler rules out data races. Deadlocks, stalled executors and unbounded queues are still yours to prevent.
+
+## CON-01 Never use data behind a poisoned lock
+
+Level: Must
+
+A poisoned `Mutex` means a thread panicked while holding it, so the data may be half-written. Don't recover it with `into_inner()`. Calling `expect` on the lock is the right response: one thread has already hit a bug, and this spreads the stop.
+
+Avoid:
+
+```rust
+use std::sync::Mutex;
+
+let total = Mutex::new(0);
+let guard = total.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+```
+
+- `poisoned.into_inner()`: Carries on with a total that may be half updated
+
+Prefer:
+
+```rust
+use std::sync::Mutex;
+
+let total = Mutex::new(0);
+let guard = total.lock().expect("another thread panicked while updating the total");
+```
+
+- `.expect("another thread panicked while updating the total")`: Stops here, and says why
+
+Sources:
+- Google: [Handling poison](https://google.github.io/styleguide/rustguide.html#handling-poison)
+- Microsoft M-PANIC-IS-STOP: [Panic means 'stop the program'](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP)
+
+## CON-02 Don't hold a lock across `.await`
+
+Level: Must
+Checked by: `clippy::await_holding_lock`, `clippy::await_holding_refcell_ref`
+
+A task can be paused at `.await` for a long time. If it's holding a `std::sync::Mutex`, other tasks block their threads waiting for it, and the runtime can deadlock. Take what you need, release the lock, then await.
+
+Avoid:
+
+```rust
+async fn report(count: &Mutex<u32>) {
+    let guard = count.lock().unwrap();
+    send(*guard).await;
+}
+```
+
+- `let guard`: Still locked while the send below waits
+
+Prefer:
+
+```rust
+async fn report(count: &Mutex<u32>) {
+    let current = *count.lock().expect("counter lock poisoned");
+    send(current).await;
+}
+```
+
+- `*count.lock()`: Copies the number out, and unlocks at the end of this line
+
+Sources:
+- Clippy await_holding_lock: [Holding a lock across an await point](https://rust-lang.github.io/rust-clippy/stable/index.html#await_holding_lock)
+- Tokio: [Which kind of mutex should you use?](https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html)
+
+## CON-03 Keep blocking work off the async runtime
+
+Level: Must
+
+An async runtime runs many tasks on a few threads. One long computation or blocking call stalls everything else on that thread. Send blocking I/O to `spawn_blocking`, and have long CPU loops yield. Microsoft suggests a yield point about every 10 to 100 microseconds of CPU work.
+
+Avoid:
+
+```rust
+async fn load() -> std::io::Result<String> {
+    std::fs::read_to_string("big.json")
+}
+```
+
+- `std::fs::read_to_string`: Every other task on this thread waits for the disk
+
+Prefer:
+
+```rust
+async fn load() -> std::io::Result<String> {
+    tokio::task::spawn_blocking(|| std::fs::read_to_string("big.json"))
+        .await
+        .expect("the read task does not panic and is never aborted")
+}
+```
+
+- `spawn_blocking`: Moves the wait to a thread that's meant for it
+
+Sources:
+- Tokio: [spawn_blocking](https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html)
+- Microsoft M-YIELD-POINTS: [Long-running tasks should have yield points](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-YIELD-POINTS)
+
+## CON-04 Make public types and futures `Send`
+
+Level: Should
+Checked by: `clippy::future_not_send`
+
+Multi-threaded runtimes move tasks between threads, so one `!Send` type makes a whole call chain unusable there. It's easy to lose `Send` by accident, for example by holding an `Rc` across an `.await`. A one-line check at compile time catches it.
+
+Prefer:
+
+```rust
+pub struct Client {
+    base: String,
+}
+
+const fn assert_send<T: Send>() {}
+const _: () = assert_send::<Client>();
+```
+
+- `assert_send::<Client>()`: Add an Rc to Client and the build fails here
+
+Sources:
+- Microsoft M-TYPES-SEND: [Types are Send](https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-TYPES-SEND)
+- Rust project C-SEND-SYNC: [Types are Send and Sync where possible](https://rust-lang.github.io/api-guidelines/interoperability.html#types-are-send-and-sync-where-possible-c-send-sync)
+
+## CON-05 Bound every queue
+
+Level: Should
+
+An unbounded channel turns a slow consumer into an out-of-memory crash. A bounded one makes the producer wait or shed load, and you choose which. Pick the size on purpose and write down why.
+
+Avoid:
+
+```rust
+use std::sync::mpsc;
+
+let (tx, rx) = mpsc::channel::<Vec<u8>>();
+```
+
+- `mpsc::channel`: Grows until memory runs out if the reader is slow
+
+Prefer:
+
+```rust
+use std::sync::mpsc;
+
+/// About one second of traffic at peak. Beyond that we drop, not wait.
+const QUEUE: usize = 1_024;
+
+let (tx, rx) = mpsc::sync_channel::<Vec<u8>>(QUEUE);
+if tx.try_send(vec![1]).is_err() {
+    eprintln!("queue full, packet dropped");
+}
+```
+
+- `(QUEUE)`: The limit, and above it the reason for it
+- `.is_err()`: Full is a case you've decided about
+
+Sources:
+- Tokio: [mpsc: bounded and unbounded channels](https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html)
+- NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## CON-06 Let the application own threads and global state
+
+Level: Should
+
+A library that starts its own threads or keeps its own globals takes decisions that belong to the program. Globals also surprise you when two versions of a crate end up in one build, because each version gets its own copy. Pass state in, and let the caller choose where the work runs.
+
+Avoid:
+
+```rust
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static REQUESTS: AtomicU64 = AtomicU64::new(0);
+
+pub fn record() {
+    REQUESTS.fetch_add(1, Ordering::Relaxed);
+}
+```
+
+- `static REQUESTS`: Two users of this crate in one program share one count
+
+Prefer:
+
+```rust
+use std::sync::atomic::{AtomicU64, Ordering};
+
+#[derive(Debug, Default)]
+pub struct Metrics {
+    requests: AtomicU64,
+}
+
+impl Metrics {
+    pub fn record(&self) {
+        self.requests.fetch_add(1, Ordering::Relaxed);
+    }
+}
+```
+
+- `&self`: The application decides how many there are
+
+Sources:
+- Google: [Don’t start new threads through the Rust standard library](https://google.github.io/styleguide/rustguide.html#dont-start-new-threads-through-the-rust-standard-library-chrome)
+- Microsoft M-AVOID-STATICS: [Avoid statics](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-AVOID-STATICS)
+
+# Secrets and untrusted input
+
+Memory safety doesn't stop leaked keys, injected commands or exhausted memory.
+
+## SEC-01 Keep secrets out of `Debug`, `Display` and logs
+
+Level: Must
+
+A derived `Debug` prints every field, and sooner or later someone logs the struct. Give each secret its own type with a `Debug` that hides the value, and test that it does.
+
+Avoid:
+
+```rust
+#[derive(Debug)]
+struct Login {
+    user: String,
+    password: String,
+}
+```
+
+- `password: String,`: Printed in full by the derived Debug above
+
+Prefer:
+
+```rust
+use std::fmt;
+
+pub struct Password(String);
+
+impl fmt::Debug for Password {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Password(…)")
+    }
+}
+
+#[derive(Debug)]
+struct Login {
+    user: String,
+    password: Password,
+}
+
+let login = Login { user: "ada".into(), password: Password("hunter2".into()) };
+assert!(!format!("{login:?}").contains("hunter2"));
+```
+
+- `f.write_str("Password(…)")`: Every log line and panic message goes through here
+
+Sources:
+- Microsoft M-PUBLIC-DEBUG: [Public types are Debug](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DEBUG)
+- Microsoft M-PUBLIC-DISPLAY: [Public types meant to be read are Display](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DISPLAY)
+- Microsoft M-LOG-STRUCTURED: [Use structured logging with message templates](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-LOG-STRUCTURED)
+
+## SEC-02 Wipe secrets from memory when you're done
+
+Level: Should
+
+Freed memory keeps its contents until something overwrites it, and the compiler may remove a plain "set to zero" because nothing reads the result. Use the `zeroize` crate, which is written so the write survives. Don't rely on `Drop` alone for this: it doesn't run on abort, in a reference cycle, or after `mem::forget`. Wipe explicitly at the end of the critical step as well.
+
+Prefer:
+
+```rust
+use zeroize::{Zeroize, Zeroizing};
+
+let mut key = Zeroizing::new([7u8; 32]);
+// … use the key …
+key.zeroize(); // Now, not whenever `key` goes out of scope.
+assert_eq!(*key, [0u8; 32]);
+```
+
+- `Zeroizing::new`: Wipes the key on drop, even if you forget
+
+Where sources differ: This was rule R23 in ANSSI's 2020 PDF. The current web edition no longer has it. It's kept here at a lower level, because the risk hasn't gone away.
+
+Sources:
+- ANSSI (2020 PDF) R23: [Zero out memory of sensitive data after use](https://cyber.gouv.fr/sites/default/files/2020/06/anssi-guide-programming_rules_to_develop_secure_applications_with_rust-v1.0.pdf)
+- ANSSI LANG-DROP-SEC: [Do not rely only on Drop to ensure security](https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-SEC)
+- zeroize: [zeroize crate](https://docs.rs/zeroize/latest/zeroize/)
+
+## SEC-03 Never build a shell command from input
+
+Level: Must
+
+Passing a string to `sh -c` lets a file name like `x; rm -rf ~` become a command. `Command` passes each argument separately and starts no shell, so input stays data. Put `--` before user values so that one starting with a dash isn't read as an option.
+
+Avoid:
+
+```rust
+fn list(dir: &str) -> std::io::Result<std::process::Output> {
+    Command::new("sh").arg("-c").arg(format!("ls {dir}")).output()
+}
+```
+
+- `format!("ls {dir}")`: A folder called "; rm -rf ~" runs as a command
+
+Prefer:
+
+```rust
+fn list(dir: &str) -> std::io::Result<std::process::Output> {
+    Command::new("ls").arg("--").arg(dir).output()
+}
+```
+
+- `.arg("--")`: Nothing after this is read as an option
+- `.arg(dir)`: Passed as one argument, with no shell to interpret it
+
+Sources:
+- Safety-Critical Rust Consortium gui_a3PpM90Fppwh: [Prevent OS command injection](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/program-structure-and-compilation/index.html)
+- NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## SEC-04 Put a limit on everything you read
+
+Level: Must
+
+A length field from the network is a request for memory. Cap sizes before you allocate, cap nesting depth before you recurse, and treat going over the limit as an ordinary error. Test the case that's one over.
+
+Avoid:
+
+```rust
+use std::io::{self, Read};
+
+fn read_frame(mut input: impl Read) -> io::Result<Vec<u8>> {
+    let mut len = [0u8; 4];
+    input.read_exact(&mut len)?;
+    let mut body = vec![0; u32::from_be_bytes(len) as usize]; // Up to 4 GiB.
+    input.read_exact(&mut body)?;
+    Ok(body)
+}
+```
+
+- `u32::from_be_bytes(len) as usize`: The sender picks how much memory you allocate
+
+Prefer:
+
+```rust
+use std::io::{self, Read};
+
+const MAX_FRAME: u32 = 64 * 1024;
+
+fn read_frame(mut input: impl Read) -> io::Result<Vec<u8>> {
+    let mut len = [0u8; 4];
+    input.read_exact(&mut len)?;
+    let len = u32::from_be_bytes(len);
+    if len > MAX_FRAME {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("frame of {len} bytes, limit is {MAX_FRAME}"),
+        ));
+    }
+    let mut body = vec![0; len as usize];
+    input.read_exact(&mut body)?;
+    Ok(body)
+}
+```
+
+- `if len > MAX_FRAME`: Checked before any memory is set aside
+
+Sources:
+- NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
+- ANSSI LANG-LIMIT-PANIC: [Limit panic use](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC)
+- Cloudflare: [Cloudflare outage on November 18, 2025](https://blog.cloudflare.com/18-november-2025-outage/)
+
+## SEC-05 Don't leak on purpose
+
+Level: Must
+Checked by: `clippy::mem_forget`
+
+`mem::forget` skips the destructor, so locks stay held, files stay open and secrets stay in memory. `Box::leak` and `ManuallyDrop` carry the same risk more visibly. If you use `ManuallyDrop`, release the value yourself on every path.
+
+Prefer:
+
+```toml
+[lints.clippy]
+mem_forget = "deny"
+```
+
+- `mem_forget = "deny"`: Forgetting a value skips its Drop, and whatever Drop was wiping or closing
+
+Note: Leaking one value for the whole life of a program is common in applications, and ANSSI's rule doesn't allow it. `std::sync::LazyLock` or `OnceLock` usually does the same job without a leak.
+
+Sources:
+- ANSSI MEM-FORGET: [Do not use mem::forget](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-FORGET)
+- ANSSI MEM-LEAK: [Do not use leak function](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-LEAK)
+- ANSSI MEM-FORGET-LINT: [Use clippy lint to detect use of mem::forget](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-FORGET-LINT)
+- ANSSI MEM-MANUALLYDROP: [Do release value wrapped in ManuallyDrop](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-MANUALLYDROP)
+
+## SEC-06 Keep the default hasher for untrusted keys
+
+Level: Must
+
+The standard `HashMap` is seeded randomly so that an attacker can't pick keys that all collide and stall your server. Faster hashers such as `FxHash` drop that protection. Use them only for keys your own program creates, and only after measuring.
+
+Prefer:
+
+```rust
+use std::collections::HashMap;
+
+// Header names come from the client: keep the default hasher.
+let mut headers: HashMap<String, String> = HashMap::new();
+```
+
+- `HashMap::new()`: Randomly seeded, so an attacker can't choose keys that collide
+
+Sources:
+- Microsoft M-FAST-HASHER: [Use a fast hasher where possible](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-FAST-HASHER)
+- Rust standard library: [HashMap: resistance against HashDoS attacks](https://doc.rust-lang.org/std/collections/struct.HashMap.html)
+
+# Foreign function interface
+
+Nothing checks the other side of a foreign call. Keep it thin and trust nothing that crosses it.
+
+## FFI-01 Split bindings from the safe wrapper
+
+Level: Should
+
+Use one layer that mirrors the C header exactly, usually a `foo-sys` crate, and one above it that offers ordinary safe Rust. Business logic lives in neither. Reviewers then know where the unsafe code is, and everyone else never touches it.
+
+Prefer:
+
+```rust
+mod sys {
+    use std::ffi::c_int;
+
+    unsafe extern "C" {
+        pub safe fn abs(value: c_int) -> c_int;
+    }
+}
+
+/// The absolute value, or `None` if it doesn't fit in an `i32`.
+pub fn abs(value: i32) -> Option<i32> {
+    // C leaves `abs(INT_MIN)` undefined, so never pass it on.
+    (value != i32::MIN).then(|| sys::abs(value))
+}
+```
+
+- `mod sys`: Only the foreign declarations live here
+- `(value != i32::MIN)`: The wrapper refuses the one input C can't handle
+
+Sources:
+- ANSSI FFI-SAFEWRAPPING: [Provide safe wrapping to foreign library](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-SAFEWRAPPING)
+- Microsoft M-FFI-NAMING: [FFI crates follow established naming conventions](https://microsoft.github.io/rust-guidelines/guidelines/ffi/index.html#M-FFI-NAMING)
+- Microsoft M-FFI-TRANSLATES: [Business logic belongs in core crates, FFI only translates](https://microsoft.github.io/rust-guidelines/guidelines/ffi/index.html#M-FFI-TRANSLATES)
+- Chromium (Google): [Rust API design principles](https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/api_design.md)
+
+## FFI-02 Generate the bindings
+
+Level: Should
+Checked by: `improper_ctypes`, `improper_ctypes_definitions`
+
+A hand-written signature that disagrees with the header is undefined behaviour, and no compiler will tell you. Use `bindgen` for C, `cxx` for C++, and `cbindgen` to export a header for your own library. Regenerate in CI so the two can't drift apart.
+
+Prefer:
+
+```bash
+bindgen wrapper.h --output src/bindings.rs
+cbindgen --lang c --output include/mylib.h
+```
+
+- `bindgen wrapper.h`: Reads the C header, so the two sides can't drift apart
+- `cbindgen`: The same in the other direction, for C code that calls yours
+
+Sources:
+- ANSSI FFI-AUTOMATE: [Use automatic binding generator tools](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-AUTOMATE)
+- ANSSI FFI-TCONS: [Use consistent types at FFI boundaries](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-TCONS)
+- Chromium (Google): [Rust API design principles](https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/api_design.md)
+- Microsoft M-UNSAFE: [Unsafe needs reason, should be avoided](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE)
+
+## FFI-03 Pass only C-compatible types
+
+Level: Must
+Checked by: `improper_ctypes_definitions`
+
+Rust doesn't promise a layout for ordinary structs, so mark shared ones `#[repr(C)]`. Use `c_int` and `c_long` from `std::ffi` rather than guessing that `long` is 64 bits, because on Windows it isn't. Don't pass a type that implements `Drop` by value.
+
+Prefer:
+
+```rust
+use std::ffi::{c_int, c_long};
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+pub struct Sample {
+    pub channel: c_int,
+    pub value: c_long,
+}
+```
+
+- `#[repr(C)]`: Without this, Rust may reorder the fields
+- `value: c_long`: 32 or 64 bits, whichever the platform's C uses
+
+Sources:
+- ANSSI FFI-CTYPE: [Use only C-compatible types in FFI](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CTYPE)
+- ANSSI FFI-PFTYPE: [Use portable aliases c_ when binding to platform-dependent types](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-PFTYPE)
+- Linux kernel: [Rust coding guidelines](https://docs.kernel.org/rust/coding-guidelines.html)
+- ANSSI FFI-MEM-NODROP: [Do not use types that implement Drop at FFI boundary](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-MEM-NODROP)
+
+## FFI-04 Never take a Rust `enum`, `bool` or reference from C
+
+Level: Must
+
+Some bit patterns aren't valid for these types, and merely holding one is undefined behaviour. By the time you check it, it's too late. Accept an integer or a raw pointer, then convert it.
+
+Avoid:
+
+```rust
+#[repr(C)]
+pub enum Mode { Read = 0, Write = 1 }
+
+// If C passes 7, this is undefined behaviour before the first line runs.
+pub extern "C" fn open(mode: Mode) {}
+```
+
+- `mode: Mode`: C can send any number, and only 0 and 1 are valid here
+
+Prefer:
+
+```rust
+use std::ffi::c_int;
+
+#[derive(Debug, PartialEq)]
+pub enum Mode { Read, Write }
+
+impl TryFrom<c_int> for Mode {
+    type Error = c_int;
+
+    fn try_from(raw: c_int) -> Result<Self, c_int> {
+        match raw {
+            0 => Ok(Self::Read),
+            1 => Ok(Self::Write),
+            other => Err(other),
+        }
+    }
+}
+
+pub extern "C" fn open(mode: c_int) -> c_int {
+    match Mode::try_from(mode) {
+        Ok(_mode) => 0,
+        Err(_) => -1,
+    }
+}
+```
+
+- `mode: c_int`: Any number is a valid c_int
+- `other => Err(other),`: The 7 ends up here, not in undefined behaviour
+
+Sources:
+- ANSSI FFI-NOENUM: [Do not use incoming Rust enum at FFI boundary](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOENUM)
+- ANSSI FFI-CKNONROBUST: [Do not use unchecked non-robust foreign values](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CKNONROBUST)
+- ANSSI FFI-INPUT-PTR: [Use raw pointer to encode pointers coming from the external language](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-INPUT-PTR)
+- ANSSI FFI-CKINRUST: [Check foreign values in Rust](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CKINRUST)
+
+## FFI-05 Check every foreign pointer before you use it
+
+Level: Must
+Checked by: `clippy::not_unsafe_ptr_arg_deref`
+
+Test for null first. Your documentation has to state what you can't test, such as the length and who may write to the memory. A function pointer from C should be `Option<unsafe extern "C" fn(…)>`, so that null becomes `None`.
+
+Prefer:
+
+```rust
+use std::slice;
+
+/// Adds up `len` bytes at `data`. Returns 0 if `data` is null.
+///
+/// # Safety
+///
+/// If `data` is not null, it must point to `len` initialised bytes that
+/// nothing writes to during the call, and `len` must not exceed `isize::MAX`.
+pub unsafe extern "C" fn checksum(data: *const u8, len: usize) -> u32 {
+    if data.is_null() {
+        return 0;
+    }
+    // SAFETY: not null, and the caller guarantees the rest.
+    let bytes = unsafe { slice::from_raw_parts(data, len) };
+    bytes.iter().fold(0, |sum, &b| sum.wrapping_add(u32::from(b)))
+}
+```
+
+- `data.is_null()`: The one thing you can check from this side
+- `# Safety`: Everything you can't check is the caller's to promise
+
+Sources:
+- ANSSI FFI-CK-PTR-VALID: [Check foreign pointers](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CK-PTR-VALID)
+- ANSSI FFI-CKFUNPTR: [Check foreign function pointers](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CKFUNPTR)
+- ANSSI FFI-MARKEDFUNPTR: [Mark function pointer types in FFI as extern and unsafe](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-MARKEDFUNPTR)
+
+## FFI-06 Free memory on the side that allocated it
+
+Level: Must
+
+Rust and C may use different allocators, so freeing across the boundary corrupts memory. Every `into_raw` needs exactly one matching `from_raw`, and `from_raw` must only ever see a pointer that came from `into_raw`. Export a `_free` function for what you allocate, and wrap what C allocates in a type whose `Drop` calls C's own free.
+
+Prefer:
+
+```rust
+pub struct Engine { speed: u32 }
+
+pub extern "C" fn engine_new() -> *mut Engine {
+    Box::into_raw(Box::new(Engine { speed: 0 }))
+}
+
+/// # Safety
+///
+/// `engine` must be null, or come from `engine_new` and not be freed yet.
+pub unsafe extern "C" fn engine_free(engine: *mut Engine) {
+    if !engine.is_null() {
+        // SAFETY: by contract it came from `Box::into_raw` and is still live.
+        drop(unsafe { Box::from_raw(engine) });
+    }
+}
+```
+
+- `Box::into_raw(`: Hands the memory to C
+- `drop(unsafe { Box::from_raw(engine) });`: Takes it back, so Rust frees what Rust allocated
+
+Sources:
+- ANSSI FFI-MEM-OWNER: [Ensure clear data ownership in FFI](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-MEM-OWNER)
+- ANSSI MEM-INTOFROMRAWALWAYS: [Always call from_raw on into_rawed value](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-INTOFROMRAWALWAYS)
+- ANSSI MEM-INTOFROMRAWONLY: [Call from_raw only on into_rawed value](https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-INTOFROMRAWONLY)
+- ANSSI FFI-MEM-WRAPPING: [Wrap foreign data in memory releasing wrapper](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-MEM-WRAPPING)
+
+## FFI-07 Stop panics at the boundary
+
+Level: Must
+
+A panic that reaches the edge of an `extern "C"` function aborts the whole process, including the host program. If the host must survive, catch the panic there and return an error code. `catch_unwind` can't help when the crate is built with `panic = "abort"`.
+
+Prefer:
+
+```rust
+use std::ffi::c_int;
+use std::panic;
+
+fn work(input: c_int) -> c_int {
+    assert!(input >= 0, "negative input {input}");
+    input * 2
+}
+
+/// Returns the result, or -1 if the library hit a bug.
+pub extern "C" fn mylib_work(input: c_int) -> c_int {
+    panic::catch_unwind(|| work(input)).unwrap_or(-1)
+}
+```
+
+- `panic::catch_unwind`: Turns a panic into a code that C understands
+
+Where sources differ: ANSSI's 2020 PDF describes unwinding into C as undefined behaviour. Since Rust 1.81 it's an abort instead, which is safe but still takes the host down.
+
+Sources:
+- ANSSI FFI-NOPANIC: [Handle panic! correctly in FFI](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOPANIC)
+- Microsoft M-PANIC-CONTINUATION: [Panic continuation is last resort](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-CONTINUATION)
+
+# Dependencies
+
+A dependency runs with all of your program's rights. Add one the way you'd give someone commit access.
+
+## DEP-01 Commit `Cargo.lock`
+
+Level: Must
+Checked by: `cargo build --locked`
+
+The lock file records the exact version and checksum of every dependency. Without it, two builds of the same commit can contain different code. Commit it for libraries as well as applications, and pass `--locked` in CI so that a stale file fails the build.
+
+Sources:
+- ANSSI DENV-CARGO-LOCK: [Track Cargo.lock in version control system](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-CARGO-LOCK)
+- NIST PS.1.1: [Store all forms of code with least-privilege access and version control](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## DEP-02 Check for known vulnerabilities on every build
+
+Level: Must
+Checked by: `cargo deny check advisories`
+
+`cargo audit` and `cargo deny` compare your lock file with the RustSec advisory database. Run one in CI and also on a daily schedule, since an advisory can appear when your code hasn't changed.
+
+Prefer:
+
+```bash
+cargo deny check advisories
+```
+
+- `advisories`: Compares your Cargo.lock with the RustSec database
+
+Where sources differ: ANSSI and Microsoft name `cargo-audit`. `cargo-deny` reads the same database and can also check licences, sources and duplicate versions, so either one meets the rule.
+
+Sources:
+- ANSSI LIBS-AUDIT: [Check for security vulnerability reports on dependencies (cargo-audit)](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-AUDIT)
+- Microsoft M-STATIC-VERIFICATION: [Use static verification](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION)
+- NIST PW.4.4: [Verify acquired components throughout their life cycles](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## DEP-03 Vet a crate before you add it, and record that you did
+
+Level: Should
+Checked by: `cargo vet`
+
+Ask whether you need it, who maintains it, how much `unsafe` it contains, and what its build script does. Keep the answer in the repository. Mozilla's `cargo vet` tracks audits and lets you import those of other organisations. Chromium sends every new crate through a third-party review.
+
+Prefer:
+
+```bash
+cargo tree --edges normal --depth 2
+cargo vet
+```
+
+- `cargo tree`: Shows what else the crate would bring in
+- `cargo vet`: Fails if a crate has no recorded audit or exemption
+
+Where sources differ: ANSSI makes vetting direct dependencies mandatory and recommends it for transitive ones. Treat this rule as a "must" when you build something security-critical.
+
+Sources:
+- ANSSI LIBS-VETTING-DIRECT: [Validation of Direct Third-Party Dependencies](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-VETTING-DIRECT)
+- ANSSI LIBS-VETTING-TRANSITIVE: [Validation of Transitive Third-Party Dependencies](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-VETTING-TRANSITIVE)
+- Mozilla: [cargo vet](https://mozilla.github.io/cargo-vet/)
+- Chromium (Google): [Importing new third-party crates](https://chromium.googlesource.com/chromium/src.git/+/main/third_party/rust/README-importing-new-crates.md)
+
+## DEP-04 Update on a schedule
+
+Level: Should
+Checked by: `cargo update --dry-run`
+
+Small, regular updates are easy to review. One large jump forced by a security fix isn't. Either update an outdated dependency or write down why you're staying on the old version.
+
+Prefer:
+
+```bash
+cargo update --dry-run --verbose
+cargo outdated --root-deps-only
+```
+
+- `--dry-run`: Shows what would change, and changes nothing
+
+Sources:
+- ANSSI LIBS-OUTDATED: [Check for outdated dependencies (cargo-outdated)](https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-OUTDATED)
+- NIST PW.4.4: [Verify acquired components throughout their life cycles](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## DEP-05 Make features additive, and turn on only what you use
+
+Level: Should
+Checked by: `cargo hack check --feature-powerset`
+
+Cargo merges the features that every crate in the build asks for, so a feature that removes something breaks an unrelated crate. Offer `std`, never `no-std`. When you depend on others, consider `default-features = false`: less code to compile is also less code to trust.
+
+Prefer:
+
+```toml
+[features]
+default = ["std"]
+std = []
+
+[dependencies]
+serde = { version = "1", default-features = false, features = ["derive"] }
+```
+
+- `default-features = false`: Compile only what you use
+- `std = []`: Adds something when it's on, and never takes anything away
+
+Sources:
+- Microsoft M-FEATURES-ADDITIVE: [Features are additive](https://microsoft.github.io/rust-guidelines/guidelines/libs/building/index.html#M-FEATURES-ADDITIVE)
+- Rust project C-FEATURE: [Feature names are free of placeholder words](https://rust-lang.github.io/api-guidelines/naming.html#feature-names-are-free-of-placeholder-words-c-feature)
+- Microsoft M-CARGO-WORKSPACE: [Common settings come from the workspace Cargo.toml](https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-CARGO-WORKSPACE)
+
+## DEP-06 Share versions and lints across the workspace
+
+Level: Should
+
+Several small crates build faster than one large one and can't depend on each other in a circle. Declare versions and lints once at the root, so that splitting a crate doesn't mean keeping the copies in step.
+
+Prefer:
+
+```toml
+# Cargo.toml at the root
+[workspace]
+members = ["crates/*"]
+
+[workspace.dependencies]
+serde = { version = "1", default-features = false }
+
+# crates/parser/Cargo.toml
+[dependencies]
+serde.workspace = true
+
+[lints]
+workspace = true
+```
+
+- `serde = { version = "1", default-features = false }`: The version is written once
+- `[lints]`: Crates don't inherit lints unless they ask
+
+Sources:
+- Microsoft M-CARGO-WORKSPACE: [Common settings come from the workspace Cargo.toml](https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-CARGO-WORKSPACE)
+- Microsoft M-CRATES-IN-WORKSPACE: [The workspace lists and versions all crates](https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-CRATES-IN-WORKSPACE)
+- Microsoft M-SMALLER-CRATES: [If in doubt, split the crate](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-SMALLER-CRATES)
+
+# Toolchain and lints
+
+Let machines catch what machines can, so that reviewers can read for meaning.
+
+## TOOL-01 Build releases with a pinned stable toolchain
+
+Level: Must
+
+Nightly features change or vanish without notice. Pin the version in `rust-toolchain.toml` so that every machine and CI run uses the same compiler, and update it on purpose. Tools that need nightly, such as Miri, can run next to it with `cargo +nightly`.
+
+Prefer:
+
+```toml
+# rust-toolchain.toml
+[toolchain]
+channel = "1.100.0"
+components = ["clippy", "rustfmt"]
+```
+
+- `"1.100.0"`: The exact version, so everyone builds with the same compiler
+
+Sources:
+- ANSSI DENV-STABLE: [Use a stable compilation toolchain](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-STABLE)
+- Google: [No unstable features](https://google.github.io/styleguide/rustguide.html#no-unstable-features)
+- NIST PW.6.1: [Use compiler and build tools that improve security](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## TOOL-02 Run Clippy on every change and fail on warnings
+
+Level: Must
+Checked by: `cargo clippy --all-targets --all-features -- -D warnings`
+
+Most of the rules in this guide have a lint behind them. Set the lints in `Cargo.toml`, where everyone gets them, and deny warnings only in CI, so a new compiler doesn't break someone's local build. The Setup page has a complete file.
+
+Prefer:
+
+```toml
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "warn"
+unwrap_used = "warn"
+```
+
+- `priority = -1`: Lets the single lints below override the group
+
+Sources:
+- ANSSI DENV-LINTER: [Use linter regularly](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-LINTER)
+- Microsoft M-STATIC-VERIFICATION: [Use static verification](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION)
+- NIST PW.7.2: [Review or analyse the code, and record the issues found](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## TOOL-03 Format with `rustfmt` and stop discussing it
+
+Level: Must
+Checked by: `cargo fmt --check`
+
+Formatted code gives smaller diffs and shorter reviews. Stay close to the defaults. Save `#[rustfmt::skip]` for tables and matrices that are aligned by hand.
+
+Where sources differ: Google sets `max_width = 100`, which is also rustfmt's default. The Linux kernel uses the defaults unchanged.
+
+Sources:
+- ANSSI DENV-FORMAT: [Use Rust formatter (rustfmt)](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-FORMAT)
+- Google: [Use the appropriate formatting tool](https://google.github.io/styleguide/rustguide.html#use-the-appropriate-formatting-tool)
+- Linux kernel: [Rust coding guidelines](https://docs.kernel.org/rust/coding-guidelines.html)
+- Microsoft M-STATIC-VERIFICATION: [Use static verification](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION)
+
+## TOOL-04 Silence a lint with `#[expect]` and a reason
+
+Level: Should
+Checked by: `clippy::allow_attributes`, `clippy::allow_attributes_without_reason`
+
+`#[allow]` stays behind long after the problem has gone. `#[expect]` warns when the lint no longer fires, so it removes itself from your code. Keep `#[allow]` for macros and for code that only some targets compile.
+
+Avoid:
+
+```rust
+#[allow(clippy::too_many_arguments)]
+fn draw(a: u8, b: u8, c: u8, d: u8, e: u8, f: u8, g: u8, h: u8) {}
+```
+
+- `#[allow(`: Stays here long after the reason has gone
+
+Prefer:
+
+```rust
+#[expect(clippy::too_many_arguments, reason = "mirrors the C function it wraps")]
+fn draw(a: u8, b: u8, c: u8, d: u8, e: u8, f: u8, g: u8, h: u8) {}
+```
+
+- `#[expect(`: Warns you once it's no longer needed
+- `reason =`: Saves the next reader from guessing
+
+Sources:
+- Microsoft M-LINT-OVERRIDE-EXPECT: [Lint overrides should use `#[expect]`](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-LINT-OVERRIDE-EXPECT)
+- Linux kernel: [Rust coding guidelines](https://docs.kernel.org/rust/coding-guidelines.html)
+
+## TOOL-05 Keep build settings in files, not in the environment
+
+Level: Should
+
+A `RUSTFLAGS` set in someone's shell gives a build that nobody else can reproduce. Keep `RUSTC`, `RUSTC_WRAPPER` and `RUSTFLAGS` unset, and put options in `Cargo.toml` or `.cargo/config.toml`, where they're reviewed.
+
+Where sources differ: ANSSI requires these variables to be left alone. Compiler caches such as `sccache` work by setting `RUSTC_WRAPPER`, so a strict reading rules them out. Don't use one for the builds you release.
+
+Sources:
+- ANSSI DENV-CARGO-ENVVARS: [Keep default values for compiler environment variables when running cargo](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-CARGO-ENVVARS)
+- NIST PW.6.2: [Decide which compiler and build features to use, and how](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## TOOL-06 Read automatic fixes before you commit them
+
+Level: Must
+
+`cargo fix` and `cargo clippy --fix` can change what a program does, and so can an AI agent. Run them on a clean working tree, read the diff, and run the tests.
+
+Prefer:
+
+```bash
+git diff --quiet && cargo clippy --fix
+git diff
+cargo test
+```
+
+- `git diff --quiet`: Stops if you have unstaged edits, so the diff shows only the fixes
+
+Sources:
+- ANSSI DENV-AUTOFIX: [Manually check automatic fixes](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-AUTOFIX)
+- Microsoft M-DESIGN-FOR-AI: [Design with AI use in mind](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-DESIGN-FOR-AI)
+
+## TOOL-07 Start new crates on the latest edition
+
+Level: Should
+
+The 2024 edition requires `unsafe extern` and `#[unsafe(no_mangle)]`, and it warns about unsafe operations inside an `unsafe fn` that have no block of their own. Declare the oldest compiler you support with `rust-version`, and test against it.
+
+Prefer:
+
+```toml
+[package]
+name = "parser"
+edition = "2024"
+rust-version = "1.90"
+```
+
+- `edition = "2024"`: What cargo new picks for you
+- `rust-version = "1.90"`: An older compiler gives a clear error instead of a strange one
+
+Where sources differ: ANSSI recommends no particular edition, as long as you follow the rules for the one you choose.
+
+Sources:
+- Microsoft M-LATEST-EDITION: [New crates target latest edition](https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-LATEST-EDITION)
+- Microsoft M-MSRV: [MSRV is conservatively updated](https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-MSRV)
+
+# Testing
+
+The compiler proves that your types fit. Tests show that the behaviour is right.
+
+## TEST-01 Test through the public API
+
+Level: Should
+
+Tests in `tests/` can only see what your users see, so they survive refactoring. When a test could be written as either a unit or an integration test, choose the integration test. Keep unit tests for private logic that's hard to reach from outside.
+
+Prefer:
+
+```rust
+// tests/round_trip.rs
+use parser::{parse, print};
+
+#[test]
+fn printing_then_parsing_gives_the_same_value() {
+    let original = parse("a = 1").unwrap();
+    assert_eq!(parse(&print(&original)).unwrap(), original);
+}
+```
+
+- `use parser::{parse, print};`: Sees only what your users see
+
+Sources:
+- Microsoft M-INTEGRATION-TESTS: [Integration tests live under `tests/`](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-INTEGRATION-TESTS)
+- NIST PW.8.2: [Scope, design and perform the testing, and record the results](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## TEST-02 Test properties, not copies of the code
+
+Level: Should
+
+A test that repeats a constant, or recomputes the answer the same way, passes when both are wrong. Check something that must hold whatever the implementation: a round trip, an order, a total. This is the most common fault in generated tests.
+
+Avoid:
+
+```rust
+const RETRY_MS: [u64; 4] = [100, 200, 400, 800];
+
+assert_eq!(RETRY_MS, [100, 200, 400, 800]);
+```
+
+- `assert_eq!(RETRY_MS`: Fails whenever you change the list, and never finds a bug
+
+Prefer:
+
+```rust
+const RETRY_MS: [u64; 4] = [100, 200, 400, 800];
+
+assert!(RETRY_MS.is_sorted_by(|a, b| a < b), "each wait is longer than the last");
+assert!(RETRY_MS.iter().sum::<u64>() < 5_000, "gives up within five seconds");
+```
+
+- `is_sorted_by`: What has to stay true, whatever the numbers are
+
+Sources:
+- Microsoft M-TAUTOLOGICAL-TESTS: [Tests do not assert ground truth](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-TAUTOLOGICAL-TESTS)
+
+## TEST-03 Make time, files and the network replaceable
+
+Level: Should
+Checked by: `clippy::disallowed_methods`
+
+You can't test a timeout by waiting for it. Take `impl Read` rather than a path, and an instant rather than calling `now()` inside. The logic becomes a plain function, and the I/O sits at the edge.
+
+Avoid:
+
+```rust
+use std::fs;
+
+fn count_errors() -> usize {
+    let log = fs::read_to_string("/var/log/app.log").unwrap_or_default();
+    log.lines().filter(|l| l.contains("ERROR")).count()
+}
+```
+
+- `"/var/log/app.log"`: The test needs this file on this machine
+- `.unwrap_or_default()`: A missing file looks like no errors
+
+Prefer:
+
+```rust
+use std::io::{self, BufRead};
+
+fn count_errors(log: impl BufRead) -> io::Result<usize> {
+    let mut errors = 0;
+    for line in log.lines() {
+        errors += usize::from(line?.contains("ERROR"));
+    }
+    Ok(errors)
+}
+
+assert_eq!(count_errors(&b"ok\nERROR disk\n"[..]).unwrap(), 1);
+```
+
+- `log: impl BufRead`: A file in production, a few bytes in a test
+
+Sources:
+- Microsoft M-MOCKABLE-SYSCALLS: [I/O and system calls are mockable](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-MOCKABLE-SYSCALLS)
+- Microsoft M-IMPL-IO: [Accept `impl 'IO'` where feasible ('sans IO')](https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-IMPL-IO)
+
+## TEST-04 Fuzz anything that parses untrusted bytes
+
+Level: Should
+Checked by: `cargo +nightly fuzz run parse`
+
+Nobody thinks of every malformed input, and a fuzzer doesn't need to. In safe Rust it finds panics, hangs and runaway memory. Keep each input that crashed as a regression test. For a small, critical function, a Kani proof can cover every input up to a bound: in Firecracker it found five bugs in the rate limiter and one in the VirtIO code.
+
+Prefer:
+
+```rust
+// fuzz/fuzz_targets/parse.rs
+#![no_main]
+use libfuzzer_sys::fuzz_target;
+
+fuzz_target!(|data: &[u8]| {
+    // Any result is fine. A panic is a bug.
+    let _ = parser::parse_bytes(data);
+});
+```
+
+- `let _ = parser::parse_bytes(data);`: The fuzzer changes the bytes until this panics
+
+Sources:
+- NIST PW.8.2: [Scope, design and perform the testing, and record the results](https://csrc.nist.gov/pubs/sp/800/218/final)
+- Amazon Web Services: [How open source projects are using Kani](https://aws.amazon.com/blogs/opensource/how-open-source-projects-are-using-kani-to-write-better-software-in-rust/)
+
+## TEST-05 Keep test helpers out of production builds
+
+Level: Should
+
+Mocks and "skip the check" switches mustn't be reachable in a release. Put them behind one feature named `test-util` that only `[dev-dependencies]` turn on.
+
+Prefer:
+
+```toml
+[features]
+test-util = []
+
+[dev-dependencies]
+bank = { path = ".", features = ["test-util"] }
+```
+
+- `features = ["test-util"]`: On for your own tests, and off for everyone who uses the crate
+
+Sources:
+- Microsoft M-TEST-UTIL: [Test utilities are feature gated](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-TEST-UTIL)
+
+# Names and documentation
+
+Most code is read by someone who didn't write it. More and more often, that reader is a model.
+
+## DOC-01 Follow Rust's naming conventions exactly
+
+Level: Must
+Checked by: `nonstandard_style`, `clippy::wrong_self_convention`
+
+Names carry meaning here. `as_` is free, `to_` costs something, and `into_` consumes the value. Getters have no `get_` prefix. Readers rely on this without checking, so a name that breaks the pattern misleads them.
+
+Avoid:
+
+```rust
+impl User {
+    fn get_name(&self) -> &str { &self.name }
+    fn to_name(self) -> String { self.name }
+}
+```
+
+- `get_name`: Rust getters have no get_
+- `to_name(self)`: "to_" promises a conversion that leaves the original alone
+
+Prefer:
+
+```rust
+impl User {
+    fn name(&self) -> &str { &self.name }
+    fn into_name(self) -> String { self.name }
+}
+```
+
+- `into_name(self)`: "into_" says the value is used up
+
+Sources:
+- ANSSI LANG-NAMING: [Respect naming conventions](https://anssi-fr.github.io/rust-guide/naming.html#LANG-NAMING)
+- Rust project C-CASE: [Casing conforms to RFC 430](https://rust-lang.github.io/api-guidelines/naming.html#casing-conforms-to-rfc-430-c-case)
+- Rust project C-CONV: [Ad-hoc conversions follow as_, to_, into_ conventions](https://rust-lang.github.io/api-guidelines/naming.html#ad-hoc-conversions-follow-as_-to_-into_-conventions-c-conv)
+- Rust project C-GETTER: [Getter names follow Rust convention](https://rust-lang.github.io/api-guidelines/naming.html#getter-names-follow-rust-convention-c-getter)
+- Google: [Naming methods](https://google.github.io/styleguide/rustguide.html#naming-methods)
+
+## DOC-02 Choose names that say something
+
+Level: Should
+Checked by: `clippy::module_name_repetitions`
+
+`Manager`, `Service` and `Factory` add length without meaning. Name the thing for what it is, such as `Bookings`. Let the module path do its share: `booking::Id`, not `booking::BookingId`. Avoid abbreviations an outsider wouldn't know.
+
+Sources:
+- Microsoft M-WEASEL-WORDS: [Names are free of weasel words](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-WEASEL-WORDS)
+- Microsoft M-SHORT-NAMES: [Names of items are short](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-SHORT-NAMES)
+- Google: [Avoid abbreviations](https://google.github.io/styleguide/rustguide.html#avoid-abbreviations)
+
+## DOC-03 Document every public item in the standard layout
+
+Level: Should
+Checked by: `missing_docs`, `clippy::missing_errors_doc`, `clippy::missing_panics_doc`
+
+Start with one short sentence, because it's the one shown in lists. Then add `# Examples`, `# Errors`, `# Panics` and `# Safety` where they apply. Editors, docs.rs and language models all look for those headings.
+
+Prefer:
+
+```rust
+/// Parses a duration such as `90s` or `5m`, in seconds.
+///
+/// # Errors
+///
+/// Returns the input if the unit is missing or the number is invalid.
+///
+/// # Examples
+///
+/// ```
+/// assert_eq!(seconds("5m"), Ok(300));
+/// ```
+pub fn seconds(text: &str) -> Result<u64, &str> {
+    let (digits, unit) = match text.strip_suffix('m') {
+        Some(rest) => (rest, 60),
+        None => (text.strip_suffix('s').ok_or(text)?, 1),
+    };
+    digits.parse::<u64>().ok().and_then(|n| n.checked_mul(unit)).ok_or(text)
+}
+```
+
+- `# Errors`: When it fails, and what comes back
+- `assert_eq!(seconds("5m"), Ok(300));`: cargo test runs this, so it can't go out of date
+
+Sources:
+- Microsoft M-CANONICAL-DOCS: [Documentation has canonical sections](https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-CANONICAL-DOCS)
+- Microsoft M-FIRST-DOC-SENTENCE: [First sentence is one line; approx. 15 words](https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-FIRST-DOC-SENTENCE)
+- Rust project C-FAILURE: [Function docs include error, panic, and safety considerations](https://rust-lang.github.io/api-guidelines/documentation.html#function-docs-include-error-panic-and-safety-considerations-c-failure)
+- Linux kernel: [Rust coding guidelines](https://docs.kernel.org/rust/coding-guidelines.html)
+- Google: [When and how to write documentation](https://google.github.io/styleguide/rustguide.html#when-and-how-to-write-documentation)
+
+## DOC-04 Comment the reason, not the code
+
+Level: Should
+
+The code already says what it does. Write down what it can't say: why this number, what breaks if it changes, which outside system depends on it. A comment that repeats the name of a function is noise.
+
+Avoid:
+
+```rust
+// Set the timeout to 86400.
+let timeout = 86_400;
+```
+
+- `Set the timeout to 86400.`: Repeats the line below and adds nothing
+
+Prefer:
+
+```rust
+use std::time::Duration;
+
+/// How long we wait for the upstream batch job.
+///
+/// The job can take 20 hours at month end. Below 24 hours we'd give up on
+/// requests that were going to succeed.
+const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(60 * 60 * 24);
+```
+
+- `The job can take 20 hours at month end.`: Now a reader knows what breaks if they lower it
+
+Sources:
+- Microsoft M-DOCUMENTED-MAGIC: [Magic values are documented](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-DOCUMENTED-MAGIC)
+- Google: [When and how to write documentation](https://google.github.io/styleguide/rustguide.html#when-and-how-to-write-documentation)
+
+## DOC-05 Give each public item one path
+
+Level: Should
+
+If `db::Connection` is also `Connection`, readers have to work out whether they're the same type. Keep modules private and re-export each item once, by name. Don't offer a prelude or a glob re-export, because what they export changes without anyone deciding it.
+
+Avoid:
+
+```rust
+pub mod db {
+    pub struct Connection;
+}
+pub use db::*;
+```
+
+- `pub mod db`: The type is at db::Connection, and at Connection too
+
+Prefer:
+
+```rust
+mod db {
+    pub struct Connection;
+}
+pub use db::Connection;
+```
+
+- `pub use db::Connection;`: One path, and you can move the file without breaking it
+
+Sources:
+- Microsoft M-SINGLE-ITEM-PATH: [Items are only visible through one path](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-SINGLE-ITEM-PATH)
+- Microsoft M-NO-GLOB-REEXPORTS: [Don't glob re-export items](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-NO-GLOB-REEXPORTS)
+- Google: [Don’t use glob imports](https://google.github.io/styleguide/rustguide.html#dont-use-glob-imports)
+
+## DOC-06 Use macros last
+
+Level: Should
+
+Try a function, then a generic function or a trait, then `macro_rules!`, and only then a procedural macro. Macros slow the build down, confuse editors and hide what code really runs.
+
+Where sources differ: Drafts from the Safety-Critical Rust Consortium go further and propose avoiding procedural and declarative macros in safety-critical code.
+
+Sources:
+- Microsoft M-MACRO-LAST-RESORT: [Macros are a last resort](https://microsoft.github.io/rust-guidelines/guidelines/macros/index.html#M-MACRO-LAST-RESORT)
+- Google: [Macros](https://google.github.io/styleguide/rustguide.html#macros)
+- Microsoft M-EXAMPLE-OVER-PROC: [Prefer 'macros by example' over proc macros](https://microsoft.github.io/rust-guidelines/guidelines/macros/index.html#M-EXAMPLE-OVER-PROC)
+
+# Performance
+
+Measure first. Then fix allocation, which is usually the cause.
+
+## PERF-01 Measure before you optimise
+
+Level: Must
+
+Guesses about speed are often wrong, and optimised code is harder to read. Find the hot path with a profiler, write a benchmark for it, then change it. This matters most before you write `unsafe` for speed, because then you're trading safety for a number you need to have seen.
+
+Prefer:
+
+```bash
+cargo bench
+cargo flamegraph --bench parse
+```
+
+- `cargo bench`: How fast is it?
+- `cargo flamegraph`: Where does the time go?
+
+Sources:
+- Microsoft M-HOTPATH: [Identify, profile, optimize the hot path early](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-HOTPATH)
+- Microsoft M-UNSAFE: [Unsafe needs reason, should be avoided](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE)
+
+## PERF-02 Reserve space when you know the size
+
+Level: Should
+Checked by: `clippy::vec_init_then_push`
+
+A growing `Vec` reallocates and copies itself several times. `collect()` uses the iterator's size hint and reserves for you. Otherwise use `with_capacity`. In a loop, clear and reuse one buffer rather than creating a new one each time.
+
+Avoid:
+
+```rust
+let mut squares = Vec::new();
+for n in 0..1_000u64 {
+    squares.push(n * n);
+}
+```
+
+- `Vec::new()`: Has to grow several times on the way to 1,000
+
+Prefer:
+
+```rust
+let squares: Vec<u64> = (0..1_000).map(|n| n * n).collect();
+```
+
+- `.collect()`: Asks the range for its length and reserves once
+
+Note: Never reserve an amount that comes straight from untrusted input (see SEC-04).
+
+Sources:
+- Microsoft M-INITIAL-CAPACITY: [Collections are created with sufficient initial capacity](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-INITIAL-CAPACITY)
+- Microsoft M-MEM-REUSE: [Reuse allocations where possible](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-MEM-REUSE)
+
+## PERF-03 Choose clear iteration over clever chains
+
+Level: Should
+Checked by: `clippy::needless_range_loop`, `clippy::needless_collect`
+
+Iterator chains and loops compile to much the same code, so choose whichever reads better. A short `filter` and `map` is clear. Once a chain needs `fold` with a tuple, or several nested closures, write the loop.
+
+Avoid:
+
+```rust
+let (min, max) = [3, 1, 2].iter().fold((i32::MAX, i32::MIN), |(lo, hi), &n| (lo.min(n), hi.max(n)));
+```
+
+- `(lo.min(n), hi.max(n))`: Two results in one tuple, and you have to unpack it in your head
+
+Prefer:
+
+```rust
+let (mut min, mut max) = (i32::MAX, i32::MIN);
+for n in [3, 1, 2] {
+    min = min.min(n);
+    max = max.max(n);
+}
+```
+
+- `for n in [3, 1, 2]`: Reads in the order it runs
+
+Sources:
+- Google: [Don’t use iterator combinator chains when direct iteration is clearer](https://google.github.io/styleguide/rustguide.html#dont-use-iterator-combinator-chains-when-direct-iteration-is-clearer)
+
+## PERF-04 Keep logging out of hot loops
+
+Level: Should
+
+Formatting a message costs something even when nobody reads it. Log once per request or batch rather than once per item, pass values as fields rather than building a string, and don't leave `println!` in a library.
+
+Sources:
+- Microsoft M-LOG-OVERHEAD: [Library telemetry does not tank performance](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-LOG-OVERHEAD)
+- Microsoft M-LOG-STRUCTURED: [Use structured logging with message templates](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-LOG-STRUCTURED)
+- Microsoft M-LOG-NOT-PRINT: [Production code uses telemetry, not println](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-LOG-NOT-PRINT)
+
+# Working with AI agents
+
+What helps an agent write correct Rust is what helps a new colleague: strict types, good docs and fast checks.
+
+## AI-01 Make the codebase easy to get right
+
+Level: Should
+
+An agent knows common patterns well and your project not at all. Idiomatic APIs, documented modules, examples that run and strong types all close that gap. The compiler then rejects many wrong guesses straight away, with an error the agent can read.
+
+Sources:
+- Microsoft M-DESIGN-FOR-AI: [Design with AI use in mind](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-DESIGN-FOR-AI)
+
+## AI-02 Give the agent the checks, not only the rules
+
+Level: Must
+
+Put the exact commands in `AGENTS.md`, and require them to pass before work counts as finished. A rule with a lint behind it is followed. A rule in prose is followed most of the time.
+
+Prefer:
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets --all-features -- -D warnings
+cargo test --locked
+cargo deny check
+```
+
+- `-D warnings`: A warning fails the run, so it can't be skipped
+- `--locked`: Fails if Cargo.lock would have to change
+
+Sources:
+- Microsoft M-STATIC-VERIFICATION: [Use static verification](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION)
+- Microsoft M-DESIGN-FOR-AI: [Design with AI use in mind](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-DESIGN-FOR-AI)
+- NIST PW.7.2: [Review or analyse the code, and record the issues found](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## AI-03 Review generated code as if a stranger sent it
+
+Level: Must
+
+Look hardest where the compiler can't help: `unsafe` and its `SAFETY:` comments, new dependencies, `unwrap` on outside data, silenced lints, and tests that only restate the code. A confident `SAFETY:` comment is a claim, not evidence. Run Miri.
+
+Sources:
+- NIST PW.7.2: [Review or analyse the code, and record the issues found](https://csrc.nist.gov/pubs/sp/800/218/final)
+- ANSSI DENV-AUTOFIX: [Manually check automatic fixes](https://anssi-fr.github.io/rust-guide/devenv.html#DENV-AUTOFIX)
+- Chromium (Google): [Using unsafe code in first-party Chromium code](https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md)
+
+## AI-04 Ask for Rust, not a translation into Rust
+
+Level: Should
+
+Ported code tends to keep its old shape: class hierarchies as traits, `Rc<RefCell<…>>` everywhere, exceptions as panics. Keep the domain logic and rebuild the structure around ownership, enums and `Result`.
+
+Avoid:
+
+```rust
+use std::{cell::RefCell, rc::Rc};
+
+struct Account { balance: i64 }
+type AccountRef = Rc<RefCell<Account>>;
+
+fn withdraw(account: AccountRef, amount: i64) {
+    if account.borrow().balance < amount {
+        panic!("InsufficientFundsException");
+    }
+    account.borrow_mut().balance -= amount;
+}
+```
+
+- `Rc<RefCell<Account>>`: An object reference from another language
+- `panic!("InsufficientFundsException");`: An exception by another name, and the signature doesn't mention it
+
+Prefer:
+
+```rust
+#[derive(Debug, PartialEq)]
+struct InsufficientFunds { short_by: u64 }
+
+struct Account { balance: u64 }
+
+impl Account {
+    fn withdraw(&mut self, amount: u64) -> Result<(), InsufficientFunds> {
+        match self.balance.checked_sub(amount) {
+            Some(rest) => {
+                self.balance = rest;
+                Ok(())
+            }
+            None => Err(InsufficientFunds { short_by: amount - self.balance }),
+        }
+    }
+}
+```
+
+- `&mut self`: The compiler makes sure nobody else is changing it
+- `short_by: amount - self.balance`: The caller can show how much is missing
+
+Sources:
+- Microsoft M-RUST-SHAPED: [Rust code solves Rust problems](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-RUST-SHAPED)
+
+## AI-05 Keep the agent's notes out of the docs
+
+Level: Should
+
+Documentation describes what the code is now. Design diaries, tables of rules that were applied and "I chose X because" belong in the pull request. Left in the crate, they go stale and waste the next reader's attention.
+
+Sources:
+- Microsoft M-NO-META-DESIGN-DOCUMENTATION: [Avoid meta design documentation](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-NO-META-DESIGN-DOCUMENTATION)
+

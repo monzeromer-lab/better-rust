@@ -1,0 +1,3 @@
+# Cargo.toml
+[profile.release]
+overflow-checks = true # NUM-02

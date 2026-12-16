@@ -1,0 +1,285 @@
+# Types and API design
+slug: api
+lead: A good signature makes wrong calls fail to compile and right calls obvious.
+group: design
+
+## API-01 Give distinct things distinct types
+level: should
+sources: api:C-NEWTYPE, google:newtypes-versus-type-aliases, scrc:gui_xztNdXA2oFNC
+
+Two `u64` ids are interchangeable to the compiler, so it can't catch a swapped argument. A newtype costs nothing at runtime. A type alias gives you no protection, because it's the same type under another name.
+
+### Avoid
+```rust
+fn transfer(from: u64, to: u64, cents: u64) {}
+# let (alice, bob) = (1, 2);
+transfer(500, alice, bob); // Compiles.
+```
+> `transfer(500, alice, bob);` The amount went in as the account, and nothing objects
+
+### Prefer
+```rust
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct AccountId(u64);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Cents(u64);
+
+fn transfer(from: AccountId, to: AccountId, amount: Cents) {}
+# transfer(AccountId(1), AccountId(2), Cents(500));
+```
+> `from: AccountId, to: AccountId, amount: Cents` The same mistake no longer compiles
+
+## API-02 Check once, in the constructor
+level: should
+sources: microsoft:M-STRONG-TYPES-GUARD, api:C-VALIDATE, api:C-STRUCT-PRIVATE, nist:PW.5.1
+
+When a type has a rule, enforce it where the value is made and keep the field private. Everything after that point can trust the type and needn't check again. Offer `TryFrom` or `FromStr`, never an infallible `From` that could build an invalid value.
+
+### Prefer
+```rust
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Month(u8);
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct InvalidMonth(pub u8);
+
+impl TryFrom<u8> for Month {
+    type Error = InvalidMonth;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        match value {
+            1..=12 => Ok(Self(value)),
+            other => Err(InvalidMonth(other)),
+        }
+    }
+}
+# assert!(Month::try_from(12).is_ok());
+# assert_eq!(Month::try_from(13), Err(InvalidMonth(13)));
+```
+> `pub struct Month(u8);` The field is private, so try_from is the only way in
+> `1..=12 =>` Checked here and nowhere else
+
+## API-03 Use an enum where a `bool` would be unclear
+level: should
+enforce: clippy::fn_params_excessive_bools, clippy::struct_excessive_bools
+sources: google:prefer-enum-over-bool-in-apis, api:C-CUSTOM-TYPE
+
+`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option.
+
+### Avoid
+```rust
+fn render(text: &str, escape: bool) -> String {
+#   if escape { text.replace('<', "&lt;") } else { text.into() }
+# }
+# let _ =
+render("<b>", false);
+```
+> `false` False what? The reader has to open the function
+
+### Prefer
+```rust
+#[derive(Debug, Clone, Copy)]
+enum Markup {
+    Escape,
+    Trust,
+}
+
+fn render(text: &str, markup: Markup) -> String {
+    match markup {
+        Markup::Escape => text.replace('<', "&lt;"),
+        Markup::Trust => text.to_owned(),
+    }
+}
+# assert_eq!(render("<b>", Markup::Escape), "&lt;b>");
+```
+> `markup: Markup` A call now reads render(text, Markup::Escape)
+
+## API-04 Borrow the most general type you can
+level: should
+enforce: clippy::ptr_arg, clippy::borrowed_box
+sources: google:accept-flexible-references-for-immutable-data, microsoft:M-IMPL-ASREF, api:C-CALLER-CONTROL
+
+Take `&str` rather than `&String`, `&[T]` rather than `&Vec<T>`, and `Option<&T>` rather than `&Option<T>`. Callers holding something else then don't have to allocate to call you. If you need to own the value, take it by value and let the caller decide whether to clone.
+
+### Avoid
+```rust
+fn longest(words: &Vec<String>) -> usize {
+    words.iter().map(|w| w.len()).max().unwrap_or(0)
+}
+# assert_eq!(longest(&vec!["ab".into()]), 2);
+```
+> `&Vec<String>` A caller with an array has to build a Vec first
+
+### Prefer
+```rust
+fn longest(words: &[String]) -> usize {
+    words.iter().map(String::len).max().unwrap_or(0)
+}
+# assert_eq!(longest(&["ab".into()]), 2);
+```
+> `&[String]` Takes a Vec, an array or part of either
+
+## API-05 Implement the common traits
+level: should
+enforce: missing_debug_implementations
+sources: api:C-COMMON-TRAITS, microsoft:M-PUBLIC-DEBUG, google:use-derive-if-possible
+
+Users of your crate can't add `Debug`, `Clone`, `PartialEq` or `Hash` to your type, because of the orphan rule. Derive the ones that make sense before you publish. Every public type should have `Debug`, written by hand if the type holds a secret (see SEC-01).
+
+### Prefer
+```rust
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Endpoint {
+    pub host: String,
+    pub port: u16,
+}
+```
+> `Debug, Clone, PartialEq, Eq, Hash` Other crates can't add these for you later
+
+### Differs
+Google's guide separates library code, which should anticipate these needs, from application code, which adds traits when something needs them.
+
+## API-06 Use a builder once optional settings pile up
+level: consider
+enforce: clippy::too_many_arguments
+sources: microsoft:M-INIT-BUILDER, microsoft:M-BUILD-RESULT, api:C-BUILDER
+
+For one or two options, constructors such as `new` and `with_timeout` are simpler. Beyond that, a builder reads better and can grow without breaking callers. Keep the setters infallible and validate everything in `build()`, where rules that span several fields can be checked.
+
+### Prefer
+```rust
+#[derive(Debug)]
+pub struct Pool {
+    min: u32,
+    max: u32,
+}
+
+#[derive(Debug, Default)]
+pub struct PoolBuilder {
+    min: u32,
+    max: Option<u32>,
+}
+
+impl Pool {
+    pub fn builder() -> PoolBuilder {
+        PoolBuilder::default()
+    }
+}
+
+impl PoolBuilder {
+    pub fn min(mut self, min: u32) -> Self {
+        self.min = min;
+        self
+    }
+
+    pub fn max(mut self, max: u32) -> Self {
+        self.max = Some(max);
+        self
+    }
+
+    pub fn build(self) -> Result<Pool, String> {
+        let max = self.max.unwrap_or(10);
+        if self.min > max {
+            return Err(format!("min {} is greater than max {max}", self.min));
+        }
+        Ok(Pool { min: self.min, max })
+    }
+}
+# assert!(Pool::builder().min(20).build().is_err());
+# assert!(Pool::builder().min(2).max(4).build().is_ok());
+```
+> `mut self, min: u32` Takes and returns self, so calls chain
+> `if self.min > max` Settings are checked together, once, at the end
+
+## API-07 Reach for concrete types, then generics, then `dyn`
+level: should
+sources: microsoft:M-DI-HIERARCHY, google:generics-versus-dyn-trait, google:when-to-define-a-trait-versus-an-inherent-implementation
+
+Don't write a trait for a type that has one implementation. Interfaces "just in case" are a habit from other languages, and here they cost readability and compile-time checks. Add a trait when you have generic code to write, and `dyn` when the set of types is only known at runtime.
+
+### Avoid
+```rust
+trait Clock {
+    fn now_ms(&self) -> u64;
+}
+
+struct Report {
+    clock: std::rc::Rc<dyn Clock>,
+}
+```
+> `std::rc::Rc<dyn Clock>` A trait, an allocation and a lost Send, all to pass one number
+
+### Prefer
+```rust
+struct Report {
+    created_ms: u64,
+}
+
+impl Report {
+    /// The caller reads the clock, so a test can pass any time it likes.
+    fn new(created_ms: u64) -> Self {
+        Self { created_ms }
+    }
+}
+# assert_eq!(Report::new(5).created_ms, 5);
+```
+> `created_ms: u64) -> Self` A test passes a plain number
+
+## API-08 Leave room for public types to grow
+level: consider
+enforce: clippy::exhaustive_enums
+sources: google:apply-non_exhaustive-to-publicly-exposed-enums, api:C-STRUCT-PRIVATE, microsoft:M-DONT-LEAK-TYPES
+
+Adding a variant to a public enum, or a field to a public struct, breaks every caller that matched or built it. Use `#[non_exhaustive]` or private fields where you expect growth. Keep third-party types out of your public API for the same reason: their breaking release becomes yours.
+
+### Prefer
+```rust
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Compression {
+    None,
+    Gzip,
+}
+```
+> `#[non_exhaustive]` Other crates need a wildcard arm, so a new variant won't break them
+
+### Note
+Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.
+
+## API-09 Match every variant of your own enums
+level: should
+enforce: clippy::wildcard_enum_match_arm
+sources: google:dont-omit-patterns-on-non_exhaustive-enums-when-matching, google:prefer-pattern-matching-over-check-then-unwrap
+
+A `_` arm hides the next variant someone adds. List them all and the compiler will point to every place that needs a decision. When you care about only one variant, `if let` or `let … else` says so.
+
+### Avoid
+```rust
+# #[derive(Clone, Copy)]
+enum Role { Admin, Editor, Guest }
+
+fn can_write(role: Role) -> bool {
+    match role {
+        Role::Guest => false,
+        _ => true,
+    }
+}
+# assert!(can_write(Role::Admin) && can_write(Role::Editor));
+```
+> `_ => true,` Add a Viewer role and it can write
+
+### Prefer
+```rust
+# #[derive(Clone, Copy)]
+enum Role { Admin, Editor, Guest }
+
+fn can_write(role: Role) -> bool {
+    match role {
+        Role::Admin | Role::Editor => true,
+        Role::Guest => false,
+    }
+}
+# assert!(can_write(Role::Admin) && !can_write(Role::Guest) && can_write(Role::Editor));
+```
+> `Role::Admin | Role::Editor => true,` Add a role and this stops compiling until you decide

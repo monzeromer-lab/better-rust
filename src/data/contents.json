@@ -1,0 +1,100 @@
+[
+  {
+    "slug": "errors",
+    "title": "Errors and panics",
+    "lead": "Return errors the caller can act on. Panic only when the program itself is wrong.",
+    "group": "correct",
+    "count": 8
+  },
+  {
+    "slug": "unsafe",
+    "title": "Unsafe code",
+    "lead": "Every guarantee Rust gives you rests on the unsafe code being right. Write as little as you can, and prove what you write.",
+    "group": "correct",
+    "count": 9
+  },
+  {
+    "slug": "numbers",
+    "title": "Numbers and indexing",
+    "lead": "Safe Rust still lets arithmetic wrap and indexing panic. Choose the behaviour instead of inheriting it.",
+    "group": "correct",
+    "count": 5
+  },
+  {
+    "slug": "api",
+    "title": "Types and API design",
+    "lead": "A good signature makes wrong calls fail to compile and right calls obvious.",
+    "group": "design",
+    "count": 9
+  },
+  {
+    "slug": "ownership",
+    "title": "Ownership and traits",
+    "lead": "Let one thing own each value, and let the standard traits behave the way everyone expects.",
+    "group": "design",
+    "count": 6
+  },
+  {
+    "slug": "concurrency",
+    "title": "Concurrency and async",
+    "lead": "The compiler rules out data races. Deadlocks, stalled executors and unbounded queues are still yours to prevent.",
+    "group": "design",
+    "count": 6
+  },
+  {
+    "slug": "security",
+    "title": "Secrets and untrusted input",
+    "lead": "Memory safety doesn't stop leaked keys, injected commands or exhausted memory.",
+    "group": "safe",
+    "count": 6
+  },
+  {
+    "slug": "ffi",
+    "title": "Foreign function interface",
+    "lead": "Nothing checks the other side of a foreign call. Keep it thin and trust nothing that crosses it.",
+    "group": "safe",
+    "count": 7
+  },
+  {
+    "slug": "dependencies",
+    "title": "Dependencies",
+    "lead": "A dependency runs with all of your program's rights. Add one the way you'd give someone commit access.",
+    "group": "safe",
+    "count": 6
+  },
+  {
+    "slug": "tooling",
+    "title": "Toolchain and lints",
+    "lead": "Let machines catch what machines can, so that reviewers can read for meaning.",
+    "group": "healthy",
+    "count": 7
+  },
+  {
+    "slug": "testing",
+    "title": "Testing",
+    "lead": "The compiler proves that your types fit. Tests show that the behaviour is right.",
+    "group": "healthy",
+    "count": 5
+  },
+  {
+    "slug": "docs",
+    "title": "Names and documentation",
+    "lead": "Most code is read by someone who didn't write it. More and more often, that reader is a model.",
+    "group": "healthy",
+    "count": 6
+  },
+  {
+    "slug": "performance",
+    "title": "Performance",
+    "lead": "Measure first. Then fix allocation, which is usually the cause.",
+    "group": "healthy",
+    "count": 4
+  },
+  {
+    "slug": "agents-code",
+    "title": "Working with AI agents",
+    "lead": "What helps an agent write correct Rust is what helps a new colleague: strict types, good docs and fast checks.",
+    "group": "agents",
+    "count": 5
+  }
+]

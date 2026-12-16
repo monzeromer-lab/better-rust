@@ -1,0 +1,33 @@
+# OWN-01 Prefer one owner to `Rc` and `Arc`
+
+Level: Should
+
+Shared ownership is often a sign that the design hasn't decided who owns what. Try passing a reference, moving the value, or storing an index into a collection first. Use `Arc` when threads really do share something, and keep it out of public signatures.
+
+Avoid:
+
+```rust
+use std::rc::Rc;
+
+fn print_title(title: Rc<String>) {
+    println!("{title}");
+}
+```
+
+- `Rc<String>`: Every caller now needs an Rc, only to print
+
+Prefer:
+
+```rust
+fn print_title(title: &str) {
+    println!("{title}");
+}
+```
+
+- `&str`: Borrows, which is all that printing needs
+
+Where sources differ: Microsoft recommends that long-lived service types, such as a database client, be cheap to `Clone` through an internal `Arc`. The `Arc` stays hidden inside the type, so the two rules agree.
+
+Sources:
+- Google: [Avoid Rc and Arc](https://google.github.io/styleguide/rustguide.html#avoid-rc-and-arc)
+- Microsoft M-AVOID-WRAPPERS: [Avoid smart pointers and wrappers in APIs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-AVOID-WRAPPERS)

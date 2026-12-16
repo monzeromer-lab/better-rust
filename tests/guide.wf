@@ -1,0 +1,59 @@
+test "every rule is listed until something is searched for" {
+    Rules
+    expect "89 of 89 rules"
+}
+
+test "a word narrows the list" {
+    Rules
+    type "catch_unwind" into "Search"
+    expect "as error handling"
+    expect not "89 of 89 rules"
+    expect not "Keep unsafe blocks small"
+}
+
+test "a rule number from the ANSSI PDF finds its rule" {
+    Rules
+    type "R14" into "Search"
+    expect "ERR-03"
+    expect not "89 of 89 rules"
+}
+
+test "a level narrows the list" {
+    Rules
+    click "Consider"
+    expect "ERR-06"
+    expect not "ERR-01"
+}
+
+test "a search with no match can be cleared" {
+    Rules
+    type "zzzz" into "Search"
+    expect "No rule matches"
+    click "Clear the filters"
+    expect "89 of 89 rules"
+}
+
+test "a rule shows its lints, its sources and the old PDF number" {
+    for r in RULES.filter(r => r.id == "ERR-01") by r.id { RuleArticle(r) }
+    expect "clippy::unwrap_used"
+    expect "Reporting errors"
+    expect "R14 in the 2020 PDF"
+}
+
+test "the differences page explains a disagreement" {
+    Differences
+    expect "Panic on bugs, not on bad input"
+    expect "ANSSI's 2020 PDF banned every function that can panic"
+}
+
+test "the home page finds a rule as you type" {
+    Home
+    type "unwrap" into "Search the rules"
+    expect "data that came from outside the process"
+    expect not "Keep unsafe blocks small"
+}
+
+test "a remark sits under the line it is about" {
+    for r in RULES.filter(r => r.id == "ERR-02") by r.id { RuleArticle(r) }
+    expect "One name over the limit and the whole process stops"
+}

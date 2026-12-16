@@ -1,0 +1,17 @@
+enum Verdict { avoid, prefer, file }
+
+/// A code sample, with remarks under the lines they are about.
+component CodeSample(_ label: String, html: String, code: String, verdict: Verdict = .file) {
+    Section(class: "sample sample--{verdict}") {
+        Row(align: .center, justify: .between, class: "sample__bar") {
+            if verdict == .file {
+                Text(label, class: "sample__file")
+            } else {
+                Heading(label).h2
+            }
+            if verdict != .avoid { CopyButton("Copy", value: code, class: "button") }
+        }
+        // Escaped and coloured by tools/guide/src/highlight.rs.
+        Unsafe.Html(html)
+    }
+}

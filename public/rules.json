@@ -1,0 +1,3701 @@
+[
+  {
+    "id": "ERR-01",
+    "title": "Return `Result` for anything that can fail at runtime",
+    "level": "must",
+    "chapter": "Errors and panics",
+    "why": "I/O, parsing, network replies and anything a user typed can fail while your code is correct. Those failures belong in the return type, where the caller has to deal with them. Use `Option` when the only useful answer is \"there isn't one\".",
+    "checked_by": [
+      "clippy::unwrap_used",
+      "clippy::panic_in_result_fn"
+    ],
+    "avoid": "fn read_port(raw: &str) -> u16 {\n    raw.parse().unwrap()\n}",
+    "avoid_remarks": [
+      {
+        "code": "raw.parse().unwrap()",
+        "remark": "A typo in the input stops the whole program"
+      }
+    ],
+    "prefer": "use std::num::ParseIntError;\n\nfn read_port(raw: &str) -> Result<u16, ParseIntError> {\n    raw.trim().parse()\n}",
+    "prefer_remarks": [
+      {
+        "code": "Result<u16, ParseIntError>",
+        "remark": "The caller can see that this can fail, and how"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-PANIC-ON-BUG",
+        "title": "Detected programming bugs are panics, not errors",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Reporting errors",
+        "url": "https://google.github.io/styleguide/rustguide.html#reporting-errors"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-LIMIT-PANIC",
+        "title": "Limit panic use",
+        "url": "https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC"
+      },
+      {
+        "organisation": "Linux kernel",
+        "code": "",
+        "title": "Rust coding guidelines",
+        "url": "https://docs.kernel.org/rust/coding-guidelines.html"
+      }
+    ]
+  },
+  {
+    "id": "ERR-02",
+    "title": "Never `unwrap` data that came from outside the process",
+    "level": "must",
+    "chapter": "Errors and panics",
+    "why": "Config files, database rows and feature files count as outside data even when your own systems write them. On 18 November 2025 a generated file at Cloudflare exceeded a hard-coded limit, an `unwrap()` on the resulting `Err` panicked, and a large part of its network returned 5xx errors. Decide what the program does with bad input: reject it and keep the last good value, or fail with a message.",
+    "checked_by": [
+      "clippy::unwrap_used"
+    ],
+    "avoid": "const MAX_FEATURES: usize = 200;\n\nfn load(names: &[String]) -> Vec<String> {\n    let checked: Result<_, String> = if names.len() > MAX_FEATURES {\n        Err(\"too many features\".into())\n    } else {\n        Ok(names.to_vec())\n    };\n    checked.unwrap()\n}",
+    "avoid_remarks": [
+      {
+        "code": "checked.unwrap()",
+        "remark": "One name over the limit and the whole process stops"
+      }
+    ],
+    "prefer": "const MAX_FEATURES: usize = 200;\n\nstruct Features {\n    active: Vec<String>,\n}\n\nimpl Features {\n    /// Replaces the active set, or keeps the old one if the new set is too large.\n    fn reload(&mut self, names: Vec<String>) -> Result<(), String> {\n        if names.len() > MAX_FEATURES {\n            return Err(format!(\"{} features, limit is {MAX_FEATURES}\", names.len()));\n        }\n        self.active = names;\n        Ok(())\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "return Err(format!(\"{} features, limit is {MAX_FEATURES}\", names.len()));",
+        "remark": "The caller hears what was wrong"
+      },
+      {
+        "code": "self.active = names;",
+        "remark": "Replaced only once the new set has passed"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Cloudflare",
+        "code": "",
+        "title": "Cloudflare outage on November 18, 2025",
+        "url": "https://blog.cloudflare.com/18-november-2025-outage/"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-LIMIT-PANIC-SRC",
+        "title": "Limit use of panic-ing functions",
+        "url": "https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC-SRC"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-PANIC-IS-STOP",
+        "title": "Panic means 'stop the program'",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP"
+      }
+    ]
+  },
+  {
+    "id": "ERR-03",
+    "title": "Panic on bugs, not on bad input",
+    "level": "should",
+    "chapter": "Errors and panics",
+    "why": "A broken invariant inside your own code is a bug. Returning an error for it hands the caller something they can't act on, so stop instead. Better still, choose types that make the bad state impossible to build. Document every panic a caller can trigger under `# Panics`.",
+    "checked_by": [
+      "clippy::missing_panics_doc"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "/// Splits `total` into `parts` near-equal shares.\n///\n/// # Panics\n///\n/// Panics if `parts` is zero, which is a bug in the caller.\nfn split(total: u32, parts: u32) -> Vec<u32> {\n    assert!(parts > 0, \"split called with zero parts (total {total})\");\n    (0..parts).map(|i| total / parts + u32::from(i < total % parts)).collect()\n}",
+    "prefer_remarks": [
+      {
+        "code": "# Panics",
+        "remark": "The caller is told before they make the mistake"
+      },
+      {
+        "code": "(total {total})",
+        "remark": "The value that helps you find the bug"
+      }
+    ],
+    "note": null,
+    "sources_differ": "ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here.",
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-PANIC-ON-BUG",
+        "title": "Detected programming bugs are panics, not errors",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-PANIC-IS-STOP",
+        "title": "Panic means 'stop the program'",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Reporting errors",
+        "url": "https://google.github.io/styleguide/rustguide.html#reporting-errors"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-LIMIT-PANIC",
+        "title": "Limit panic use",
+        "url": "https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC"
+      }
+    ]
+  },
+  {
+    "id": "ERR-04",
+    "title": "Say why with `expect`, and put values in assertions",
+    "level": "should",
+    "chapter": "Errors and panics",
+    "why": "When a panic really can't happen, write down why. The message is for whoever reads the crash log after it happened anyway. State the reason or the actual values. Don't repeat the condition.",
+    "checked_by": [
+      "clippy::unwrap_used"
+    ],
+    "avoid": "let mut parts = \"a,b\".split(',');\nlet first = parts.next().unwrap();",
+    "avoid_remarks": [
+      {
+        "code": "parts.next().unwrap()",
+        "remark": "Why can't this fail? The reader has to work it out"
+      }
+    ],
+    "prefer": "let mut parts = \"a,b\".split(',');\nlet first = parts.next().expect(\"split always yields at least one item\");",
+    "prefer_remarks": [
+      {
+        "code": "\"split always yields at least one item\"",
+        "remark": "The reason it can't fail, where you'll see it if it does"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Prefer expect over unwrap",
+        "url": "https://google.github.io/styleguide/rustguide.html#prefer-expect-over-unwrap"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Use context strings to clarify assertions",
+        "url": "https://google.github.io/styleguide/rustguide.html#use-context-strings-to-clarify-assertions"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-PANIC-MESSAGE",
+        "title": "Custom panics have a helpful message",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-MESSAGE"
+      }
+    ]
+  },
+  {
+    "id": "ERR-05",
+    "title": "Give a library its own error types",
+    "level": "should",
+    "chapter": "Errors and panics",
+    "why": "A library's error is part of its API. Implement `std::error::Error` and `Display`, keep the type `Send + Sync + 'static`, and expose the cause through `source()`. Prefer one error per situation over a single enum for the whole crate, so a function's signature says what can actually go wrong in it.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "use std::path::{Path, PathBuf};\nuse std::{error, fmt, fs, io};\n\n#[derive(Debug)]\npub struct ReadConfigError {\n    path: PathBuf,\n    source: io::Error,\n}\n\nimpl ReadConfigError {\n    /// The file that could not be read.\n    pub fn path(&self) -> &Path {\n        &self.path\n    }\n}\n\nimpl fmt::Display for ReadConfigError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        write!(f, \"could not read config {}\", self.path.display())\n    }\n}\n\nimpl error::Error for ReadConfigError {\n    fn source(&self) -> Option<&(dyn error::Error + 'static)> {\n        Some(&self.source)\n    }\n}\n\npub fn read_config(path: &Path) -> Result<String, ReadConfigError> {\n    fs::read_to_string(path).map_err(|source| ReadConfigError { path: path.into(), source })\n}",
+    "prefer_remarks": [
+      {
+        "code": "path: PathBuf,",
+        "remark": "Says which file, which io::Error doesn't"
+      },
+      {
+        "code": "Some(&self.source)",
+        "remark": "Keeps the original error for whoever logs it"
+      }
+    ],
+    "note": null,
+    "sources_differ": "Microsoft asks for situation-specific structs that also capture a backtrace. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.",
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-ERRORS-CANONICAL-STRUCTS",
+        "title": "Errors are canonical structs",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-ERRORS-CANONICAL-STRUCTS"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-ERRWRAP",
+        "title": "Implement custom Error type wrapping all possible errors",
+        "url": "https://anssi-fr.github.io/rust-guide/errors.html#LANG-ERRWRAP"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-GOOD-ERR",
+        "title": "Error types are meaningful and well-behaved",
+        "url": "https://rust-lang.github.io/api-guidelines/interoperability.html#error-types-are-meaningful-and-well-behaved-c-good-err"
+      }
+    ]
+  },
+  {
+    "id": "ERR-06",
+    "title": "Use `anyhow` in applications, not in libraries",
+    "level": "consider",
+    "chapter": "Errors and panics",
+    "why": "An application mostly reports errors, so one catch-all type with context is enough. A library's callers need to tell failures apart, and a catch-all type takes that away. Pick one application-level error crate and stay with it.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "use anyhow::Context;\n\nfn port_from(text: &str) -> anyhow::Result<u16> {\n    text.trim()\n        .parse()\n        .with_context(|| format!(\"PORT must be a number from 0 to 65535, got {text:?}\"))\n}",
+    "prefer_remarks": [
+      {
+        "code": ".with_context(",
+        "remark": "Adds what you were doing to the parser's own message"
+      }
+    ],
+    "note": null,
+    "sources_differ": "ANSSI advises against catch-all error wrappers in complex systems as well as in libraries. Microsoft allows them in applications. For a security-critical application, follow ANSSI.",
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-APP-ERROR",
+        "title": "Applications may use Anyhow or derivatives",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/apps/index.html#M-APP-ERROR"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-ERRWRAP",
+        "title": "Implement custom Error type wrapping all possible errors",
+        "url": "https://anssi-fr.github.io/rust-guide/errors.html#LANG-ERRWRAP"
+      }
+    ]
+  },
+  {
+    "id": "ERR-07",
+    "title": "Don't use `catch_unwind` as error handling",
+    "level": "must",
+    "chapter": "Errors and panics",
+    "why": "A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = \"abort\"`. There are two legitimate uses: stopping a panic at an `extern \"C\"` boundary, and letting a server finish its other requests before it restarts.",
+    "checked_by": [],
+    "avoid": "let outcome = std::panic::catch_unwind(|| \"x\".parse::<u8>().unwrap());\nlet value = outcome.unwrap_or(0);",
+    "avoid_remarks": [
+      {
+        "code": "catch_unwind",
+        "remark": "Still prints the panic, and can't catch it if the build aborts on panic"
+      }
+    ],
+    "prefer": "let value = \"x\".parse::<u8>().unwrap_or(0);",
+    "prefer_remarks": [
+      {
+        "code": ".unwrap_or(0)",
+        "remark": "The same answer without a panic"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-PANIC-CONTINUATION",
+        "title": "Panic continuation is last resort",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-CONTINUATION"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Don’t call panic::catch_unwind",
+        "url": "https://google.github.io/styleguide/rustguide.html#dont-call-paniccatch_unwind"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-NOPANIC",
+        "title": "Handle panic! correctly in FFI",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOPANIC"
+      }
+    ]
+  },
+  {
+    "id": "ERR-08",
+    "title": "Never discard a `Result` silently",
+    "level": "must",
+    "chapter": "Errors and panics",
+    "why": "An ignored error becomes a mystery later. Propagate it, handle it, or log it. If it truly doesn't matter, say why in a comment. Mark your own functions `#[must_use]` when dropping the return value is always a mistake.",
+    "checked_by": [
+      "unused_must_use",
+      "clippy::let_underscore_must_use",
+      "clippy::map_err_ignore"
+    ],
+    "avoid": "let _ = std::fs::remove_file(\"session.lock\");",
+    "avoid_remarks": [
+      {
+        "code": "let _ =",
+        "remark": "If the lock is still there, nobody finds out"
+      }
+    ],
+    "prefer": "use std::{fs, io};\n\nfn unlock() -> io::Result<()> {\n    match fs::remove_file(\"session.lock\") {\n        // Already gone is the state we wanted.\n        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),\n        other => other,\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "io::ErrorKind::NotFound",
+        "remark": "The one failure that doesn't matter, by name"
+      },
+      {
+        "code": "other => other,",
+        "remark": "Every other failure reaches the caller"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "",
+        "title": "Error handling: a Result must be tested, never ignored",
+        "url": "https://anssi-fr.github.io/rust-guide/errors.html"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "#[must_use] on functions",
+        "url": "https://google.github.io/styleguide/rustguide.html#must_use-on-functions"
+      }
+    ]
+  },
+  {
+    "id": "UNS-01",
+    "title": "Forbid unsafe code unless the crate needs it",
+    "level": "must",
+    "chapter": "Unsafe code",
+    "why": "There are three good reasons to write `unsafe`: calling foreign code or hardware, building an abstraction that doesn't exist yet, and a performance problem you have measured. Shortening code, dodging a lifetime, or forcing a type to be `Send` are not among them. Turn the lint on by default, so that needing `unsafe` becomes a visible decision.",
+    "checked_by": [
+      "unsafe_code = \"forbid\""
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "[lints.rust]\nunsafe_code = \"forbid\"",
+    "prefer_remarks": [
+      {
+        "code": "\"forbid\"",
+        "remark": "Unlike \"deny\", no #[allow] further down can undo it"
+      }
+    ],
+    "note": null,
+    "sources_differ": "Chromium needs no extra approval for unsafe code and leaves it to ordinary review. Fuchsia sends every unsafe change to a dedicated reviewer. Google's Android team reports that about 4% of its Rust is inside `unsafe` blocks and says a total ban isn't workable for an operating system.",
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-UNSAFE",
+        "title": "Don't use unsafe blocks",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Unsafe code",
+        "url": "https://google.github.io/styleguide/rustguide.html#unsafe-code"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-UNSAFE",
+        "title": "Unsafe needs reason, should be avoided",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE"
+      },
+      {
+        "organisation": "Chromium (Google)",
+        "code": "",
+        "title": "Using unsafe code in first-party Chromium code",
+        "url": "https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md"
+      },
+      {
+        "organisation": "Fuchsia (Google)",
+        "code": "",
+        "title": "Unsafe code in Rust",
+        "url": "https://fuchsia.googlesource.com/fuchsia/+/master/docs/development/languages/rust/unsafe.md"
+      },
+      {
+        "organisation": "Android (Google)",
+        "code": "",
+        "title": "Rust in Android: move fast and fix things",
+        "url": "https://blog.google/security/rust-in-android-move-fast-fix-things/"
+      }
+    ]
+  },
+  {
+    "id": "UNS-02",
+    "title": "Put a `SAFETY:` comment on every unsafe block",
+    "level": "must",
+    "chapter": "Unsafe code",
+    "why": "The comment says how this code meets each requirement of the operation it calls. Writing it is often how you find out that it doesn't. Keep it complete and precise, and assume the reader knows Rust.",
+    "checked_by": [
+      "clippy::undocumented_unsafe_blocks"
+    ],
+    "avoid": "fn first(bytes: &[u8]) -> u8 {\n    unsafe { *bytes.get_unchecked(0) }\n}",
+    "avoid_remarks": [
+      {
+        "code": "get_unchecked(0)",
+        "remark": "Undefined behaviour if the slice is empty"
+      }
+    ],
+    "prefer": "fn first(bytes: &[u8]) -> Option<u8> {\n    if bytes.is_empty() {\n        return None;\n    }\n    // SAFETY: `bytes` is not empty, so index 0 is in bounds.\n    Some(unsafe { *bytes.get_unchecked(0) })\n}",
+    "prefer_remarks": [
+      {
+        "code": "bytes.is_empty()",
+        "remark": "This check is what the comment below relies on"
+      },
+      {
+        "code": "SAFETY:",
+        "remark": "States the fact a reviewer has to confirm"
+      }
+    ],
+    "note": "This example shows the comment, not a reason to use `unsafe`. Here `bytes.first().copied()` is the right code.",
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Chromium (Google)",
+        "code": "",
+        "title": "Using unsafe code in first-party Chromium code",
+        "url": "https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md"
+      },
+      {
+        "organisation": "Linux kernel",
+        "code": "",
+        "title": "Rust coding guidelines",
+        "url": "https://docs.kernel.org/rust/coding-guidelines.html"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Unsafe code",
+        "url": "https://google.github.io/styleguide/rustguide.html#unsafe-code"
+      },
+      {
+        "organisation": "Fuchsia (Google)",
+        "code": "",
+        "title": "Unsafe code in Rust",
+        "url": "https://fuchsia.googlesource.com/fuchsia/+/master/docs/development/languages/rust/unsafe.md"
+      }
+    ]
+  },
+  {
+    "id": "UNS-03",
+    "title": "Document the contract of every `unsafe fn`",
+    "level": "must",
+    "chapter": "Unsafe code",
+    "why": "`unsafe` on a function hands a duty to the caller. The `# Safety` section lists that duty in full. If a condition isn't written there, the caller can't be expected to meet it, and you can't rely on it.",
+    "checked_by": [
+      "clippy::missing_safety_doc",
+      "unsafe_op_in_unsafe_fn"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "/// Reads the `u32` at `ptr`.\n///\n/// # Safety\n///\n/// `ptr` must be non-null, aligned for `u32`, and point to an initialised\n/// `u32` that no other thread writes to during the call.\npub unsafe fn read_reg(ptr: *const u32) -> u32 {\n    // SAFETY: the caller upholds the requirements listed above.\n    unsafe { ptr.read_volatile() }\n}",
+    "prefer_remarks": [
+      {
+        "code": "# Safety",
+        "remark": "What the caller has to guarantee"
+      },
+      {
+        "code": "unsafe { ptr.read_volatile() }",
+        "remark": "Still needs a block of its own inside an unsafe fn"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Rust project",
+        "code": "C-FAILURE",
+        "title": "Function docs include error, panic, and safety considerations",
+        "url": "https://rust-lang.github.io/api-guidelines/documentation.html#function-docs-include-error-panic-and-safety-considerations-c-failure"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-CANONICAL-DOCS",
+        "title": "Documentation has canonical sections",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-CANONICAL-DOCS"
+      },
+      {
+        "organisation": "Linux kernel",
+        "code": "",
+        "title": "Rust coding guidelines",
+        "url": "https://docs.kernel.org/rust/coding-guidelines.html"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-UNSAFE-ENCP",
+        "title": "Encapsulation of unsafe features",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE-ENCP"
+      }
+    ]
+  },
+  {
+    "id": "UNS-04",
+    "title": "Wrap unsafe code in a safe API that can't be misused",
+    "level": "must",
+    "chapter": "Unsafe code",
+    "why": "If any sequence of safe calls can reach undefined behaviour, the API is unsound, however unlikely the sequence. Keep the fields that uphold the invariant private, and remember that every function in the module can break it. When you can't make the API safe, mark it `unsafe` and document why.",
+    "checked_by": [],
+    "avoid": "/// Callers can set `len` past the end of `data`, then call `last`.\npub struct Stack {\n    pub data: [u8; 16],\n    pub len: usize,\n}\n\nimpl Stack {\n    pub fn last(&self) -> u8 {\n        unsafe { *self.data.get_unchecked(self.len - 1) }\n    }\n}",
+    "avoid_remarks": [
+      {
+        "code": "pub len: usize,",
+        "remark": "Anyone can set this to 200 from safe code"
+      },
+      {
+        "code": "get_unchecked(self.len - 1)",
+        "remark": "Then this reads memory that isn't ours"
+      }
+    ],
+    "prefer": "pub struct Stack {\n    data: [u8; 16],\n    len: usize, // Invariant: len <= data.len()\n}\n\nimpl Stack {\n    pub fn push(&mut self, byte: u8) -> Result<(), u8> {\n        let slot = self.data.get_mut(self.len).ok_or(byte)?;\n        *slot = byte;\n        self.len += 1;\n        Ok(())\n    }\n\n    pub fn last(&self) -> Option<u8> {\n        self.data[..self.len].last().copied()\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "len: usize, // Invariant: len <= data.len()",
+        "remark": "Private, so only this module can break it"
+      },
+      {
+        "code": ".last().copied()",
+        "remark": "Safe code turned out to be enough"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-UNSAFE-ENCP",
+        "title": "Encapsulation of unsafe features",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE-ENCP"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-UNSOUND",
+        "title": "All code must be sound",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSOUND"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Unsafe code",
+        "url": "https://google.github.io/styleguide/rustguide.html#unsafe-code"
+      },
+      {
+        "organisation": "Fuchsia (Google)",
+        "code": "",
+        "title": "Unsafe code in Rust",
+        "url": "https://fuchsia.googlesource.com/fuchsia/+/master/docs/development/languages/rust/unsafe.md"
+      }
+    ]
+  },
+  {
+    "id": "UNS-05",
+    "title": "Keep unsafe blocks small",
+    "level": "should",
+    "chapter": "Unsafe code",
+    "why": "Put only the operation that needs it inside the block. A long block hides which line carries the risk, and it lets new unsafe operations slip in unnoticed.",
+    "checked_by": [
+      "clippy::multiple_unsafe_ops_per_block"
+    ],
+    "avoid": "// SAFETY: `checked_len` never exceeds `v.len()`.\nlet head = unsafe { v.get_unchecked(..checked_len(&v)) };",
+    "avoid_remarks": [
+      {
+        "code": "checked_len(&v)",
+        "remark": "Runs inside the block, so a reviewer has to check it too"
+      }
+    ],
+    "prefer": "let len = checked_len(&v);\n// SAFETY: `checked_len` never exceeds `v.len()`.\nlet head = unsafe { v.get_unchecked(..len) };",
+    "prefer_remarks": [
+      {
+        "code": "unsafe { v.get_unchecked(..len) }",
+        "remark": "Only the operation that needs it is inside"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Chromium (Google)",
+        "code": "",
+        "title": "Using unsafe code in first-party Chromium code",
+        "url": "https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-UNSAFE",
+        "title": "Don't use unsafe blocks",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#LANG-UNSAFE"
+      }
+    ]
+  },
+  {
+    "id": "UNS-06",
+    "title": "Run Miri on all unsafe code",
+    "level": "must",
+    "chapter": "Unsafe code",
+    "why": "Undefined behaviour can pass every ordinary test and break with the next compiler. Miri runs your tests in an interpreter that detects many kinds of it. It only sees the paths your tests take, so test the edges too, including closures that panic and badly behaved trait implementations. For critical code, AWS uses the Kani model checker to prove properties across all inputs within a bound.",
+    "checked_by": [
+      "cargo +nightly miri test"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "rustup +nightly component add miri\ncargo +nightly miri test",
+    "prefer_remarks": [
+      {
+        "code": "miri test",
+        "remark": "Runs your tests in an interpreter that reports undefined behaviour"
+      }
+    ],
+    "note": "Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable.",
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-UNSAFE",
+        "title": "Unsafe needs reason, should be avoided",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE"
+      },
+      {
+        "organisation": "Amazon Web Services",
+        "code": "",
+        "title": "How open source projects are using Kani",
+        "url": "https://aws.amazon.com/blogs/opensource/how-open-source-projects-are-using-kani-to-write-better-software-in-rust/"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "UNSAFE-NOUB",
+        "title": "No Undefined Behavior",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/generalities.html#UNSAFE-NOUB"
+      }
+    ]
+  },
+  {
+    "id": "UNS-07",
+    "title": "Don't implement `Send` or `Sync` by hand",
+    "level": "should",
+    "chapter": "Unsafe code",
+    "why": "The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it. If you're building a real synchronisation primitive, justify the implementation in writing.",
+    "checked_by": [
+      "clippy::non_send_fields_in_send_ty"
+    ],
+    "avoid": "use std::rc::Rc;\n\nstruct Shared(Rc<u32>);\n// Wrong: cloning an `Rc` from two threads is a data race.\nunsafe impl Send for Shared {}",
+    "avoid_remarks": [
+      {
+        "code": "unsafe impl Send",
+        "remark": "Turns off the check that would have caught this"
+      }
+    ],
+    "prefer": "use std::sync::Arc;\n\nstruct Shared(Arc<u32>);",
+    "prefer_remarks": [
+      {
+        "code": "Arc<u32>",
+        "remark": "Already Send, so there's nothing to promise"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-SYNC-TRAITS",
+        "title": "Justify Send and Sync implementation",
+        "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-SYNC-TRAITS"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-UNSAFE",
+        "title": "Unsafe needs reason, should be avoided",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE"
+      }
+    ]
+  },
+  {
+    "id": "UNS-08",
+    "title": "Never create uninitialised values",
+    "level": "must",
+    "chapter": "Unsafe code",
+    "why": "`mem::uninitialized` is deprecated and can't be used correctly for most types. `MaybeUninit` is the sound replacement, and each use needs its own justification. Most code needs neither, because an initialised buffer is usually fast enough.",
+    "checked_by": [
+      "clippy::uninit_assumed_init",
+      "clippy::uninit_vec"
+    ],
+    "avoid": "let mut buf: Vec<u8> = Vec::with_capacity(1024);\nunsafe { buf.set_len(1024) };",
+    "avoid_remarks": [
+      {
+        "code": "buf.set_len(1024)",
+        "remark": "These 1,024 bytes were never written"
+      }
+    ],
+    "prefer": "let mut buf = vec![0u8; 1024];",
+    "prefer_remarks": [
+      {
+        "code": "vec![0u8; 1024]",
+        "remark": "Every byte has a value, and no unsafe is needed"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "MEM-UNINIT",
+        "title": "Do not use uninitialized memory",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-UNINIT"
+      }
+    ]
+  },
+  {
+    "id": "UNS-09",
+    "title": "Use `unsafe` only to mean undefined behaviour",
+    "level": "should",
+    "chapter": "Unsafe code",
+    "why": "Deleting a database is dangerous, but it's not undefined behaviour. If `unsafe` also means \"be careful\", reviewers stop reading it as a memory-safety warning. Use a clear name or a confirmation type for operations that are merely destructive.",
+    "checked_by": [],
+    "avoid": "impl Db {\n    pub unsafe fn drop_all_tables(&self) {}\n}",
+    "avoid_remarks": [
+      {
+        "code": "unsafe fn",
+        "remark": "Dangerous for the business, but no memory is at risk"
+      }
+    ],
+    "prefer": "/// Proof that the caller confirmed the deletion.\npub struct Confirmed(());\n\nimpl Db {\n    pub fn drop_all_tables(&self, _confirmed: Confirmed) {}\n}",
+    "prefer_remarks": [
+      {
+        "code": "_confirmed: Confirmed",
+        "remark": "The caller can't get here without confirming"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-UNSAFE-IMPLIES-UB",
+        "title": "Unsafe implies undefined behavior",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE-IMPLIES-UB"
+      }
+    ]
+  },
+  {
+    "id": "NUM-01",
+    "title": "Say what happens on overflow",
+    "level": "must",
+    "chapter": "Numbers and indexing",
+    "why": "By default `+` panics in a debug build and wraps silently in a release build, so your tests and your users see different programs. Where a value can reach the limit, pick the behaviour by name: `checked_`, `saturating_`, `wrapping_` or `overflowing_`.",
+    "checked_by": [
+      "clippy::arithmetic_side_effects"
+    ],
+    "avoid": "fn total(price_cents: u32, quantity: u32) -> u32 {\n    price_cents * quantity\n}",
+    "avoid_remarks": [
+      {
+        "code": "price_cents * quantity",
+        "remark": "Wraps to a small total in release builds by default"
+      }
+    ],
+    "prefer": "fn total(price_cents: u32, quantity: u32) -> Option<u32> {\n    price_cents.checked_mul(quantity)\n}",
+    "prefer_remarks": [
+      {
+        "code": "checked_mul",
+        "remark": "Returns None when the total doesn't fit"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-ARITH",
+        "title": "Use appropriate arithmetic operations regarding potential overflows",
+        "url": "https://anssi-fr.github.io/rust-guide/integer.html#LANG-ARITH"
+      },
+      {
+        "organisation": "Safety-Critical Rust Consortium",
+        "code": "gui_dCquvqE1csI3",
+        "title": "Ensure that integer operations do not result in arithmetic overflow",
+        "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_dCquvqE1csI3.html"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Reporting errors",
+        "url": "https://google.github.io/styleguide/rustguide.html#reporting-errors"
+      }
+    ]
+  },
+  {
+    "id": "NUM-02",
+    "title": "Turn overflow checks on in release builds",
+    "level": "should",
+    "chapter": "Numbers and indexing",
+    "why": "This catches the overflows nobody thought about: the program stops rather than carrying on with a wrong number. Leave `overflow-checks` and `debug-assertions` at their defaults in the `dev` and `test` profiles. If a hot loop pays too much for the check, use `wrapping_` there.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "[profile.release]\noverflow-checks = true",
+    "prefer_remarks": [
+      {
+        "code": "overflow-checks = true",
+        "remark": "Off by default in release builds"
+      }
+    ],
+    "note": "ANSSI documents this setting but doesn't require it. Recommending it for every release build is this guide's judgement.",
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-ARITH",
+        "title": "Use appropriate arithmetic operations regarding potential overflows",
+        "url": "https://anssi-fr.github.io/rust-guide/integer.html#LANG-ARITH"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "DENV-CARGO-OPTS",
+        "title": "Keep default values for critical variables in cargo profiles",
+        "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-CARGO-OPTS"
+      }
+    ]
+  },
+  {
+    "id": "NUM-03",
+    "title": "Convert with `From` and `TryFrom`, not `as`",
+    "level": "should",
+    "chapter": "Numbers and indexing",
+    "why": "`as` never fails. It truncates, changes sign or rounds without a word. `From` compiles only when no value can be lost, and `TryFrom` makes you handle the case where one can.",
+    "checked_by": [
+      "clippy::cast_possible_truncation",
+      "clippy::cast_sign_loss",
+      "clippy::cast_lossless"
+    ],
+    "avoid": "let len: usize = 70_000;\nlet header = len as u16;\nassert_eq!(header, 4_464);",
+    "avoid_remarks": [
+      {
+        "code": "len as u16",
+        "remark": "Silently drops the high bits"
+      }
+    ],
+    "prefer": "let len: usize = 70_000;\nlet header = u16::try_from(len);\nassert!(header.is_err());",
+    "prefer_remarks": [
+      {
+        "code": "try_from",
+        "remark": "Fails when the value doesn't fit"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Safety-Critical Rust Consortium",
+        "code": "gui_ADHABsmK9FXz",
+        "title": "The 'as' operator should not be used with numeric operands",
+        "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_ADHABsmK9FXz.html"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-CONV-TRAITS",
+        "title": "Conversions use the standard traits From, AsRef, AsMut",
+        "url": "https://rust-lang.github.io/api-guidelines/interoperability.html#conversions-use-the-standard-traits-from-asref-asmut-c-conv-traits"
+      }
+    ]
+  },
+  {
+    "id": "NUM-04",
+    "title": "Use `get` or iterators instead of unchecked indexing",
+    "level": "should",
+    "chapter": "Numbers and indexing",
+    "why": "`v[i]` panics when `i` is out of range, and slicing a `str` panics inside a multi-byte character. If the index comes from input, use `get` and handle `None`. If you're walking the whole collection, iterate. Plain indexing is fine when the bound has just been checked.",
+    "checked_by": [
+      "clippy::indexing_slicing",
+      "clippy::string_slice"
+    ],
+    "avoid": "fn field(row: &[&str], column: usize) -> String {\n    row[column].to_owned()\n}",
+    "avoid_remarks": [
+      {
+        "code": "row[column]",
+        "remark": "Panics on a short row"
+      }
+    ],
+    "prefer": "fn field<'a>(row: &[&'a str], column: usize) -> Option<&'a str> {\n    row.get(column).copied()\n}",
+    "prefer_remarks": [
+      {
+        "code": "row.get(column)",
+        "remark": "A short row gives None"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-ARRINDEXING",
+        "title": "Test properly array indexing or use the get method",
+        "url": "https://anssi-fr.github.io/rust-guide/errors.html#LANG-ARRINDEXING"
+      }
+    ]
+  },
+  {
+    "id": "NUM-05",
+    "title": "Rule out division by zero before you divide",
+    "level": "should",
+    "chapter": "Numbers and indexing",
+    "why": "Integer `/` and `%` panic on a zero divisor. Use `checked_div`, or take a `NonZero` type so the check happens once, where the value enters the program.",
+    "checked_by": [
+      "clippy::arithmetic_side_effects"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "use std::num::NonZeroU32;\n\nfn pages(items: u32, per_page: NonZeroU32) -> u32 {\n    items.div_ceil(per_page.get())\n}",
+    "prefer_remarks": [
+      {
+        "code": "per_page: NonZeroU32",
+        "remark": "Zero can't be passed, so the division can't panic"
+      }
+    ],
+    "note": null,
+    "sources_differ": "Microsoft prefers plain numbers at public API boundaries and advises against `NonZero` there. Keep `NonZero` for internal code, and use `checked_div` in a public API.",
+    "sources": [
+      {
+        "organisation": "Safety-Critical Rust Consortium",
+        "code": "gui_kMbiWbn8Z6g5",
+        "title": "Do not divide by 0",
+        "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_kMbiWbn8Z6g5.html"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-LIMIT-PANIC",
+        "title": "Limit panic use",
+        "url": "https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-STRONG-TYPES",
+        "title": "Use the proper type family",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-STRONG-TYPES"
+      }
+    ]
+  },
+  {
+    "id": "API-01",
+    "title": "Give distinct things distinct types",
+    "level": "should",
+    "chapter": "Types and API design",
+    "why": "Two `u64` ids are interchangeable to the compiler, so it can't catch a swapped argument. A newtype costs nothing at runtime. A type alias gives you no protection, because it's the same type under another name.",
+    "checked_by": [],
+    "avoid": "fn transfer(from: u64, to: u64, cents: u64) {}\ntransfer(500, alice, bob); // Compiles.",
+    "avoid_remarks": [
+      {
+        "code": "transfer(500, alice, bob);",
+        "remark": "The amount went in as the account, and nothing objects"
+      }
+    ],
+    "prefer": "#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]\npub struct AccountId(u64);\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]\npub struct Cents(u64);\n\nfn transfer(from: AccountId, to: AccountId, amount: Cents) {}",
+    "prefer_remarks": [
+      {
+        "code": "from: AccountId, to: AccountId, amount: Cents",
+        "remark": "The same mistake no longer compiles"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Rust project",
+        "code": "C-NEWTYPE",
+        "title": "Newtypes provide static distinctions",
+        "url": "https://rust-lang.github.io/api-guidelines/type-safety.html#newtypes-provide-static-distinctions-c-newtype"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Newtypes versus type aliases",
+        "url": "https://google.github.io/styleguide/rustguide.html#newtypes-versus-type-aliases"
+      },
+      {
+        "organisation": "Safety-Critical Rust Consortium",
+        "code": "gui_xztNdXA2oFNC",
+        "title": "Use strong types to differentiate between logically distinct values",
+        "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/types-and-traits/gui_xztNdXA2oFNC.html"
+      }
+    ]
+  },
+  {
+    "id": "API-02",
+    "title": "Check once, in the constructor",
+    "level": "should",
+    "chapter": "Types and API design",
+    "why": "When a type has a rule, enforce it where the value is made and keep the field private. Everything after that point can trust the type and needn't check again. Offer `TryFrom` or `FromStr`, never an infallible `From` that could build an invalid value.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct Month(u8);\n\n#[derive(Debug, PartialEq, Eq)]\npub struct InvalidMonth(pub u8);\n\nimpl TryFrom<u8> for Month {\n    type Error = InvalidMonth;\n\n    fn try_from(value: u8) -> Result<Self, Self::Error> {\n        match value {\n            1..=12 => Ok(Self(value)),\n            other => Err(InvalidMonth(other)),\n        }\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "pub struct Month(u8);",
+        "remark": "The field is private, so try_from is the only way in"
+      },
+      {
+        "code": "1..=12 =>",
+        "remark": "Checked here and nowhere else"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-STRONG-TYPES-GUARD",
+        "title": "Newtypes guard their invariants",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-STRONG-TYPES-GUARD"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-VALIDATE",
+        "title": "Functions validate their arguments",
+        "url": "https://rust-lang.github.io/api-guidelines/dependability.html#functions-validate-their-arguments-c-validate"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-STRUCT-PRIVATE",
+        "title": "Structs have private fields",
+        "url": "https://rust-lang.github.io/api-guidelines/future-proofing.html#structs-have-private-fields-c-struct-private"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PW.5.1",
+        "title": "Follow secure coding practices, starting with validating all inputs",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
+    "id": "API-03",
+    "title": "Use an enum where a `bool` would be unclear",
+    "level": "should",
+    "chapter": "Types and API design",
+    "why": "`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option.",
+    "checked_by": [
+      "clippy::fn_params_excessive_bools",
+      "clippy::struct_excessive_bools"
+    ],
+    "avoid": "fn render(text: &str, escape: bool) -> String {\nrender(\"<b>\", false);",
+    "avoid_remarks": [
+      {
+        "code": "false",
+        "remark": "False what? The reader has to open the function"
+      }
+    ],
+    "prefer": "#[derive(Debug, Clone, Copy)]\nenum Markup {\n    Escape,\n    Trust,\n}\n\nfn render(text: &str, markup: Markup) -> String {\n    match markup {\n        Markup::Escape => text.replace('<', \"&lt;\"),\n        Markup::Trust => text.to_owned(),\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "markup: Markup",
+        "remark": "A call now reads render(text, Markup::Escape)"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Prefer enum over bool in APIs",
+        "url": "https://google.github.io/styleguide/rustguide.html#prefer-enum-over-bool-in-apis"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-CUSTOM-TYPE",
+        "title": "Arguments convey meaning through types, not bool or Option",
+        "url": "https://rust-lang.github.io/api-guidelines/type-safety.html#arguments-convey-meaning-through-types-not-bool-or-option-c-custom-type"
+      }
+    ]
+  },
+  {
+    "id": "API-04",
+    "title": "Borrow the most general type you can",
+    "level": "should",
+    "chapter": "Types and API design",
+    "why": "Take `&str` rather than `&String`, `&[T]` rather than `&Vec<T>`, and `Option<&T>` rather than `&Option<T>`. Callers holding something else then don't have to allocate to call you. If you need to own the value, take it by value and let the caller decide whether to clone.",
+    "checked_by": [
+      "clippy::ptr_arg",
+      "clippy::borrowed_box"
+    ],
+    "avoid": "fn longest(words: &Vec<String>) -> usize {\n    words.iter().map(|w| w.len()).max().unwrap_or(0)\n}",
+    "avoid_remarks": [
+      {
+        "code": "&Vec<String>",
+        "remark": "A caller with an array has to build a Vec first"
+      }
+    ],
+    "prefer": "fn longest(words: &[String]) -> usize {\n    words.iter().map(String::len).max().unwrap_or(0)\n}",
+    "prefer_remarks": [
+      {
+        "code": "&[String]",
+        "remark": "Takes a Vec, an array or part of either"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Accept flexible references for immutable data",
+        "url": "https://google.github.io/styleguide/rustguide.html#accept-flexible-references-for-immutable-data"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-IMPL-ASREF",
+        "title": "Accept `impl AsRef<>` where feasible",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-IMPL-ASREF"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-CALLER-CONTROL",
+        "title": "Caller decides where to copy and place data",
+        "url": "https://rust-lang.github.io/api-guidelines/flexibility.html#caller-decides-where-to-copy-and-place-data-c-caller-control"
+      }
+    ]
+  },
+  {
+    "id": "API-05",
+    "title": "Implement the common traits",
+    "level": "should",
+    "chapter": "Types and API design",
+    "why": "Users of your crate can't add `Debug`, `Clone`, `PartialEq` or `Hash` to your type, because of the orphan rule. Derive the ones that make sense before you publish. Every public type should have `Debug`, written by hand if the type holds a secret (see SEC-01).",
+    "checked_by": [
+      "missing_debug_implementations"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "#[derive(Debug, Clone, PartialEq, Eq, Hash)]\npub struct Endpoint {\n    pub host: String,\n    pub port: u16,\n}",
+    "prefer_remarks": [
+      {
+        "code": "Debug, Clone, PartialEq, Eq, Hash",
+        "remark": "Other crates can't add these for you later"
+      }
+    ],
+    "note": null,
+    "sources_differ": "Google's guide separates library code, which should anticipate these needs, from application code, which adds traits when something needs them.",
+    "sources": [
+      {
+        "organisation": "Rust project",
+        "code": "C-COMMON-TRAITS",
+        "title": "Types eagerly implement common traits",
+        "url": "https://rust-lang.github.io/api-guidelines/interoperability.html#types-eagerly-implement-common-traits-c-common-traits"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-PUBLIC-DEBUG",
+        "title": "Public types are Debug",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DEBUG"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Use #[derive()] if possible",
+        "url": "https://google.github.io/styleguide/rustguide.html#use-derive-if-possible"
+      }
+    ]
+  },
+  {
+    "id": "API-06",
+    "title": "Use a builder once optional settings pile up",
+    "level": "consider",
+    "chapter": "Types and API design",
+    "why": "For one or two options, constructors such as `new` and `with_timeout` are simpler. Beyond that, a builder reads better and can grow without breaking callers. Keep the setters infallible and validate everything in `build()`, where rules that span several fields can be checked.",
+    "checked_by": [
+      "clippy::too_many_arguments"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "#[derive(Debug)]\npub struct Pool {\n    min: u32,\n    max: u32,\n}\n\n#[derive(Debug, Default)]\npub struct PoolBuilder {\n    min: u32,\n    max: Option<u32>,\n}\n\nimpl Pool {\n    pub fn builder() -> PoolBuilder {\n        PoolBuilder::default()\n    }\n}\n\nimpl PoolBuilder {\n    pub fn min(mut self, min: u32) -> Self {\n        self.min = min;\n        self\n    }\n\n    pub fn max(mut self, max: u32) -> Self {\n        self.max = Some(max);\n        self\n    }\n\n    pub fn build(self) -> Result<Pool, String> {\n        let max = self.max.unwrap_or(10);\n        if self.min > max {\n            return Err(format!(\"min {} is greater than max {max}\", self.min));\n        }\n        Ok(Pool { min: self.min, max })\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "mut self, min: u32",
+        "remark": "Takes and returns self, so calls chain"
+      },
+      {
+        "code": "if self.min > max",
+        "remark": "Settings are checked together, once, at the end"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-INIT-BUILDER",
+        "title": "Complex type construction has builders",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-INIT-BUILDER"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-BUILD-RESULT",
+        "title": "Builders validate in final `.build()`",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-BUILD-RESULT"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-BUILDER",
+        "title": "Builders enable construction of complex values",
+        "url": "https://rust-lang.github.io/api-guidelines/type-safety.html#builders-enable-construction-of-complex-values-c-builder"
+      }
+    ]
+  },
+  {
+    "id": "API-07",
+    "title": "Reach for concrete types, then generics, then `dyn`",
+    "level": "should",
+    "chapter": "Types and API design",
+    "why": "Don't write a trait for a type that has one implementation. Interfaces \"just in case\" are a habit from other languages, and here they cost readability and compile-time checks. Add a trait when you have generic code to write, and `dyn` when the set of types is only known at runtime.",
+    "checked_by": [],
+    "avoid": "trait Clock {\n    fn now_ms(&self) -> u64;\n}\n\nstruct Report {\n    clock: std::rc::Rc<dyn Clock>,\n}",
+    "avoid_remarks": [
+      {
+        "code": "std::rc::Rc<dyn Clock>",
+        "remark": "A trait, an allocation and a lost Send, all to pass one number"
+      }
+    ],
+    "prefer": "struct Report {\n    created_ms: u64,\n}\n\nimpl Report {\n    /// The caller reads the clock, so a test can pass any time it likes.\n    fn new(created_ms: u64) -> Self {\n        Self { created_ms }\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "created_ms: u64) -> Self",
+        "remark": "A test passes a plain number"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-DI-HIERARCHY",
+        "title": "Prefer types over generics, generics over dyn traits",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-DI-HIERARCHY"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Generics versus dyn Trait",
+        "url": "https://google.github.io/styleguide/rustguide.html#generics-versus-dyn-trait"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "When to define a trait versus an inherent implementation",
+        "url": "https://google.github.io/styleguide/rustguide.html#when-to-define-a-trait-versus-an-inherent-implementation"
+      }
+    ]
+  },
+  {
+    "id": "API-08",
+    "title": "Leave room for public types to grow",
+    "level": "consider",
+    "chapter": "Types and API design",
+    "why": "Adding a variant to a public enum, or a field to a public struct, breaks every caller that matched or built it. Use `#[non_exhaustive]` or private fields where you expect growth. Keep third-party types out of your public API for the same reason: their breaking release becomes yours.",
+    "checked_by": [
+      "clippy::exhaustive_enums"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "#[non_exhaustive]\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum Compression {\n    None,\n    Gzip,\n}",
+    "prefer_remarks": [
+      {
+        "code": "#[non_exhaustive]",
+        "remark": "Other crates need a wildcard arm, so a new variant won't break them"
+      }
+    ],
+    "note": "Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.",
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Apply #[non_exhaustive] to publicly-exposed enums",
+        "url": "https://google.github.io/styleguide/rustguide.html#apply-non_exhaustive-to-publicly-exposed-enums"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-STRUCT-PRIVATE",
+        "title": "Structs have private fields",
+        "url": "https://rust-lang.github.io/api-guidelines/future-proofing.html#structs-have-private-fields-c-struct-private"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-DONT-LEAK-TYPES",
+        "title": "Don't leak external types",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-DONT-LEAK-TYPES"
+      }
+    ]
+  },
+  {
+    "id": "API-09",
+    "title": "Match every variant of your own enums",
+    "level": "should",
+    "chapter": "Types and API design",
+    "why": "A `_` arm hides the next variant someone adds. List them all and the compiler will point to every place that needs a decision. When you care about only one variant, `if let` or `let … else` says so.",
+    "checked_by": [
+      "clippy::wildcard_enum_match_arm"
+    ],
+    "avoid": "enum Role { Admin, Editor, Guest }\n\nfn can_write(role: Role) -> bool {\n    match role {\n        Role::Guest => false,\n        _ => true,\n    }\n}",
+    "avoid_remarks": [
+      {
+        "code": "_ => true,",
+        "remark": "Add a Viewer role and it can write"
+      }
+    ],
+    "prefer": "enum Role { Admin, Editor, Guest }\n\nfn can_write(role: Role) -> bool {\n    match role {\n        Role::Admin | Role::Editor => true,\n        Role::Guest => false,\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "Role::Admin | Role::Editor => true,",
+        "remark": "Add a role and this stops compiling until you decide"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Don’t omit patterns on non_exhaustive enums when matching",
+        "url": "https://google.github.io/styleguide/rustguide.html#dont-omit-patterns-on-non_exhaustive-enums-when-matching"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Prefer pattern matching over check-then-unwrap",
+        "url": "https://google.github.io/styleguide/rustguide.html#prefer-pattern-matching-over-check-then-unwrap"
+      }
+    ]
+  },
+  {
+    "id": "OWN-01",
+    "title": "Prefer one owner to `Rc` and `Arc`",
+    "level": "should",
+    "chapter": "Ownership and traits",
+    "why": "Shared ownership is often a sign that the design hasn't decided who owns what. Try passing a reference, moving the value, or storing an index into a collection first. Use `Arc` when threads really do share something, and keep it out of public signatures.",
+    "checked_by": [],
+    "avoid": "use std::rc::Rc;\n\nfn print_title(title: Rc<String>) {\n    println!(\"{title}\");\n}",
+    "avoid_remarks": [
+      {
+        "code": "Rc<String>",
+        "remark": "Every caller now needs an Rc, only to print"
+      }
+    ],
+    "prefer": "fn print_title(title: &str) {\n    println!(\"{title}\");\n}",
+    "prefer_remarks": [
+      {
+        "code": "&str",
+        "remark": "Borrows, which is all that printing needs"
+      }
+    ],
+    "note": null,
+    "sources_differ": "Microsoft recommends that long-lived service types, such as a database client, be cheap to `Clone` through an internal `Arc`. The `Arc` stays hidden inside the type, so the two rules agree.",
+    "sources": [
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Avoid Rc and Arc",
+        "url": "https://google.github.io/styleguide/rustguide.html#avoid-rc-and-arc"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-AVOID-WRAPPERS",
+        "title": "Avoid smart pointers and wrappers in APIs",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-AVOID-WRAPPERS"
+      }
+    ]
+  },
+  {
+    "id": "OWN-02",
+    "title": "Don't clone to quiet the borrow checker",
+    "level": "should",
+    "chapter": "Ownership and traits",
+    "why": "A clone you don't need costs time, and it also creates a second copy that can drift from the first. Borrow for a shorter time, or split the struct. Clone when you need an independent copy, or when the borrowed version would be much harder to read.",
+    "checked_by": [
+      "clippy::redundant_clone",
+      "clippy::needless_pass_by_value"
+    ],
+    "avoid": "struct Order { lines: Vec<u32>, total: u32 }\n\nfn refresh(order: &mut Order) {\n    let lines = order.lines.clone();\n    order.total = lines.iter().sum();\n}",
+    "avoid_remarks": [
+      {
+        "code": "order.lines.clone()",
+        "remark": "Copies every line to read it once"
+      }
+    ],
+    "prefer": "struct Order { lines: Vec<u32>, total: u32 }\n\nfn refresh(order: &mut Order) {\n    order.total = order.lines.iter().sum();\n}",
+    "prefer_remarks": [
+      {
+        "code": "order.lines.iter()",
+        "remark": "Two different fields, so the borrow checker is happy"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Prefer borrows over deep copies",
+        "url": "https://google.github.io/styleguide/rustguide.html#prefer-borrows-over-deep-copies"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-CALLER-CONTROL",
+        "title": "Caller decides where to copy and place data",
+        "url": "https://rust-lang.github.io/api-guidelines/flexibility.html#caller-decides-where-to-copy-and-place-data-c-caller-control"
+      }
+    ]
+  },
+  {
+    "id": "OWN-03",
+    "title": "Derive comparison traits",
+    "level": "should",
+    "chapter": "Ownership and traits",
+    "why": "Sorting, maps and schedulers assume that your ordering is consistent, and the compiler doesn't check that it is. Deriving gets it right. If you must write `Ord` yourself, define only `cmp`, and have `partial_cmp` call it.",
+    "checked_by": [
+      "clippy::derive_ord_xor_partial_ord",
+      "clippy::derived_hash_with_manual_eq"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "use std::cmp::Ordering;\n\n#[derive(Debug, PartialEq, Eq)]\nstruct Job { priority: u8, id: u32 }\n\n// Written by hand because high priority sorts first.\nimpl Ord for Job {\n    fn cmp(&self, other: &Self) -> Ordering {\n        other.priority.cmp(&self.priority).then(self.id.cmp(&other.id))\n    }\n}\n\nimpl PartialOrd for Job {\n    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {\n        Some(self.cmp(other))\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "other.priority.cmp(&self.priority)",
+        "remark": "Reversed on purpose, as the comment above says"
+      },
+      {
+        "code": "Some(self.cmp(other))",
+        "remark": "Calls cmp, so the two orderings can't disagree"
+      }
+    ],
+    "note": "A derived order follows the order in which fields and variants are declared. Reordering them changes how values sort.",
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-CMP-DERIVE",
+        "title": "Derive comparison traits when possible",
+        "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-CMP-DERIVE"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-CMP-INV",
+        "title": "Respect the invariants of standard comparison traits",
+        "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-CMP-INV"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-CMP-DEFAULTS",
+        "title": "Use the default method implementation of standard comparison traits",
+        "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-CMP-DEFAULTS"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Use #[derive()] if possible",
+        "url": "https://google.github.io/styleguide/rustguide.html#use-derive-if-possible"
+      }
+    ]
+  },
+  {
+    "id": "OWN-04",
+    "title": "Never panic in `Drop`",
+    "level": "must",
+    "chapter": "Ownership and traits",
+    "why": "A panic in `drop` while another panic is unwinding aborts the process, and whatever was left to clean up stays as it was. If cleanup can fail, offer an explicit `close()` that returns a `Result`, and have `Drop` do its best as a fallback.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "use std::io::{self, Write};\n\npub struct Journal<W: Write> {\n    out: Option<W>,\n}\n\nimpl<W: Write> Journal<W> {\n    /// Flushes and closes. Call this if you need to know that it worked.\n    pub fn close(mut self) -> io::Result<()> {\n        match self.out.take() {\n            Some(mut out) => out.flush(),\n            None => Ok(()),\n        }\n    }\n}\n\nimpl<W: Write> Drop for Journal<W> {\n    fn drop(&mut self) {\n        if let Some(out) = &mut self.out {\n            if let Err(e) = out.flush() {\n                // Not `eprintln!`, which panics if stderr is closed.\n                let _ = writeln!(io::stderr(), \"journal not flushed: {e}\");\n            }\n        }\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "pub fn close(mut self)",
+        "remark": "The only place a caller can see the error"
+      },
+      {
+        "code": "let _ = writeln!",
+        "remark": "Drop has nobody to return an error to"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-DROP-NO-PANIC",
+        "title": "Do not panic in Drop implementation",
+        "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-NO-PANIC"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-DTOR-FAIL",
+        "title": "Destructors never fail",
+        "url": "https://rust-lang.github.io/api-guidelines/dependability.html#destructors-never-fail-c-dtor-fail"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-DROP",
+        "title": "Justify Drop implementation",
+        "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP"
+      }
+    ]
+  },
+  {
+    "id": "OWN-05",
+    "title": "Break reference cycles with `Weak`",
+    "level": "must",
+    "chapter": "Ownership and traits",
+    "why": "Two `Rc`s that point at each other are never freed and their destructors never run. Rust counts that as safe, but a long-running service still runs out of memory. Own in one direction and use `Weak` for the way back, or store nodes in a `Vec` and link them by index.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "use std::cell::RefCell;\nuse std::rc::{Rc, Weak};\n\nstruct Node {\n    parent: RefCell<Weak<Node>>,\n    children: RefCell<Vec<Rc<Node>>>,\n}",
+    "prefer_remarks": [
+      {
+        "code": "Weak<Node>",
+        "remark": "Doesn't keep the parent alive, so the tree can be freed"
+      }
+    ],
+    "note": null,
+    "sources_differ": "ANSSI goes further and rules out combining reference-counted recursion with interior mutability at all, which forbids this rule's example. In high-assurance code, use indices into a `Vec`.",
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "MEM-MUT-REC-RC",
+        "title": "Avoid cyclic reference counted pointers",
+        "url": "https://anssi-fr.github.io/rust-guide/standard.html#MEM-MUT-REC-RC"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-DROP-NO-CYCLE",
+        "title": "Do not allow cycles of reference-counted Drop",
+        "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-NO-CYCLE"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "MEM-NO-LEAK",
+        "title": "No memory leak",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-NO-LEAK"
+      }
+    ]
+  },
+  {
+    "id": "OWN-06",
+    "title": "Implement the standard trait, not a look-alike method",
+    "level": "should",
+    "chapter": "Ownership and traits",
+    "why": "`impl FromStr` makes `\"…\".parse()` work, `impl From` makes `?` and `.into()` work, and `impl Display` gives you `to_string()`. A custom `from_string` gives you none of that.",
+    "checked_by": [
+      "clippy::should_implement_trait",
+      "clippy::wrong_self_convention"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "use std::str::FromStr;\n\n#[derive(Debug, PartialEq)]\nenum Level { Info, Warn }\n\nimpl FromStr for Level {\n    type Err = String;\n\n    fn from_str(s: &str) -> Result<Self, Self::Err> {\n        match s {\n            \"info\" => Ok(Self::Info),\n            \"warn\" => Ok(Self::Warn),\n            other => Err(format!(\"unknown level {other:?}\")),\n        }\n    }\n}\n\nassert_eq!(\"warn\".parse(), Ok(Level::Warn));",
+    "prefer_remarks": [
+      {
+        "code": "impl FromStr for Level",
+        "remark": "This is what makes \"warn\".parse() work"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Implement known standard library traits instead of custom methods",
+        "url": "https://google.github.io/styleguide/rustguide.html#implement-known-standard-library-traits-instead-of-custom-methods"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-CONV-TRAITS",
+        "title": "Conversions use the standard traits From, AsRef, AsMut",
+        "url": "https://rust-lang.github.io/api-guidelines/interoperability.html#conversions-use-the-standard-traits-from-asref-asmut-c-conv-traits"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-FROM-ERROR",
+        "title": "Canonical error conversion uses `From`, not `map_err`",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-FROM-ERROR"
+      }
+    ]
+  },
+  {
+    "id": "CON-01",
+    "title": "Never use data behind a poisoned lock",
+    "level": "must",
+    "chapter": "Concurrency and async",
+    "why": "A poisoned `Mutex` means a thread panicked while holding it, so the data may be half-written. Don't recover it with `into_inner()`. Calling `expect` on the lock is the right response: one thread has already hit a bug, and this spreads the stop.",
+    "checked_by": [],
+    "avoid": "use std::sync::Mutex;\n\nlet total = Mutex::new(0);\nlet guard = total.lock().unwrap_or_else(|poisoned| poisoned.into_inner());",
+    "avoid_remarks": [
+      {
+        "code": "poisoned.into_inner()",
+        "remark": "Carries on with a total that may be half updated"
+      }
+    ],
+    "prefer": "use std::sync::Mutex;\n\nlet total = Mutex::new(0);\nlet guard = total.lock().expect(\"another thread panicked while updating the total\");",
+    "prefer_remarks": [
+      {
+        "code": ".expect(\"another thread panicked while updating the total\")",
+        "remark": "Stops here, and says why"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Handling poison",
+        "url": "https://google.github.io/styleguide/rustguide.html#handling-poison"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-PANIC-IS-STOP",
+        "title": "Panic means 'stop the program'",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP"
+      }
+    ]
+  },
+  {
+    "id": "CON-02",
+    "title": "Don't hold a lock across `.await`",
+    "level": "must",
+    "chapter": "Concurrency and async",
+    "why": "A task can be paused at `.await` for a long time. If it's holding a `std::sync::Mutex`, other tasks block their threads waiting for it, and the runtime can deadlock. Take what you need, release the lock, then await.",
+    "checked_by": [
+      "clippy::await_holding_lock",
+      "clippy::await_holding_refcell_ref"
+    ],
+    "avoid": "async fn report(count: &Mutex<u32>) {\n    let guard = count.lock().unwrap();\n    send(*guard).await;\n}",
+    "avoid_remarks": [
+      {
+        "code": "let guard",
+        "remark": "Still locked while the send below waits"
+      }
+    ],
+    "prefer": "async fn report(count: &Mutex<u32>) {\n    let current = *count.lock().expect(\"counter lock poisoned\");\n    send(current).await;\n}",
+    "prefer_remarks": [
+      {
+        "code": "*count.lock()",
+        "remark": "Copies the number out, and unlocks at the end of this line"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Clippy",
+        "code": "await_holding_lock",
+        "title": "Holding a lock across an await point",
+        "url": "https://rust-lang.github.io/rust-clippy/stable/index.html#await_holding_lock"
+      },
+      {
+        "organisation": "Tokio",
+        "code": "",
+        "title": "Which kind of mutex should you use?",
+        "url": "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
+      }
+    ]
+  },
+  {
+    "id": "CON-03",
+    "title": "Keep blocking work off the async runtime",
+    "level": "must",
+    "chapter": "Concurrency and async",
+    "why": "An async runtime runs many tasks on a few threads. One long computation or blocking call stalls everything else on that thread. Send blocking I/O to `spawn_blocking`, and have long CPU loops yield. Microsoft suggests a yield point about every 10 to 100 microseconds of CPU work.",
+    "checked_by": [],
+    "avoid": "async fn load() -> std::io::Result<String> {\n    std::fs::read_to_string(\"big.json\")\n}",
+    "avoid_remarks": [
+      {
+        "code": "std::fs::read_to_string",
+        "remark": "Every other task on this thread waits for the disk"
+      }
+    ],
+    "prefer": "async fn load() -> std::io::Result<String> {\n    tokio::task::spawn_blocking(|| std::fs::read_to_string(\"big.json\"))\n        .await\n        .expect(\"the read task does not panic and is never aborted\")\n}",
+    "prefer_remarks": [
+      {
+        "code": "spawn_blocking",
+        "remark": "Moves the wait to a thread that's meant for it"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Tokio",
+        "code": "",
+        "title": "spawn_blocking",
+        "url": "https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-YIELD-POINTS",
+        "title": "Long-running tasks should have yield points",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-YIELD-POINTS"
+      }
+    ]
+  },
+  {
+    "id": "CON-04",
+    "title": "Make public types and futures `Send`",
+    "level": "should",
+    "chapter": "Concurrency and async",
+    "why": "Multi-threaded runtimes move tasks between threads, so one `!Send` type makes a whole call chain unusable there. It's easy to lose `Send` by accident, for example by holding an `Rc` across an `.await`. A one-line check at compile time catches it.",
+    "checked_by": [
+      "clippy::future_not_send"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "pub struct Client {\n    base: String,\n}\n\nconst fn assert_send<T: Send>() {}\nconst _: () = assert_send::<Client>();",
+    "prefer_remarks": [
+      {
+        "code": "assert_send::<Client>()",
+        "remark": "Add an Rc to Client and the build fails here"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-TYPES-SEND",
+        "title": "Types are Send",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-TYPES-SEND"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-SEND-SYNC",
+        "title": "Types are Send and Sync where possible",
+        "url": "https://rust-lang.github.io/api-guidelines/interoperability.html#types-are-send-and-sync-where-possible-c-send-sync"
+      }
+    ]
+  },
+  {
+    "id": "CON-05",
+    "title": "Bound every queue",
+    "level": "should",
+    "chapter": "Concurrency and async",
+    "why": "An unbounded channel turns a slow consumer into an out-of-memory crash. A bounded one makes the producer wait or shed load, and you choose which. Pick the size on purpose and write down why.",
+    "checked_by": [],
+    "avoid": "use std::sync::mpsc;\n\nlet (tx, rx) = mpsc::channel::<Vec<u8>>();",
+    "avoid_remarks": [
+      {
+        "code": "mpsc::channel",
+        "remark": "Grows until memory runs out if the reader is slow"
+      }
+    ],
+    "prefer": "use std::sync::mpsc;\n\n/// About one second of traffic at peak. Beyond that we drop, not wait.\nconst QUEUE: usize = 1_024;\n\nlet (tx, rx) = mpsc::sync_channel::<Vec<u8>>(QUEUE);\nif tx.try_send(vec![1]).is_err() {\n    eprintln!(\"queue full, packet dropped\");\n}",
+    "prefer_remarks": [
+      {
+        "code": "(QUEUE)",
+        "remark": "The limit, and above it the reason for it"
+      },
+      {
+        "code": ".is_err()",
+        "remark": "Full is a case you've decided about"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Tokio",
+        "code": "",
+        "title": "mpsc: bounded and unbounded channels",
+        "url": "https://docs.rs/tokio/latest/tokio/sync/mpsc/index.html"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PW.5.1",
+        "title": "Follow secure coding practices, starting with validating all inputs",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
+    "id": "CON-06",
+    "title": "Let the application own threads and global state",
+    "level": "should",
+    "chapter": "Concurrency and async",
+    "why": "A library that starts its own threads or keeps its own globals takes decisions that belong to the program. Globals also surprise you when two versions of a crate end up in one build, because each version gets its own copy. Pass state in, and let the caller choose where the work runs.",
+    "checked_by": [],
+    "avoid": "use std::sync::atomic::{AtomicU64, Ordering};\n\nstatic REQUESTS: AtomicU64 = AtomicU64::new(0);\n\npub fn record() {\n    REQUESTS.fetch_add(1, Ordering::Relaxed);\n}",
+    "avoid_remarks": [
+      {
+        "code": "static REQUESTS",
+        "remark": "Two users of this crate in one program share one count"
+      }
+    ],
+    "prefer": "use std::sync::atomic::{AtomicU64, Ordering};\n\n#[derive(Debug, Default)]\npub struct Metrics {\n    requests: AtomicU64,\n}\n\nimpl Metrics {\n    pub fn record(&self) {\n        self.requests.fetch_add(1, Ordering::Relaxed);\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "&self",
+        "remark": "The application decides how many there are"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Don’t start new threads through the Rust standard library",
+        "url": "https://google.github.io/styleguide/rustguide.html#dont-start-new-threads-through-the-rust-standard-library-chrome"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-AVOID-STATICS",
+        "title": "Avoid statics",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-AVOID-STATICS"
+      }
+    ]
+  },
+  {
+    "id": "SEC-01",
+    "title": "Keep secrets out of `Debug`, `Display` and logs",
+    "level": "must",
+    "chapter": "Secrets and untrusted input",
+    "why": "A derived `Debug` prints every field, and sooner or later someone logs the struct. Give each secret its own type with a `Debug` that hides the value, and test that it does.",
+    "checked_by": [],
+    "avoid": "#[derive(Debug)]\nstruct Login {\n    user: String,\n    password: String,\n}",
+    "avoid_remarks": [
+      {
+        "code": "password: String,",
+        "remark": "Printed in full by the derived Debug above"
+      }
+    ],
+    "prefer": "use std::fmt;\n\npub struct Password(String);\n\nimpl fmt::Debug for Password {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        f.write_str(\"Password(…)\")\n    }\n}\n\n#[derive(Debug)]\nstruct Login {\n    user: String,\n    password: Password,\n}\n\nlet login = Login { user: \"ada\".into(), password: Password(\"hunter2\".into()) };\nassert!(!format!(\"{login:?}\").contains(\"hunter2\"));",
+    "prefer_remarks": [
+      {
+        "code": "f.write_str(\"Password(…)\")",
+        "remark": "Every log line and panic message goes through here"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-PUBLIC-DEBUG",
+        "title": "Public types are Debug",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DEBUG"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-PUBLIC-DISPLAY",
+        "title": "Public types meant to be read are Display",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-PUBLIC-DISPLAY"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-LOG-STRUCTURED",
+        "title": "Use structured logging with message templates",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-LOG-STRUCTURED"
+      }
+    ]
+  },
+  {
+    "id": "SEC-02",
+    "title": "Wipe secrets from memory when you're done",
+    "level": "should",
+    "chapter": "Secrets and untrusted input",
+    "why": "Freed memory keeps its contents until something overwrites it, and the compiler may remove a plain \"set to zero\" because nothing reads the result. Use the `zeroize` crate, which is written so the write survives. Don't rely on `Drop` alone for this: it doesn't run on abort, in a reference cycle, or after `mem::forget`. Wipe explicitly at the end of the critical step as well.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "use zeroize::{Zeroize, Zeroizing};\n\nlet mut key = Zeroizing::new([7u8; 32]);\n// … use the key …\nkey.zeroize(); // Now, not whenever `key` goes out of scope.\nassert_eq!(*key, [0u8; 32]);",
+    "prefer_remarks": [
+      {
+        "code": "Zeroizing::new",
+        "remark": "Wipes the key on drop, even if you forget"
+      }
+    ],
+    "note": null,
+    "sources_differ": "This was rule R23 in ANSSI's 2020 PDF. The current web edition no longer has it. It's kept here at a lower level, because the risk hasn't gone away.",
+    "sources": [
+      {
+        "organisation": "ANSSI (2020 PDF)",
+        "code": "R23",
+        "title": "Zero out memory of sensitive data after use",
+        "url": "https://cyber.gouv.fr/sites/default/files/2020/06/anssi-guide-programming_rules_to_develop_secure_applications_with_rust-v1.0.pdf"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-DROP-SEC",
+        "title": "Do not rely only on Drop to ensure security",
+        "url": "https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-SEC"
+      },
+      {
+        "organisation": "zeroize",
+        "code": "",
+        "title": "zeroize crate",
+        "url": "https://docs.rs/zeroize/latest/zeroize/"
+      }
+    ]
+  },
+  {
+    "id": "SEC-03",
+    "title": "Never build a shell command from input",
+    "level": "must",
+    "chapter": "Secrets and untrusted input",
+    "why": "Passing a string to `sh -c` lets a file name like `x; rm -rf ~` become a command. `Command` passes each argument separately and starts no shell, so input stays data. Put `--` before user values so that one starting with a dash isn't read as an option.",
+    "checked_by": [],
+    "avoid": "fn list(dir: &str) -> std::io::Result<std::process::Output> {\n    Command::new(\"sh\").arg(\"-c\").arg(format!(\"ls {dir}\")).output()\n}",
+    "avoid_remarks": [
+      {
+        "code": "format!(\"ls {dir}\")",
+        "remark": "A folder called \"; rm -rf ~\" runs as a command"
+      }
+    ],
+    "prefer": "fn list(dir: &str) -> std::io::Result<std::process::Output> {\n    Command::new(\"ls\").arg(\"--\").arg(dir).output()\n}",
+    "prefer_remarks": [
+      {
+        "code": ".arg(\"--\")",
+        "remark": "Nothing after this is read as an option"
+      },
+      {
+        "code": ".arg(dir)",
+        "remark": "Passed as one argument, with no shell to interpret it"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Safety-Critical Rust Consortium",
+        "code": "gui_a3PpM90Fppwh",
+        "title": "Prevent OS command injection",
+        "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/program-structure-and-compilation/index.html"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PW.5.1",
+        "title": "Follow secure coding practices, starting with validating all inputs",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
+    "id": "SEC-04",
+    "title": "Put a limit on everything you read",
+    "level": "must",
+    "chapter": "Secrets and untrusted input",
+    "why": "A length field from the network is a request for memory. Cap sizes before you allocate, cap nesting depth before you recurse, and treat going over the limit as an ordinary error. Test the case that's one over.",
+    "checked_by": [],
+    "avoid": "use std::io::{self, Read};\n\nfn read_frame(mut input: impl Read) -> io::Result<Vec<u8>> {\n    let mut len = [0u8; 4];\n    input.read_exact(&mut len)?;\n    let mut body = vec![0; u32::from_be_bytes(len) as usize]; // Up to 4 GiB.\n    input.read_exact(&mut body)?;\n    Ok(body)\n}",
+    "avoid_remarks": [
+      {
+        "code": "u32::from_be_bytes(len) as usize",
+        "remark": "The sender picks how much memory you allocate"
+      }
+    ],
+    "prefer": "use std::io::{self, Read};\n\nconst MAX_FRAME: u32 = 64 * 1024;\n\nfn read_frame(mut input: impl Read) -> io::Result<Vec<u8>> {\n    let mut len = [0u8; 4];\n    input.read_exact(&mut len)?;\n    let len = u32::from_be_bytes(len);\n    if len > MAX_FRAME {\n        return Err(io::Error::new(\n            io::ErrorKind::InvalidData,\n            format!(\"frame of {len} bytes, limit is {MAX_FRAME}\"),\n        ));\n    }\n    let mut body = vec![0; len as usize];\n    input.read_exact(&mut body)?;\n    Ok(body)\n}",
+    "prefer_remarks": [
+      {
+        "code": "if len > MAX_FRAME",
+        "remark": "Checked before any memory is set aside"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "NIST",
+        "code": "PW.5.1",
+        "title": "Follow secure coding practices, starting with validating all inputs",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-LIMIT-PANIC",
+        "title": "Limit panic use",
+        "url": "https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC"
+      },
+      {
+        "organisation": "Cloudflare",
+        "code": "",
+        "title": "Cloudflare outage on November 18, 2025",
+        "url": "https://blog.cloudflare.com/18-november-2025-outage/"
+      }
+    ]
+  },
+  {
+    "id": "SEC-05",
+    "title": "Don't leak on purpose",
+    "level": "must",
+    "chapter": "Secrets and untrusted input",
+    "why": "`mem::forget` skips the destructor, so locks stay held, files stay open and secrets stay in memory. `Box::leak` and `ManuallyDrop` carry the same risk more visibly. If you use `ManuallyDrop`, release the value yourself on every path.",
+    "checked_by": [
+      "clippy::mem_forget"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "[lints.clippy]\nmem_forget = \"deny\"",
+    "prefer_remarks": [
+      {
+        "code": "mem_forget = \"deny\"",
+        "remark": "Forgetting a value skips its Drop, and whatever Drop was wiping or closing"
+      }
+    ],
+    "note": "Leaking one value for the whole life of a program is common in applications, and ANSSI's rule doesn't allow it. `std::sync::LazyLock` or `OnceLock` usually does the same job without a leak.",
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "MEM-FORGET",
+        "title": "Do not use mem::forget",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-FORGET"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "MEM-LEAK",
+        "title": "Do not use leak function",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-LEAK"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "MEM-FORGET-LINT",
+        "title": "Use clippy lint to detect use of mem::forget",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-FORGET-LINT"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "MEM-MANUALLYDROP",
+        "title": "Do release value wrapped in ManuallyDrop",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-MANUALLYDROP"
+      }
+    ]
+  },
+  {
+    "id": "SEC-06",
+    "title": "Keep the default hasher for untrusted keys",
+    "level": "must",
+    "chapter": "Secrets and untrusted input",
+    "why": "The standard `HashMap` is seeded randomly so that an attacker can't pick keys that all collide and stall your server. Faster hashers such as `FxHash` drop that protection. Use them only for keys your own program creates, and only after measuring.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "use std::collections::HashMap;\n\n// Header names come from the client: keep the default hasher.\nlet mut headers: HashMap<String, String> = HashMap::new();",
+    "prefer_remarks": [
+      {
+        "code": "HashMap::new()",
+        "remark": "Randomly seeded, so an attacker can't choose keys that collide"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-FAST-HASHER",
+        "title": "Use a fast hasher where possible",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-FAST-HASHER"
+      },
+      {
+        "organisation": "Rust standard library",
+        "code": "",
+        "title": "HashMap: resistance against HashDoS attacks",
+        "url": "https://doc.rust-lang.org/std/collections/struct.HashMap.html"
+      }
+    ]
+  },
+  {
+    "id": "FFI-01",
+    "title": "Split bindings from the safe wrapper",
+    "level": "should",
+    "chapter": "Foreign function interface",
+    "why": "Use one layer that mirrors the C header exactly, usually a `foo-sys` crate, and one above it that offers ordinary safe Rust. Business logic lives in neither. Reviewers then know where the unsafe code is, and everyone else never touches it.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "mod sys {\n    use std::ffi::c_int;\n\n    unsafe extern \"C\" {\n        pub safe fn abs(value: c_int) -> c_int;\n    }\n}\n\n/// The absolute value, or `None` if it doesn't fit in an `i32`.\npub fn abs(value: i32) -> Option<i32> {\n    // C leaves `abs(INT_MIN)` undefined, so never pass it on.\n    (value != i32::MIN).then(|| sys::abs(value))\n}",
+    "prefer_remarks": [
+      {
+        "code": "mod sys",
+        "remark": "Only the foreign declarations live here"
+      },
+      {
+        "code": "(value != i32::MIN)",
+        "remark": "The wrapper refuses the one input C can't handle"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-SAFEWRAPPING",
+        "title": "Provide safe wrapping to foreign library",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-SAFEWRAPPING"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-FFI-NAMING",
+        "title": "FFI crates follow established naming conventions",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/ffi/index.html#M-FFI-NAMING"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-FFI-TRANSLATES",
+        "title": "Business logic belongs in core crates, FFI only translates",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/ffi/index.html#M-FFI-TRANSLATES"
+      },
+      {
+        "organisation": "Chromium (Google)",
+        "code": "",
+        "title": "Rust API design principles",
+        "url": "https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/api_design.md"
+      }
+    ]
+  },
+  {
+    "id": "FFI-02",
+    "title": "Generate the bindings",
+    "level": "should",
+    "chapter": "Foreign function interface",
+    "why": "A hand-written signature that disagrees with the header is undefined behaviour, and no compiler will tell you. Use `bindgen` for C, `cxx` for C++, and `cbindgen` to export a header for your own library. Regenerate in CI so the two can't drift apart.",
+    "checked_by": [
+      "improper_ctypes",
+      "improper_ctypes_definitions"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "bindgen wrapper.h --output src/bindings.rs\ncbindgen --lang c --output include/mylib.h",
+    "prefer_remarks": [
+      {
+        "code": "bindgen wrapper.h",
+        "remark": "Reads the C header, so the two sides can't drift apart"
+      },
+      {
+        "code": "cbindgen",
+        "remark": "The same in the other direction, for C code that calls yours"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-AUTOMATE",
+        "title": "Use automatic binding generator tools",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-AUTOMATE"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-TCONS",
+        "title": "Use consistent types at FFI boundaries",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-TCONS"
+      },
+      {
+        "organisation": "Chromium (Google)",
+        "code": "",
+        "title": "Rust API design principles",
+        "url": "https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/api_design.md"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-UNSAFE",
+        "title": "Unsafe needs reason, should be avoided",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE"
+      }
+    ]
+  },
+  {
+    "id": "FFI-03",
+    "title": "Pass only C-compatible types",
+    "level": "must",
+    "chapter": "Foreign function interface",
+    "why": "Rust doesn't promise a layout for ordinary structs, so mark shared ones `#[repr(C)]`. Use `c_int` and `c_long` from `std::ffi` rather than guessing that `long` is 64 bits, because on Windows it isn't. Don't pass a type that implements `Drop` by value.",
+    "checked_by": [
+      "improper_ctypes_definitions"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "use std::ffi::{c_int, c_long};\n\n#[repr(C)]\n#[derive(Debug, Clone, Copy)]\npub struct Sample {\n    pub channel: c_int,\n    pub value: c_long,\n}",
+    "prefer_remarks": [
+      {
+        "code": "#[repr(C)]",
+        "remark": "Without this, Rust may reorder the fields"
+      },
+      {
+        "code": "value: c_long",
+        "remark": "32 or 64 bits, whichever the platform's C uses"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-CTYPE",
+        "title": "Use only C-compatible types in FFI",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CTYPE"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-PFTYPE",
+        "title": "Use portable aliases c_ when binding to platform-dependent types",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-PFTYPE"
+      },
+      {
+        "organisation": "Linux kernel",
+        "code": "",
+        "title": "Rust coding guidelines",
+        "url": "https://docs.kernel.org/rust/coding-guidelines.html"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-MEM-NODROP",
+        "title": "Do not use types that implement Drop at FFI boundary",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-MEM-NODROP"
+      }
+    ]
+  },
+  {
+    "id": "FFI-04",
+    "title": "Never take a Rust `enum`, `bool` or reference from C",
+    "level": "must",
+    "chapter": "Foreign function interface",
+    "why": "Some bit patterns aren't valid for these types, and merely holding one is undefined behaviour. By the time you check it, it's too late. Accept an integer or a raw pointer, then convert it.",
+    "checked_by": [],
+    "avoid": "#[repr(C)]\npub enum Mode { Read = 0, Write = 1 }\n\n// If C passes 7, this is undefined behaviour before the first line runs.\npub extern \"C\" fn open(mode: Mode) {}",
+    "avoid_remarks": [
+      {
+        "code": "mode: Mode",
+        "remark": "C can send any number, and only 0 and 1 are valid here"
+      }
+    ],
+    "prefer": "use std::ffi::c_int;\n\n#[derive(Debug, PartialEq)]\npub enum Mode { Read, Write }\n\nimpl TryFrom<c_int> for Mode {\n    type Error = c_int;\n\n    fn try_from(raw: c_int) -> Result<Self, c_int> {\n        match raw {\n            0 => Ok(Self::Read),\n            1 => Ok(Self::Write),\n            other => Err(other),\n        }\n    }\n}\n\npub extern \"C\" fn open(mode: c_int) -> c_int {\n    match Mode::try_from(mode) {\n        Ok(_mode) => 0,\n        Err(_) => -1,\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "mode: c_int",
+        "remark": "Any number is a valid c_int"
+      },
+      {
+        "code": "other => Err(other),",
+        "remark": "The 7 ends up here, not in undefined behaviour"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-NOENUM",
+        "title": "Do not use incoming Rust enum at FFI boundary",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOENUM"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-CKNONROBUST",
+        "title": "Do not use unchecked non-robust foreign values",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CKNONROBUST"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-INPUT-PTR",
+        "title": "Use raw pointer to encode pointers coming from the external language",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-INPUT-PTR"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-CKINRUST",
+        "title": "Check foreign values in Rust",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CKINRUST"
+      }
+    ]
+  },
+  {
+    "id": "FFI-05",
+    "title": "Check every foreign pointer before you use it",
+    "level": "must",
+    "chapter": "Foreign function interface",
+    "why": "Test for null first. Your documentation has to state what you can't test, such as the length and who may write to the memory. A function pointer from C should be `Option<unsafe extern \"C\" fn(…)>`, so that null becomes `None`.",
+    "checked_by": [
+      "clippy::not_unsafe_ptr_arg_deref"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "use std::slice;\n\n/// Adds up `len` bytes at `data`. Returns 0 if `data` is null.\n///\n/// # Safety\n///\n/// If `data` is not null, it must point to `len` initialised bytes that\n/// nothing writes to during the call, and `len` must not exceed `isize::MAX`.\npub unsafe extern \"C\" fn checksum(data: *const u8, len: usize) -> u32 {\n    if data.is_null() {\n        return 0;\n    }\n    // SAFETY: not null, and the caller guarantees the rest.\n    let bytes = unsafe { slice::from_raw_parts(data, len) };\n    bytes.iter().fold(0, |sum, &b| sum.wrapping_add(u32::from(b)))\n}",
+    "prefer_remarks": [
+      {
+        "code": "data.is_null()",
+        "remark": "The one thing you can check from this side"
+      },
+      {
+        "code": "# Safety",
+        "remark": "Everything you can't check is the caller's to promise"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-CK-PTR-VALID",
+        "title": "Check foreign pointers",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CK-PTR-VALID"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-CKFUNPTR",
+        "title": "Check foreign function pointers",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-CKFUNPTR"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-MARKEDFUNPTR",
+        "title": "Mark function pointer types in FFI as extern and unsafe",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-MARKEDFUNPTR"
+      }
+    ]
+  },
+  {
+    "id": "FFI-06",
+    "title": "Free memory on the side that allocated it",
+    "level": "must",
+    "chapter": "Foreign function interface",
+    "why": "Rust and C may use different allocators, so freeing across the boundary corrupts memory. Every `into_raw` needs exactly one matching `from_raw`, and `from_raw` must only ever see a pointer that came from `into_raw`. Export a `_free` function for what you allocate, and wrap what C allocates in a type whose `Drop` calls C's own free.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "pub struct Engine { speed: u32 }\n\npub extern \"C\" fn engine_new() -> *mut Engine {\n    Box::into_raw(Box::new(Engine { speed: 0 }))\n}\n\n/// # Safety\n///\n/// `engine` must be null, or come from `engine_new` and not be freed yet.\npub unsafe extern \"C\" fn engine_free(engine: *mut Engine) {\n    if !engine.is_null() {\n        // SAFETY: by contract it came from `Box::into_raw` and is still live.\n        drop(unsafe { Box::from_raw(engine) });\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "Box::into_raw(",
+        "remark": "Hands the memory to C"
+      },
+      {
+        "code": "drop(unsafe { Box::from_raw(engine) });",
+        "remark": "Takes it back, so Rust frees what Rust allocated"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-MEM-OWNER",
+        "title": "Ensure clear data ownership in FFI",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-MEM-OWNER"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "MEM-INTOFROMRAWALWAYS",
+        "title": "Always call from_raw on into_rawed value",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-INTOFROMRAWALWAYS"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "MEM-INTOFROMRAWONLY",
+        "title": "Call from_raw only on into_rawed value",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/memory.html#MEM-INTOFROMRAWONLY"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-MEM-WRAPPING",
+        "title": "Wrap foreign data in memory releasing wrapper",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-MEM-WRAPPING"
+      }
+    ]
+  },
+  {
+    "id": "FFI-07",
+    "title": "Stop panics at the boundary",
+    "level": "must",
+    "chapter": "Foreign function interface",
+    "why": "A panic that reaches the edge of an `extern \"C\"` function aborts the whole process, including the host program. If the host must survive, catch the panic there and return an error code. `catch_unwind` can't help when the crate is built with `panic = \"abort\"`.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "use std::ffi::c_int;\nuse std::panic;\n\nfn work(input: c_int) -> c_int {\n    assert!(input >= 0, \"negative input {input}\");\n    input * 2\n}\n\n/// Returns the result, or -1 if the library hit a bug.\npub extern \"C\" fn mylib_work(input: c_int) -> c_int {\n    panic::catch_unwind(|| work(input)).unwrap_or(-1)\n}",
+    "prefer_remarks": [
+      {
+        "code": "panic::catch_unwind",
+        "remark": "Turns a panic into a code that C understands"
+      }
+    ],
+    "note": null,
+    "sources_differ": "ANSSI's 2020 PDF describes unwinding into C as undefined behaviour. Since Rust 1.81 it's an abort instead, which is safe but still takes the host down.",
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "FFI-NOPANIC",
+        "title": "Handle panic! correctly in FFI",
+        "url": "https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOPANIC"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-PANIC-CONTINUATION",
+        "title": "Panic continuation is last resort",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-CONTINUATION"
+      }
+    ]
+  },
+  {
+    "id": "DEP-01",
+    "title": "Commit `Cargo.lock`",
+    "level": "must",
+    "chapter": "Dependencies",
+    "why": "The lock file records the exact version and checksum of every dependency. Without it, two builds of the same commit can contain different code. Commit it for libraries as well as applications, and pass `--locked` in CI so that a stale file fails the build.",
+    "checked_by": [
+      "cargo build --locked"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": null,
+    "prefer_remarks": [],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "DENV-CARGO-LOCK",
+        "title": "Track Cargo.lock in version control system",
+        "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-CARGO-LOCK"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PS.1.1",
+        "title": "Store all forms of code with least-privilege access and version control",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
+    "id": "DEP-02",
+    "title": "Check for known vulnerabilities on every build",
+    "level": "must",
+    "chapter": "Dependencies",
+    "why": "`cargo audit` and `cargo deny` compare your lock file with the RustSec advisory database. Run one in CI and also on a daily schedule, since an advisory can appear when your code hasn't changed.",
+    "checked_by": [
+      "cargo deny check advisories"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "cargo deny check advisories",
+    "prefer_remarks": [
+      {
+        "code": "advisories",
+        "remark": "Compares your Cargo.lock with the RustSec database"
+      }
+    ],
+    "note": null,
+    "sources_differ": "ANSSI and Microsoft name `cargo-audit`. `cargo-deny` reads the same database and can also check licences, sources and duplicate versions, so either one meets the rule.",
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "LIBS-AUDIT",
+        "title": "Check for security vulnerability reports on dependencies (cargo-audit)",
+        "url": "https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-AUDIT"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-STATIC-VERIFICATION",
+        "title": "Use static verification",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PW.4.4",
+        "title": "Verify acquired components throughout their life cycles",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
+    "id": "DEP-03",
+    "title": "Vet a crate before you add it, and record that you did",
+    "level": "should",
+    "chapter": "Dependencies",
+    "why": "Ask whether you need it, who maintains it, how much `unsafe` it contains, and what its build script does. Keep the answer in the repository. Mozilla's `cargo vet` tracks audits and lets you import those of other organisations. Chromium sends every new crate through a third-party review.",
+    "checked_by": [
+      "cargo vet"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "cargo tree --edges normal --depth 2\ncargo vet",
+    "prefer_remarks": [
+      {
+        "code": "cargo tree",
+        "remark": "Shows what else the crate would bring in"
+      },
+      {
+        "code": "cargo vet",
+        "remark": "Fails if a crate has no recorded audit or exemption"
+      }
+    ],
+    "note": null,
+    "sources_differ": "ANSSI makes vetting direct dependencies mandatory and recommends it for transitive ones. Treat this rule as a \"must\" when you build something security-critical.",
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "LIBS-VETTING-DIRECT",
+        "title": "Validation of Direct Third-Party Dependencies",
+        "url": "https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-VETTING-DIRECT"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "LIBS-VETTING-TRANSITIVE",
+        "title": "Validation of Transitive Third-Party Dependencies",
+        "url": "https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-VETTING-TRANSITIVE"
+      },
+      {
+        "organisation": "Mozilla",
+        "code": "",
+        "title": "cargo vet",
+        "url": "https://mozilla.github.io/cargo-vet/"
+      },
+      {
+        "organisation": "Chromium (Google)",
+        "code": "",
+        "title": "Importing new third-party crates",
+        "url": "https://chromium.googlesource.com/chromium/src.git/+/main/third_party/rust/README-importing-new-crates.md"
+      }
+    ]
+  },
+  {
+    "id": "DEP-04",
+    "title": "Update on a schedule",
+    "level": "should",
+    "chapter": "Dependencies",
+    "why": "Small, regular updates are easy to review. One large jump forced by a security fix isn't. Either update an outdated dependency or write down why you're staying on the old version.",
+    "checked_by": [
+      "cargo update --dry-run"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "cargo update --dry-run --verbose\ncargo outdated --root-deps-only",
+    "prefer_remarks": [
+      {
+        "code": "--dry-run",
+        "remark": "Shows what would change, and changes nothing"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "LIBS-OUTDATED",
+        "title": "Check for outdated dependencies (cargo-outdated)",
+        "url": "https://anssi-fr.github.io/rust-guide/libraries.html#LIBS-OUTDATED"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PW.4.4",
+        "title": "Verify acquired components throughout their life cycles",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
+    "id": "DEP-05",
+    "title": "Make features additive, and turn on only what you use",
+    "level": "should",
+    "chapter": "Dependencies",
+    "why": "Cargo merges the features that every crate in the build asks for, so a feature that removes something breaks an unrelated crate. Offer `std`, never `no-std`. When you depend on others, consider `default-features = false`: less code to compile is also less code to trust.",
+    "checked_by": [
+      "cargo hack check --feature-powerset"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "[features]\ndefault = [\"std\"]\nstd = []\n\n[dependencies]\nserde = { version = \"1\", default-features = false, features = [\"derive\"] }",
+    "prefer_remarks": [
+      {
+        "code": "default-features = false",
+        "remark": "Compile only what you use"
+      },
+      {
+        "code": "std = []",
+        "remark": "Adds something when it's on, and never takes anything away"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-FEATURES-ADDITIVE",
+        "title": "Features are additive",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/building/index.html#M-FEATURES-ADDITIVE"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-FEATURE",
+        "title": "Feature names are free of placeholder words",
+        "url": "https://rust-lang.github.io/api-guidelines/naming.html#feature-names-are-free-of-placeholder-words-c-feature"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-CARGO-WORKSPACE",
+        "title": "Common settings come from the workspace Cargo.toml",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-CARGO-WORKSPACE"
+      }
+    ]
+  },
+  {
+    "id": "DEP-06",
+    "title": "Share versions and lints across the workspace",
+    "level": "should",
+    "chapter": "Dependencies",
+    "why": "Several small crates build faster than one large one and can't depend on each other in a circle. Declare versions and lints once at the root, so that splitting a crate doesn't mean keeping the copies in step.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "# Cargo.toml at the root\n[workspace]\nmembers = [\"crates/*\"]\n\n[workspace.dependencies]\nserde = { version = \"1\", default-features = false }\n\n# crates/parser/Cargo.toml\n[dependencies]\nserde.workspace = true\n\n[lints]\nworkspace = true",
+    "prefer_remarks": [
+      {
+        "code": "serde = { version = \"1\", default-features = false }",
+        "remark": "The version is written once"
+      },
+      {
+        "code": "[lints]",
+        "remark": "Crates don't inherit lints unless they ask"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-CARGO-WORKSPACE",
+        "title": "Common settings come from the workspace Cargo.toml",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-CARGO-WORKSPACE"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-CRATES-IN-WORKSPACE",
+        "title": "The workspace lists and versions all crates",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-CRATES-IN-WORKSPACE"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-SMALLER-CRATES",
+        "title": "If in doubt, split the crate",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-SMALLER-CRATES"
+      }
+    ]
+  },
+  {
+    "id": "TOOL-01",
+    "title": "Build releases with a pinned stable toolchain",
+    "level": "must",
+    "chapter": "Toolchain and lints",
+    "why": "Nightly features change or vanish without notice. Pin the version in `rust-toolchain.toml` so that every machine and CI run uses the same compiler, and update it on purpose. Tools that need nightly, such as Miri, can run next to it with `cargo +nightly`.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "# rust-toolchain.toml\n[toolchain]\nchannel = \"1.100.0\"\ncomponents = [\"clippy\", \"rustfmt\"]",
+    "prefer_remarks": [
+      {
+        "code": "\"1.100.0\"",
+        "remark": "The exact version, so everyone builds with the same compiler"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "DENV-STABLE",
+        "title": "Use a stable compilation toolchain",
+        "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-STABLE"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "No unstable features",
+        "url": "https://google.github.io/styleguide/rustguide.html#no-unstable-features"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PW.6.1",
+        "title": "Use compiler and build tools that improve security",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
+    "id": "TOOL-02",
+    "title": "Run Clippy on every change and fail on warnings",
+    "level": "must",
+    "chapter": "Toolchain and lints",
+    "why": "Most of the rules in this guide have a lint behind them. Set the lints in `Cargo.toml`, where everyone gets them, and deny warnings only in CI, so a new compiler doesn't break someone's local build. The Setup page has a complete file.",
+    "checked_by": [
+      "cargo clippy --all-targets --all-features -- -D warnings"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "[workspace.lints.clippy]\npedantic = { level = \"warn\", priority = -1 }\nundocumented_unsafe_blocks = \"warn\"\nunwrap_used = \"warn\"",
+    "prefer_remarks": [
+      {
+        "code": "priority = -1",
+        "remark": "Lets the single lints below override the group"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "DENV-LINTER",
+        "title": "Use linter regularly",
+        "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-LINTER"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-STATIC-VERIFICATION",
+        "title": "Use static verification",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PW.7.2",
+        "title": "Review or analyse the code, and record the issues found",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
+    "id": "TOOL-03",
+    "title": "Format with `rustfmt` and stop discussing it",
+    "level": "must",
+    "chapter": "Toolchain and lints",
+    "why": "Formatted code gives smaller diffs and shorter reviews. Stay close to the defaults. Save `#[rustfmt::skip]` for tables and matrices that are aligned by hand.",
+    "checked_by": [
+      "cargo fmt --check"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": null,
+    "prefer_remarks": [],
+    "note": null,
+    "sources_differ": "Google sets `max_width = 100`, which is also rustfmt's default. The Linux kernel uses the defaults unchanged.",
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "DENV-FORMAT",
+        "title": "Use Rust formatter (rustfmt)",
+        "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-FORMAT"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Use the appropriate formatting tool",
+        "url": "https://google.github.io/styleguide/rustguide.html#use-the-appropriate-formatting-tool"
+      },
+      {
+        "organisation": "Linux kernel",
+        "code": "",
+        "title": "Rust coding guidelines",
+        "url": "https://docs.kernel.org/rust/coding-guidelines.html"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-STATIC-VERIFICATION",
+        "title": "Use static verification",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION"
+      }
+    ]
+  },
+  {
+    "id": "TOOL-04",
+    "title": "Silence a lint with `#[expect]` and a reason",
+    "level": "should",
+    "chapter": "Toolchain and lints",
+    "why": "`#[allow]` stays behind long after the problem has gone. `#[expect]` warns when the lint no longer fires, so it removes itself from your code. Keep `#[allow]` for macros and for code that only some targets compile.",
+    "checked_by": [
+      "clippy::allow_attributes",
+      "clippy::allow_attributes_without_reason"
+    ],
+    "avoid": "#[allow(clippy::too_many_arguments)]\nfn draw(a: u8, b: u8, c: u8, d: u8, e: u8, f: u8, g: u8, h: u8) {}",
+    "avoid_remarks": [
+      {
+        "code": "#[allow(",
+        "remark": "Stays here long after the reason has gone"
+      }
+    ],
+    "prefer": "#[expect(clippy::too_many_arguments, reason = \"mirrors the C function it wraps\")]\nfn draw(a: u8, b: u8, c: u8, d: u8, e: u8, f: u8, g: u8, h: u8) {}",
+    "prefer_remarks": [
+      {
+        "code": "#[expect(",
+        "remark": "Warns you once it's no longer needed"
+      },
+      {
+        "code": "reason =",
+        "remark": "Saves the next reader from guessing"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-LINT-OVERRIDE-EXPECT",
+        "title": "Lint overrides should use `#[expect]`",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-LINT-OVERRIDE-EXPECT"
+      },
+      {
+        "organisation": "Linux kernel",
+        "code": "",
+        "title": "Rust coding guidelines",
+        "url": "https://docs.kernel.org/rust/coding-guidelines.html"
+      }
+    ]
+  },
+  {
+    "id": "TOOL-05",
+    "title": "Keep build settings in files, not in the environment",
+    "level": "should",
+    "chapter": "Toolchain and lints",
+    "why": "A `RUSTFLAGS` set in someone's shell gives a build that nobody else can reproduce. Keep `RUSTC`, `RUSTC_WRAPPER` and `RUSTFLAGS` unset, and put options in `Cargo.toml` or `.cargo/config.toml`, where they're reviewed.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": null,
+    "prefer_remarks": [],
+    "note": null,
+    "sources_differ": "ANSSI requires these variables to be left alone. Compiler caches such as `sccache` work by setting `RUSTC_WRAPPER`, so a strict reading rules them out. Don't use one for the builds you release.",
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "DENV-CARGO-ENVVARS",
+        "title": "Keep default values for compiler environment variables when running cargo",
+        "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-CARGO-ENVVARS"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PW.6.2",
+        "title": "Decide which compiler and build features to use, and how",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
+    "id": "TOOL-06",
+    "title": "Read automatic fixes before you commit them",
+    "level": "must",
+    "chapter": "Toolchain and lints",
+    "why": "`cargo fix` and `cargo clippy --fix` can change what a program does, and so can an AI agent. Run them on a clean working tree, read the diff, and run the tests.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "git diff --quiet && cargo clippy --fix\ngit diff\ncargo test",
+    "prefer_remarks": [
+      {
+        "code": "git diff --quiet",
+        "remark": "Stops if you have unstaged edits, so the diff shows only the fixes"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "DENV-AUTOFIX",
+        "title": "Manually check automatic fixes",
+        "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-AUTOFIX"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-DESIGN-FOR-AI",
+        "title": "Design with AI use in mind",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-DESIGN-FOR-AI"
+      }
+    ]
+  },
+  {
+    "id": "TOOL-07",
+    "title": "Start new crates on the latest edition",
+    "level": "should",
+    "chapter": "Toolchain and lints",
+    "why": "The 2024 edition requires `unsafe extern` and `#[unsafe(no_mangle)]`, and it warns about unsafe operations inside an `unsafe fn` that have no block of their own. Declare the oldest compiler you support with `rust-version`, and test against it.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "[package]\nname = \"parser\"\nedition = \"2024\"\nrust-version = \"1.90\"",
+    "prefer_remarks": [
+      {
+        "code": "edition = \"2024\"",
+        "remark": "What cargo new picks for you"
+      },
+      {
+        "code": "rust-version = \"1.90\"",
+        "remark": "An older compiler gives a clear error instead of a strange one"
+      }
+    ],
+    "note": null,
+    "sources_differ": "ANSSI recommends no particular edition, as long as you follow the rules for the one you choose.",
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-LATEST-EDITION",
+        "title": "New crates target latest edition",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-LATEST-EDITION"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-MSRV",
+        "title": "MSRV is conservatively updated",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/project/index.html#M-MSRV"
+      }
+    ]
+  },
+  {
+    "id": "TEST-01",
+    "title": "Test through the public API",
+    "level": "should",
+    "chapter": "Testing",
+    "why": "Tests in `tests/` can only see what your users see, so they survive refactoring. When a test could be written as either a unit or an integration test, choose the integration test. Keep unit tests for private logic that's hard to reach from outside.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "// tests/round_trip.rs\nuse parser::{parse, print};\n\n#[test]\nfn printing_then_parsing_gives_the_same_value() {\n    let original = parse(\"a = 1\").unwrap();\n    assert_eq!(parse(&print(&original)).unwrap(), original);\n}",
+    "prefer_remarks": [
+      {
+        "code": "use parser::{parse, print};",
+        "remark": "Sees only what your users see"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-INTEGRATION-TESTS",
+        "title": "Integration tests live under `tests/`",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-INTEGRATION-TESTS"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PW.8.2",
+        "title": "Scope, design and perform the testing, and record the results",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
+    "id": "TEST-02",
+    "title": "Test properties, not copies of the code",
+    "level": "should",
+    "chapter": "Testing",
+    "why": "A test that repeats a constant, or recomputes the answer the same way, passes when both are wrong. Check something that must hold whatever the implementation: a round trip, an order, a total. This is the most common fault in generated tests.",
+    "checked_by": [],
+    "avoid": "const RETRY_MS: [u64; 4] = [100, 200, 400, 800];\n\nassert_eq!(RETRY_MS, [100, 200, 400, 800]);",
+    "avoid_remarks": [
+      {
+        "code": "assert_eq!(RETRY_MS",
+        "remark": "Fails whenever you change the list, and never finds a bug"
+      }
+    ],
+    "prefer": "const RETRY_MS: [u64; 4] = [100, 200, 400, 800];\n\nassert!(RETRY_MS.is_sorted_by(|a, b| a < b), \"each wait is longer than the last\");\nassert!(RETRY_MS.iter().sum::<u64>() < 5_000, \"gives up within five seconds\");",
+    "prefer_remarks": [
+      {
+        "code": "is_sorted_by",
+        "remark": "What has to stay true, whatever the numbers are"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-TAUTOLOGICAL-TESTS",
+        "title": "Tests do not assert ground truth",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-TAUTOLOGICAL-TESTS"
+      }
+    ]
+  },
+  {
+    "id": "TEST-03",
+    "title": "Make time, files and the network replaceable",
+    "level": "should",
+    "chapter": "Testing",
+    "why": "You can't test a timeout by waiting for it. Take `impl Read` rather than a path, and an instant rather than calling `now()` inside. The logic becomes a plain function, and the I/O sits at the edge.",
+    "checked_by": [
+      "clippy::disallowed_methods"
+    ],
+    "avoid": "use std::fs;\n\nfn count_errors() -> usize {\n    let log = fs::read_to_string(\"/var/log/app.log\").unwrap_or_default();\n    log.lines().filter(|l| l.contains(\"ERROR\")).count()\n}",
+    "avoid_remarks": [
+      {
+        "code": "\"/var/log/app.log\"",
+        "remark": "The test needs this file on this machine"
+      },
+      {
+        "code": ".unwrap_or_default()",
+        "remark": "A missing file looks like no errors"
+      }
+    ],
+    "prefer": "use std::io::{self, BufRead};\n\nfn count_errors(log: impl BufRead) -> io::Result<usize> {\n    let mut errors = 0;\n    for line in log.lines() {\n        errors += usize::from(line?.contains(\"ERROR\"));\n    }\n    Ok(errors)\n}\n\nassert_eq!(count_errors(&b\"ok\\nERROR disk\\n\"[..]).unwrap(), 1);",
+    "prefer_remarks": [
+      {
+        "code": "log: impl BufRead",
+        "remark": "A file in production, a few bytes in a test"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-MOCKABLE-SYSCALLS",
+        "title": "I/O and system calls are mockable",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-MOCKABLE-SYSCALLS"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-IMPL-IO",
+        "title": "Accept `impl 'IO'` where feasible ('sans IO')",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-IMPL-IO"
+      }
+    ]
+  },
+  {
+    "id": "TEST-04",
+    "title": "Fuzz anything that parses untrusted bytes",
+    "level": "should",
+    "chapter": "Testing",
+    "why": "Nobody thinks of every malformed input, and a fuzzer doesn't need to. In safe Rust it finds panics, hangs and runaway memory. Keep each input that crashed as a regression test. For a small, critical function, a Kani proof can cover every input up to a bound: in Firecracker it found five bugs in the rate limiter and one in the VirtIO code.",
+    "checked_by": [
+      "cargo +nightly fuzz run parse"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "// fuzz/fuzz_targets/parse.rs\n#![no_main]\nuse libfuzzer_sys::fuzz_target;\n\nfuzz_target!(|data: &[u8]| {\n    // Any result is fine. A panic is a bug.\n    let _ = parser::parse_bytes(data);\n});",
+    "prefer_remarks": [
+      {
+        "code": "let _ = parser::parse_bytes(data);",
+        "remark": "The fuzzer changes the bytes until this panics"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "NIST",
+        "code": "PW.8.2",
+        "title": "Scope, design and perform the testing, and record the results",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      },
+      {
+        "organisation": "Amazon Web Services",
+        "code": "",
+        "title": "How open source projects are using Kani",
+        "url": "https://aws.amazon.com/blogs/opensource/how-open-source-projects-are-using-kani-to-write-better-software-in-rust/"
+      }
+    ]
+  },
+  {
+    "id": "TEST-05",
+    "title": "Keep test helpers out of production builds",
+    "level": "should",
+    "chapter": "Testing",
+    "why": "Mocks and \"skip the check\" switches mustn't be reachable in a release. Put them behind one feature named `test-util` that only `[dev-dependencies]` turn on.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "[features]\ntest-util = []\n\n[dev-dependencies]\nbank = { path = \".\", features = [\"test-util\"] }",
+    "prefer_remarks": [
+      {
+        "code": "features = [\"test-util\"]",
+        "remark": "On for your own tests, and off for everyone who uses the crate"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-TEST-UTIL",
+        "title": "Test utilities are feature gated",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-TEST-UTIL"
+      }
+    ]
+  },
+  {
+    "id": "DOC-01",
+    "title": "Follow Rust's naming conventions exactly",
+    "level": "must",
+    "chapter": "Names and documentation",
+    "why": "Names carry meaning here. `as_` is free, `to_` costs something, and `into_` consumes the value. Getters have no `get_` prefix. Readers rely on this without checking, so a name that breaks the pattern misleads them.",
+    "checked_by": [
+      "nonstandard_style",
+      "clippy::wrong_self_convention"
+    ],
+    "avoid": "impl User {\n    fn get_name(&self) -> &str { &self.name }\n    fn to_name(self) -> String { self.name }\n}",
+    "avoid_remarks": [
+      {
+        "code": "get_name",
+        "remark": "Rust getters have no get_"
+      },
+      {
+        "code": "to_name(self)",
+        "remark": "\"to_\" promises a conversion that leaves the original alone"
+      }
+    ],
+    "prefer": "impl User {\n    fn name(&self) -> &str { &self.name }\n    fn into_name(self) -> String { self.name }\n}",
+    "prefer_remarks": [
+      {
+        "code": "into_name(self)",
+        "remark": "\"into_\" says the value is used up"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "ANSSI",
+        "code": "LANG-NAMING",
+        "title": "Respect naming conventions",
+        "url": "https://anssi-fr.github.io/rust-guide/naming.html#LANG-NAMING"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-CASE",
+        "title": "Casing conforms to RFC 430",
+        "url": "https://rust-lang.github.io/api-guidelines/naming.html#casing-conforms-to-rfc-430-c-case"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-CONV",
+        "title": "Ad-hoc conversions follow as_, to_, into_ conventions",
+        "url": "https://rust-lang.github.io/api-guidelines/naming.html#ad-hoc-conversions-follow-as_-to_-into_-conventions-c-conv"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-GETTER",
+        "title": "Getter names follow Rust convention",
+        "url": "https://rust-lang.github.io/api-guidelines/naming.html#getter-names-follow-rust-convention-c-getter"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Naming methods",
+        "url": "https://google.github.io/styleguide/rustguide.html#naming-methods"
+      }
+    ]
+  },
+  {
+    "id": "DOC-02",
+    "title": "Choose names that say something",
+    "level": "should",
+    "chapter": "Names and documentation",
+    "why": "`Manager`, `Service` and `Factory` add length without meaning. Name the thing for what it is, such as `Bookings`. Let the module path do its share: `booking::Id`, not `booking::BookingId`. Avoid abbreviations an outsider wouldn't know.",
+    "checked_by": [
+      "clippy::module_name_repetitions"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": null,
+    "prefer_remarks": [],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-WEASEL-WORDS",
+        "title": "Names are free of weasel words",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-WEASEL-WORDS"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-SHORT-NAMES",
+        "title": "Names of items are short",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-SHORT-NAMES"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Avoid abbreviations",
+        "url": "https://google.github.io/styleguide/rustguide.html#avoid-abbreviations"
+      }
+    ]
+  },
+  {
+    "id": "DOC-03",
+    "title": "Document every public item in the standard layout",
+    "level": "should",
+    "chapter": "Names and documentation",
+    "why": "Start with one short sentence, because it's the one shown in lists. Then add `# Examples`, `# Errors`, `# Panics` and `# Safety` where they apply. Editors, docs.rs and language models all look for those headings.",
+    "checked_by": [
+      "missing_docs",
+      "clippy::missing_errors_doc",
+      "clippy::missing_panics_doc"
+    ],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "/// Parses a duration such as `90s` or `5m`, in seconds.\n///\n/// # Errors\n///\n/// Returns the input if the unit is missing or the number is invalid.\n///\n/// # Examples\n///\n/// ```\n/// assert_eq!(seconds(\"5m\"), Ok(300));\n/// ```\npub fn seconds(text: &str) -> Result<u64, &str> {\n    let (digits, unit) = match text.strip_suffix('m') {\n        Some(rest) => (rest, 60),\n        None => (text.strip_suffix('s').ok_or(text)?, 1),\n    };\n    digits.parse::<u64>().ok().and_then(|n| n.checked_mul(unit)).ok_or(text)\n}",
+    "prefer_remarks": [
+      {
+        "code": "# Errors",
+        "remark": "When it fails, and what comes back"
+      },
+      {
+        "code": "assert_eq!(seconds(\"5m\"), Ok(300));",
+        "remark": "cargo test runs this, so it can't go out of date"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-CANONICAL-DOCS",
+        "title": "Documentation has canonical sections",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-CANONICAL-DOCS"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-FIRST-DOC-SENTENCE",
+        "title": "First sentence is one line; approx. 15 words",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/docs/index.html#M-FIRST-DOC-SENTENCE"
+      },
+      {
+        "organisation": "Rust project",
+        "code": "C-FAILURE",
+        "title": "Function docs include error, panic, and safety considerations",
+        "url": "https://rust-lang.github.io/api-guidelines/documentation.html#function-docs-include-error-panic-and-safety-considerations-c-failure"
+      },
+      {
+        "organisation": "Linux kernel",
+        "code": "",
+        "title": "Rust coding guidelines",
+        "url": "https://docs.kernel.org/rust/coding-guidelines.html"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "When and how to write documentation",
+        "url": "https://google.github.io/styleguide/rustguide.html#when-and-how-to-write-documentation"
+      }
+    ]
+  },
+  {
+    "id": "DOC-04",
+    "title": "Comment the reason, not the code",
+    "level": "should",
+    "chapter": "Names and documentation",
+    "why": "The code already says what it does. Write down what it can't say: why this number, what breaks if it changes, which outside system depends on it. A comment that repeats the name of a function is noise.",
+    "checked_by": [],
+    "avoid": "// Set the timeout to 86400.\nlet timeout = 86_400;",
+    "avoid_remarks": [
+      {
+        "code": "Set the timeout to 86400.",
+        "remark": "Repeats the line below and adds nothing"
+      }
+    ],
+    "prefer": "use std::time::Duration;\n\n/// How long we wait for the upstream batch job.\n///\n/// The job can take 20 hours at month end. Below 24 hours we'd give up on\n/// requests that were going to succeed.\nconst UPSTREAM_TIMEOUT: Duration = Duration::from_secs(60 * 60 * 24);",
+    "prefer_remarks": [
+      {
+        "code": "The job can take 20 hours at month end.",
+        "remark": "Now a reader knows what breaks if they lower it"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-DOCUMENTED-MAGIC",
+        "title": "Magic values are documented",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-DOCUMENTED-MAGIC"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "When and how to write documentation",
+        "url": "https://google.github.io/styleguide/rustguide.html#when-and-how-to-write-documentation"
+      }
+    ]
+  },
+  {
+    "id": "DOC-05",
+    "title": "Give each public item one path",
+    "level": "should",
+    "chapter": "Names and documentation",
+    "why": "If `db::Connection` is also `Connection`, readers have to work out whether they're the same type. Keep modules private and re-export each item once, by name. Don't offer a prelude or a glob re-export, because what they export changes without anyone deciding it.",
+    "checked_by": [],
+    "avoid": "pub mod db {\n    pub struct Connection;\n}\npub use db::*;",
+    "avoid_remarks": [
+      {
+        "code": "pub mod db",
+        "remark": "The type is at db::Connection, and at Connection too"
+      }
+    ],
+    "prefer": "mod db {\n    pub struct Connection;\n}\npub use db::Connection;",
+    "prefer_remarks": [
+      {
+        "code": "pub use db::Connection;",
+        "remark": "One path, and you can move the file without breaking it"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-SINGLE-ITEM-PATH",
+        "title": "Items are only visible through one path",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-SINGLE-ITEM-PATH"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-NO-GLOB-REEXPORTS",
+        "title": "Don't glob re-export items",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-NO-GLOB-REEXPORTS"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Don’t use glob imports",
+        "url": "https://google.github.io/styleguide/rustguide.html#dont-use-glob-imports"
+      }
+    ]
+  },
+  {
+    "id": "DOC-06",
+    "title": "Use macros last",
+    "level": "should",
+    "chapter": "Names and documentation",
+    "why": "Try a function, then a generic function or a trait, then `macro_rules!`, and only then a procedural macro. Macros slow the build down, confuse editors and hide what code really runs.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": null,
+    "prefer_remarks": [],
+    "note": null,
+    "sources_differ": "Drafts from the Safety-Critical Rust Consortium go further and propose avoiding procedural and declarative macros in safety-critical code.",
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-MACRO-LAST-RESORT",
+        "title": "Macros are a last resort",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/macros/index.html#M-MACRO-LAST-RESORT"
+      },
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Macros",
+        "url": "https://google.github.io/styleguide/rustguide.html#macros"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-EXAMPLE-OVER-PROC",
+        "title": "Prefer 'macros by example' over proc macros",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/macros/index.html#M-EXAMPLE-OVER-PROC"
+      }
+    ]
+  },
+  {
+    "id": "PERF-01",
+    "title": "Measure before you optimise",
+    "level": "must",
+    "chapter": "Performance",
+    "why": "Guesses about speed are often wrong, and optimised code is harder to read. Find the hot path with a profiler, write a benchmark for it, then change it. This matters most before you write `unsafe` for speed, because then you're trading safety for a number you need to have seen.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "cargo bench\ncargo flamegraph --bench parse",
+    "prefer_remarks": [
+      {
+        "code": "cargo bench",
+        "remark": "How fast is it?"
+      },
+      {
+        "code": "cargo flamegraph",
+        "remark": "Where does the time go?"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-HOTPATH",
+        "title": "Identify, profile, optimize the hot path early",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-HOTPATH"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-UNSAFE",
+        "title": "Unsafe needs reason, should be avoided",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE"
+      }
+    ]
+  },
+  {
+    "id": "PERF-02",
+    "title": "Reserve space when you know the size",
+    "level": "should",
+    "chapter": "Performance",
+    "why": "A growing `Vec` reallocates and copies itself several times. `collect()` uses the iterator's size hint and reserves for you. Otherwise use `with_capacity`. In a loop, clear and reuse one buffer rather than creating a new one each time.",
+    "checked_by": [
+      "clippy::vec_init_then_push"
+    ],
+    "avoid": "let mut squares = Vec::new();\nfor n in 0..1_000u64 {\n    squares.push(n * n);\n}",
+    "avoid_remarks": [
+      {
+        "code": "Vec::new()",
+        "remark": "Has to grow several times on the way to 1,000"
+      }
+    ],
+    "prefer": "let squares: Vec<u64> = (0..1_000).map(|n| n * n).collect();",
+    "prefer_remarks": [
+      {
+        "code": ".collect()",
+        "remark": "Asks the range for its length and reserves once"
+      }
+    ],
+    "note": "Never reserve an amount that comes straight from untrusted input (see SEC-04).",
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-INITIAL-CAPACITY",
+        "title": "Collections are created with sufficient initial capacity",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-INITIAL-CAPACITY"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-MEM-REUSE",
+        "title": "Reuse allocations where possible",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-MEM-REUSE"
+      }
+    ]
+  },
+  {
+    "id": "PERF-03",
+    "title": "Choose clear iteration over clever chains",
+    "level": "should",
+    "chapter": "Performance",
+    "why": "Iterator chains and loops compile to much the same code, so choose whichever reads better. A short `filter` and `map` is clear. Once a chain needs `fold` with a tuple, or several nested closures, write the loop.",
+    "checked_by": [
+      "clippy::needless_range_loop",
+      "clippy::needless_collect"
+    ],
+    "avoid": "let (min, max) = [3, 1, 2].iter().fold((i32::MAX, i32::MIN), |(lo, hi), &n| (lo.min(n), hi.max(n)));",
+    "avoid_remarks": [
+      {
+        "code": "(lo.min(n), hi.max(n))",
+        "remark": "Two results in one tuple, and you have to unpack it in your head"
+      }
+    ],
+    "prefer": "let (mut min, mut max) = (i32::MAX, i32::MIN);\nfor n in [3, 1, 2] {\n    min = min.min(n);\n    max = max.max(n);\n}",
+    "prefer_remarks": [
+      {
+        "code": "for n in [3, 1, 2]",
+        "remark": "Reads in the order it runs"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Google",
+        "code": "",
+        "title": "Don’t use iterator combinator chains when direct iteration is clearer",
+        "url": "https://google.github.io/styleguide/rustguide.html#dont-use-iterator-combinator-chains-when-direct-iteration-is-clearer"
+      }
+    ]
+  },
+  {
+    "id": "PERF-04",
+    "title": "Keep logging out of hot loops",
+    "level": "should",
+    "chapter": "Performance",
+    "why": "Formatting a message costs something even when nobody reads it. Log once per request or batch rather than once per item, pass values as fields rather than building a string, and don't leave `println!` in a library.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": null,
+    "prefer_remarks": [],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-LOG-OVERHEAD",
+        "title": "Library telemetry does not tank performance",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-LOG-OVERHEAD"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-LOG-STRUCTURED",
+        "title": "Use structured logging with message templates",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-LOG-STRUCTURED"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-LOG-NOT-PRINT",
+        "title": "Production code uses telemetry, not println",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-LOG-NOT-PRINT"
+      }
+    ]
+  },
+  {
+    "id": "AI-01",
+    "title": "Make the codebase easy to get right",
+    "level": "should",
+    "chapter": "Working with AI agents",
+    "why": "An agent knows common patterns well and your project not at all. Idiomatic APIs, documented modules, examples that run and strong types all close that gap. The compiler then rejects many wrong guesses straight away, with an error the agent can read.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": null,
+    "prefer_remarks": [],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-DESIGN-FOR-AI",
+        "title": "Design with AI use in mind",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-DESIGN-FOR-AI"
+      }
+    ]
+  },
+  {
+    "id": "AI-02",
+    "title": "Give the agent the checks, not only the rules",
+    "level": "must",
+    "chapter": "Working with AI agents",
+    "why": "Put the exact commands in `AGENTS.md`, and require them to pass before work counts as finished. A rule with a lint behind it is followed. A rule in prose is followed most of the time.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": "cargo fmt --check\ncargo clippy --all-targets --all-features -- -D warnings\ncargo test --locked\ncargo deny check",
+    "prefer_remarks": [
+      {
+        "code": "-D warnings",
+        "remark": "A warning fails the run, so it can't be skipped"
+      },
+      {
+        "code": "--locked",
+        "remark": "Fails if Cargo.lock would have to change"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-STATIC-VERIFICATION",
+        "title": "Use static verification",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-STATIC-VERIFICATION"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-DESIGN-FOR-AI",
+        "title": "Design with AI use in mind",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-DESIGN-FOR-AI"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PW.7.2",
+        "title": "Review or analyse the code, and record the issues found",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
+    "id": "AI-03",
+    "title": "Review generated code as if a stranger sent it",
+    "level": "must",
+    "chapter": "Working with AI agents",
+    "why": "Look hardest where the compiler can't help: `unsafe` and its `SAFETY:` comments, new dependencies, `unwrap` on outside data, silenced lints, and tests that only restate the code. A confident `SAFETY:` comment is a claim, not evidence. Run Miri.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": null,
+    "prefer_remarks": [],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "NIST",
+        "code": "PW.7.2",
+        "title": "Review or analyse the code, and record the issues found",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      },
+      {
+        "organisation": "ANSSI",
+        "code": "DENV-AUTOFIX",
+        "title": "Manually check automatic fixes",
+        "url": "https://anssi-fr.github.io/rust-guide/devenv.html#DENV-AUTOFIX"
+      },
+      {
+        "organisation": "Chromium (Google)",
+        "code": "",
+        "title": "Using unsafe code in first-party Chromium code",
+        "url": "https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md"
+      }
+    ]
+  },
+  {
+    "id": "AI-04",
+    "title": "Ask for Rust, not a translation into Rust",
+    "level": "should",
+    "chapter": "Working with AI agents",
+    "why": "Ported code tends to keep its old shape: class hierarchies as traits, `Rc<RefCell<…>>` everywhere, exceptions as panics. Keep the domain logic and rebuild the structure around ownership, enums and `Result`.",
+    "checked_by": [],
+    "avoid": "use std::{cell::RefCell, rc::Rc};\n\nstruct Account { balance: i64 }\ntype AccountRef = Rc<RefCell<Account>>;\n\nfn withdraw(account: AccountRef, amount: i64) {\n    if account.borrow().balance < amount {\n        panic!(\"InsufficientFundsException\");\n    }\n    account.borrow_mut().balance -= amount;\n}",
+    "avoid_remarks": [
+      {
+        "code": "Rc<RefCell<Account>>",
+        "remark": "An object reference from another language"
+      },
+      {
+        "code": "panic!(\"InsufficientFundsException\");",
+        "remark": "An exception by another name, and the signature doesn't mention it"
+      }
+    ],
+    "prefer": "#[derive(Debug, PartialEq)]\nstruct InsufficientFunds { short_by: u64 }\n\nstruct Account { balance: u64 }\n\nimpl Account {\n    fn withdraw(&mut self, amount: u64) -> Result<(), InsufficientFunds> {\n        match self.balance.checked_sub(amount) {\n            Some(rest) => {\n                self.balance = rest;\n                Ok(())\n            }\n            None => Err(InsufficientFunds { short_by: amount - self.balance }),\n        }\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "&mut self",
+        "remark": "The compiler makes sure nobody else is changing it"
+      },
+      {
+        "code": "short_by: amount - self.balance",
+        "remark": "The caller can show how much is missing"
+      }
+    ],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-RUST-SHAPED",
+        "title": "Rust code solves Rust problems",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-RUST-SHAPED"
+      }
+    ]
+  },
+  {
+    "id": "AI-05",
+    "title": "Keep the agent's notes out of the docs",
+    "level": "should",
+    "chapter": "Working with AI agents",
+    "why": "Documentation describes what the code is now. Design diaries, tables of rules that were applied and \"I chose X because\" belong in the pull request. Left in the crate, they go stale and waste the next reader's attention.",
+    "checked_by": [],
+    "avoid": null,
+    "avoid_remarks": [],
+    "prefer": null,
+    "prefer_remarks": [],
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Microsoft",
+        "code": "M-NO-META-DESIGN-DOCUMENTATION",
+        "title": "Avoid meta design documentation",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-NO-META-DESIGN-DOCUMENTATION"
+      }
+    ]
+  }
+]

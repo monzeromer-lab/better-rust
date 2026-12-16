@@ -1,0 +1,69 @@
+/// Indigo ink on white, with a colour for each group of chapters.
+theme Day {
+    color-primary: #1D1440
+    color-on-primary: #FFFFFF
+    color-background: #FFFFFF
+    color-surface: #F4F2F9
+    color-text: #1D1440
+    color-text-muted: #574E78
+    color-border: #C9C3DC
+    color-success: #0B6B4B
+    color-danger: #A3201A
+    font-family: "Archivo Variable", Archivo, "Segoe UI", system-ui, sans-serif
+    font-family-mono: "Spline Sans Mono Variable", "Spline Sans Mono", ui-monospace, Menlo, Consolas, monospace
+    radius-sm: 0
+    radius-md: 0
+    radius-lg: 0
+    correct: #FF9D87
+    correct-ink: #1D1440
+    design: #FFC83D
+    design-ink: #1D1440
+    safe: #86C8FF
+    safe-ink: #1D1440
+    healthy: #8FE0AD
+    healthy-ink: #1D1440
+    agents: #CDB5FF
+    agents-ink: #1D1440
+    footer: #1D1440
+    footer-ink: #FFFFFF
+    line-avoid: #FFD3C9
+    line-prefer: #C9F1D7
+    code-keyword: #A02468
+    code-string: #0B6B4B
+    code-number: #9A4300
+    code-type: #2A4FC0
+    code-comment: #6A6285
+}
+
+/// The same page with the lights off. Bands are deep, and their headings carry
+/// the colour instead.
+theme Night {
+    color-primary: #F3EFFF
+    color-on-primary: #150E30
+    color-background: #150E30
+    color-surface: #211845
+    color-text: #F3EFFF
+    color-text-muted: #B9AFDB
+    color-border: #4A3F78
+    color-success: #8FE0AD
+    color-danger: #FFA593
+    correct: #55202B
+    correct-ink: #FFB3A2
+    design: #4A3610
+    design-ink: #FFD565
+    safe: #143F63
+    safe-ink: #A3D5FF
+    healthy: #14482F
+    healthy-ink: #A4EBBE
+    agents: #402E7A
+    agents-ink: #DACAFF
+    footer: #211845
+    footer-ink: #F3EFFF
+    line-avoid: #5C2432
+    line-prefer: #17503A
+    code-keyword: #FF9CCB
+    code-string: #9BE5B7
+    code-number: #FFC48A
+    code-type: #A9C8FF
+    code-comment: #B0A6D2
+}

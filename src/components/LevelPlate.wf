@@ -1,0 +1,9 @@
+/// How strongly a rule is meant, as a sign plate. The word carries it; the
+/// colour only helps.
+component LevelPlate(_ level: Level) {
+    match level {
+        .must { Text("Must", class: "level level--must") }
+        .should { Text("Should", class: "level level--should") }
+        .consider { Text("Consider", class: "level level--consider") }
+    }
+}

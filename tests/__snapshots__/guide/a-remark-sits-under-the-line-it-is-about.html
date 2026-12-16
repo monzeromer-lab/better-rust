@@ -1,0 +1,121 @@
+    <section class="wf-section band band--correct">
+        <div class="wf-row rule-nav" role="navigation" aria-label="Rules in this chapter">
+            <a class="wf-link rule-nav__chapter" href="/guide/errors">Errors and panics</a>
+            <div class="wf-row rule-nav__numbers">
+                <a class="wf-link number" href="/rules/ERR-01" aria-label="ERR-01">1</a>
+                <a class="wf-link number" href="/rules/ERR-02" aria-label="ERR-02">2</a>
+                <a class="wf-link number" href="/rules/ERR-03" aria-label="ERR-03">3</a>
+                <a class="wf-link number" href="/rules/ERR-04" aria-label="ERR-04">4</a>
+                <a class="wf-link number" href="/rules/ERR-05" aria-label="ERR-05">5</a>
+                <a class="wf-link number" href="/rules/ERR-06" aria-label="ERR-06">6</a>
+                <a class="wf-link number" href="/rules/ERR-07" aria-label="ERR-07">7</a>
+                <a class="wf-link number" href="/rules/ERR-08" aria-label="ERR-08">8</a>
+            </div>
+        </div>
+        <h1 class="wf-heading">
+            <p class="wf-text">Never </p>
+            <code class="wf-code">unwrap</code>
+            <p class="wf-text"> data that came from outside the process</p>
+        </h1>
+        <div class="wf-row rule-facts">
+            <p class="wf-text level level--must">Must</p>
+            <p class="wf-text">ERR-02</p>
+        </div>
+    </section>
+    <div class="wf-row with-tabs">
+        <div class="wf-stack main-column">
+            <div class="wf-markdown why why--long">
+<p>Config files, database rows and feature files count as outside data even when your own systems write them. On 18 November 2025 a generated file at Cloudflare exceeded a hard-coded limit, an <code>unwrap()</code> on the resulting <code>Err</code> panicked, and a large part of its network returned 5xx errors. Decide what the program does with bad input: reject it and keep the last good value, or fail with a message.</p>
+            </div>
+            <section class="wf-section sample sample--avoid" data-verdict="avoid">
+                <div class="wf-row wf-align--center wf-justify--between sample__bar">
+                    <h2 class="wf-heading">Avoid</h2>
+                </div>
+                <div class="wf-html"><pre tabindex="0"><code><span class="line"><span class="tok-keyword">const</span> <span class="tok-number">MAX_FEATURES</span>: usize = <span class="tok-number">200</span>;
+</span><span class="line">
+</span><span class="line"><span class="tok-keyword">fn</span> <span class="tok-call">load</span>(names: &amp;[<span class="tok-type">String</span>]) -&gt; <span class="tok-type">Vec</span>&lt;<span class="tok-type">String</span>&gt; {
+</span><span class="line">    <span class="tok-keyword">let</span> checked: <span class="tok-type">Result</span>&lt;_, <span class="tok-type">String</span>&gt; = <span class="tok-keyword">if</span> names.<span class="tok-call">len</span>() &gt; <span class="tok-number">MAX_FEATURES</span> {
+</span><span class="line">        <span class="tok-type">Err</span>(<span class="tok-string">&quot;too many features&quot;</span>.<span class="tok-call">into</span>())
+</span><span class="line">    } <span class="tok-keyword">else</span> {
+</span><span class="line">        <span class="tok-type">Ok</span>(names.<span class="tok-call">to_vec</span>())
+</span><span class="line">    };
+</span><span class="line line--on">    checked.<span class="tok-call">unwrap</span>()
+</span><span class="remark"><span class="remark__at" aria-hidden="true">    ^^^^^^^^^^^^^^^^</span><span class="remark__text"><span class="remark__pad" aria-hidden="true">    </span><span>One name over the limit and the whole process stops</span></span></span><span class="line">}
+</span></code></pre></div>
+            </section>
+            <section class="wf-section sample sample--prefer" data-verdict="prefer">
+                <div class="wf-row wf-align--center wf-justify--between sample__bar">
+                    <h2 class="wf-heading">Prefer</h2>
+                    <button class="wf-btn wf-copy-button button" type="button">Copy</button>
+                </div>
+                <div class="wf-html"><pre tabindex="0"><code><span class="line"><span class="tok-keyword">const</span> <span class="tok-number">MAX_FEATURES</span>: usize = <span class="tok-number">200</span>;
+</span><span class="line">
+</span><span class="line"><span class="tok-keyword">struct</span> <span class="tok-type">Features</span> {
+</span><span class="line">    active: <span class="tok-type">Vec</span>&lt;<span class="tok-type">String</span>&gt;,
+</span><span class="line">}
+</span><span class="line">
+</span><span class="line"><span class="tok-keyword">impl</span> <span class="tok-type">Features</span> {
+</span><span class="line">    <span class="tok-comment">/// Replaces the active set, or keeps the old one if the new set is too large.</span>
+</span><span class="line">    <span class="tok-keyword">fn</span> <span class="tok-call">reload</span>(&amp;<span class="tok-keyword">mut</span> <span class="tok-keyword">self</span>, names: <span class="tok-type">Vec</span>&lt;<span class="tok-type">String</span>&gt;) -&gt; <span class="tok-type">Result</span>&lt;(), <span class="tok-type">String</span>&gt; {
+</span><span class="line">        <span class="tok-keyword">if</span> names.<span class="tok-call">len</span>() &gt; <span class="tok-number">MAX_FEATURES</span> {
+</span><span class="line line--on">            <span class="tok-keyword">return</span> <span class="tok-type">Err</span>(<span class="tok-call">format</span>!(<span class="tok-string">&quot;{} features, limit is {MAX_FEATURES}&quot;</span>, names.<span class="tok-call">len</span>()));
+</span><span class="remark"><span class="remark__at" aria-hidden="true">            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</span><span class="remark__text"><span class="remark__pad" aria-hidden="true">            </span><span>The caller hears what was wrong</span></span></span><span class="line">        }
+</span><span class="line line--on">        <span class="tok-keyword">self</span>.active = names;
+</span><span class="remark"><span class="remark__at" aria-hidden="true">        ^^^^^^^^^^^^^^^^^^^^</span><span class="remark__text"><span class="remark__pad" aria-hidden="true">        </span><span>Replaced only once the new set has passed</span></span></span><span class="line">        <span class="tok-type">Ok</span>(())
+</span><span class="line">    }
+</span><span class="line">}
+</span></code></pre></div>
+            </section>
+            <section class="wf-section aside">
+                <h2 class="wf-heading">Sources</h2>
+                <ul class="wf-list citations">
+                    <li class="wf-list__item">
+                        <p class="wf-text citations__org">Cloudflare</p>
+                        <a class="wf-link" href="https://blog.cloudflare.com/18-november-2025-outage/">Cloudflare outage on November 18, 2025</a>
+                    </li>
+                    <li class="wf-list__item">
+                        <p class="wf-text citations__org">ANSSI</p>
+                        <a class="wf-link" href="https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC-SRC">Limit use of panic-ing functions</a>
+                        <code class="wf-code">LANG-LIMIT-PANIC-SRC</code>
+                    </li>
+                    <li class="wf-list__item">
+                        <p class="wf-text citations__org">Microsoft</p>
+                        <a class="wf-link" href="https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP">Panic means &#x27;stop the program&#x27;</a>
+                        <code class="wf-code">M-PANIC-IS-STOP</code>
+                    </li>
+                </ul>
+            </section>
+            <section class="wf-section aside">
+                <h2 class="wf-heading">Checked by</h2>
+                <div class="wf-row checks">
+                    <code class="wf-code">clippy::unwrap_used</code>
+                </div>
+            </section>
+            <nav class="wf-prev-next" aria-label="More rules">
+                <a class="wf-link" href="/rules/ERR-01" rel="prev" data-dir="prev">
+                    <p class="wf-text wf-text--small wf-text--muted">Previous</p>
+                    <p class="wf-text wf-text--bold">ERR-01 Return Result for anything that can fail at runtime</p>
+                </a>
+                <a class="wf-link" href="/rules/ERR-03" rel="next" data-dir="next">
+                    <p class="wf-text wf-text--small wf-text--muted">Next</p>
+                    <p class="wf-text wf-text--bold">ERR-03 Panic on bugs, not on bad input</p>
+                </a>
+            </nav>
+        </div>
+        <div class="wf-stack tabs" role="navigation" aria-label="Chapters">
+            <a class="wf-link tab tab--correct is-here" href="/guide/errors">Errors and panics</a>
+            <a class="wf-link tab tab--correct" href="/guide/unsafe">Unsafe code</a>
+            <a class="wf-link tab tab--correct" href="/guide/numbers">Numbers and indexing</a>
+            <a class="wf-link tab tab--design" href="/guide/api">Types and API design</a>
+            <a class="wf-link tab tab--design" href="/guide/ownership">Ownership and traits</a>
+            <a class="wf-link tab tab--design" href="/guide/concurrency">Concurrency and async</a>
+            <a class="wf-link tab tab--safe" href="/guide/security">Secrets and untrusted input</a>
+            <a class="wf-link tab tab--safe" href="/guide/ffi">Foreign function interface</a>
+            <a class="wf-link tab tab--safe" href="/guide/dependencies">Dependencies</a>
+            <a class="wf-link tab tab--healthy" href="/guide/tooling">Toolchain and lints</a>
+            <a class="wf-link tab tab--healthy" href="/guide/testing">Testing</a>
+            <a class="wf-link tab tab--healthy" href="/guide/docs">Names and documentation</a>
+            <a class="wf-link tab tab--healthy" href="/guide/performance">Performance</a>
+            <a class="wf-link tab tab--agents" href="/guide/agents-code">Working with AI agents</a>
+        </div>
+    </div>

@@ -1,0 +1,6 @@
+/// A rule's title, with the code in it set as code.
+component RuleName(_ spans: [Span]) {
+    for s, i in spans by i {
+        if s.code { Code(s.text) } else { Text(s.text) }
+    }
+}

@@ -1,0 +1,7 @@
+/// A part of a page: its heading at the side, what it says beside it.
+component Part(_ title: String) {
+    Section(class: "part") {
+        Heading(title).h2
+        Stack(class: "part__body") { children }
+    }
+}

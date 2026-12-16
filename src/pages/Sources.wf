@@ -1,0 +1,67 @@
+component SourceGroup(_ title: String, kind: String) {
+    derived group = SOURCES.filter(s => s.kind == kind)
+    Part(title) {
+        Grid(class: "source-list") {
+            for s in group by s.key {
+                Section(class: "source") {
+                    Heading(s.name).h3
+                    Link(s.title, to: s.url)
+                    Text(s.about)
+                    Text("{s.version}. {s.license}. Cited by {s.rules} {if s.rules == 1 { "rule" } else { "rules" }}.", class: "source__facts").muted
+                }
+            }
+        }
+    }
+}
+
+page Sources(path: "/sources", title: "Sources · Better Rust", description: "Every guideline the rules come from, its version and its licence.") {
+    Band {
+        Heading("Sources").h1
+        Text("Guidelines by governments and large companies come first. The Rust project and others fill the gaps.", class: "lead")
+        Link("See where they disagree", to: "/differences")
+    }
+    SourceGroup("Governments", kind: "government")
+    SourceGroup("Companies", kind: "company")
+    SourceGroup("Open source projects", kind: "project")
+
+    Part("Not used for rules") {
+        Markdown("CISA and the NSA published [a joint guide on memory-safe languages](https://www.cisa.gov/resources-tools/resources/memory-safe-languages-reducing-vulnerabilities-modern-software-development) in June 2025. It's about choosing a memory-safe language, not about writing Rust, so no rule cites it.")
+    }
+    Part("What changed since ANSSI's 2020 PDF") {
+        Text("ANSSI still maintains its guide on the web, and some advice in the PDF is out of date. Each rule here cites the web edition and gives the old number next to it.")
+        Table(caption: "Changes between ANSSI's 2020 PDF and its web edition") {
+            Table.Head {
+                Table.Row {
+                    Table.Cell("2020 PDF")
+                    Table.Cell("Web edition, May 2026")
+                }
+            }
+            Table.Body {
+                Table.Row {
+                    Table.Cell("R14: never use functions that can panic")
+                    Table.Cell("A function may panic when its usage conditions are violated")
+                }
+                Table.Row {
+                    Table.Cell("R10: unsafe is for foreign code, devices and functions that can't avoid it")
+                    Table.Cell("A performance limit in a small piece of code also counts as a reason")
+                }
+                Table.Row {
+                    Table.Cell("R11: use overflowing or wrapping operations")
+                    Table.Cell("Checked and saturating operations are named too")
+                }
+                Table.Row {
+                    Table.Cell("R23: wipe sensitive data from memory")
+                    Table.Cell("No longer listed. We keep it as SEC-02")
+                }
+                Table.Row {
+                    Table.Cell("No rule")
+                    Table.Cell("Commit Cargo.lock, and validate and record each dependency")
+                }
+                Table.Row {
+                    Table.Cell("No rule")
+                    Table.Cell("Encapsulate unsafe code, and allow no undefined behaviour")
+                }
+            }
+        }
+    }
+}

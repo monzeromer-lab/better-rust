@@ -1,0 +1,8 @@
+/// A rule in a list: its id, its name and how strongly it is meant.
+component RuleRow(_ rule: RuleEntry) {
+    Link(to: "/rules/{rule.id}", class: "rule-row") {
+        Text(rule.id, class: "rule-row__id")
+        Text(class: "rule-row__name") { RuleName(rule.spans) }
+        LevelPlate(rule.level)
+    }
+}

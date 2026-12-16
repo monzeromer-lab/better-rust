@@ -1,0 +1,4 @@
+# rust-toolchain.toml
+[toolchain]
+channel = "1.100.0" # TOOL-01. Update on purpose.
+components = ["clippy", "rustfmt"]

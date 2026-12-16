@@ -1,0 +1,69 @@
+// What `tools/guide` writes to src/data/ from the Markdown in content/.
+
+enum Level { must, should, consider }
+
+type Span { text: String, code: Bool }
+type Sample { language: String, code: String, html: String }
+type Citation { org: String, code: String, title: String, url: String, pdf: String }
+
+type Rule {
+    id: String
+    slug: String
+    chapter: String
+    group: String
+    title: String
+    spans: [Span]
+    level: Level
+    why: String
+    enforce: [String]
+    avoid: Sample?
+    prefer: Sample?
+    note: String
+    differs: String
+    sources: [Citation]
+}
+
+type Chapter { slug: String, title: String, lead: String, group: String, count: Number }
+
+type RuleEntry {
+    id: String
+    spans: [Span]
+    level: Level
+    slug: String
+    group: String
+    orgs: [String]
+    find: String
+    differs: String
+}
+
+type Source {
+    key: String
+    name: String
+    kind: String
+    title: String
+    url: String
+    version: String
+    license: String
+    about: String
+    rules: Number
+}
+
+type SetupFile { name: String, language: String, code: String, html: String }
+
+data RULES: [Rule] = "data/rules.json"
+data CHAPTERS: [Chapter] = "data/contents.json"
+data INDEX: [RuleEntry] = "data/index.json"
+data SOURCES: [Source] = "data/sources.json"
+data SETUP: [SetupFile] = "data/setup.json"
+
+type Group { key: String, title: String }
+
+/// The keys are those of `GROUPS` in tools/guide/src/parse.rs. Each one has a
+/// colour in theme.wf.
+const GROUPS: [Group] = [
+    { key: "correct", title: "Make it correct" },
+    { key: "design", title: "Design it well" },
+    { key: "safe", title: "Make it safe from others" },
+    { key: "healthy", title: "Keep it healthy" },
+    { key: "agents", title: "Share it with agents" }
+]

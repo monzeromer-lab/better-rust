@@ -1,0 +1,16 @@
+page Differences(path: "/differences", title: "Where sources differ · Better Rust", description: "The points on which the guidelines disagree, and what this guide does about it.") {
+    derived found = INDEX.filter(r => r.differs != "")
+
+    Band {
+        Heading("Where sources differ").h1
+        Text("The sources agree on most things. These are the {found.length} rules where they don't, or where one goes further than the rest. If your project has high security needs, take the stricter side.", class: "lead")
+    }
+    Stack(class: "main-column main-column--rules") {
+        for r in found by r.id {
+            Section(class: "difference") {
+                Heading().h2 { Link(to: "/rules/{r.id}") { RuleName(r.spans) } }
+                Markdown(r.differs)
+            }
+        }
+    }
+}
