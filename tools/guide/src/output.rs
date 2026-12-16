@@ -204,6 +204,7 @@ impl Guide {
                 );
             }
         }
+        full.push_str(CREDIT);
         files.insert("public/llms-full.txt".into(), full);
         Ok(files)
     }
@@ -423,7 +424,7 @@ impl Guide {
     fn compact(&self) -> Result<String> {
         Ok(format!(
             "# Better Rust: the rules in brief\n\n{LEVELS}\nEach rule names the lint or command \
-             that checks it, if there is one. The full rule lists its exceptions.\n{}",
+             that checks it, if there is one. The full rule lists its exceptions.\n{}{CREDIT}",
             self.one_liners()?
         ))
     }
@@ -441,6 +442,7 @@ impl Guide {
             let Rule { id, title, .. } = rule;
             writeln!(out, "- [{id}]({site}/rules/{id}.md): {title}")?;
         }
+        out.push_str(CREDIT);
         Ok(out)
     }
 
@@ -449,7 +451,8 @@ impl Guide {
             "---\nname: better-rust\ndescription: Rules for writing, reviewing and refactoring \
              Rust, drawn from ANSSI, NIST, Microsoft, Google, AWS and the Rust project. Use when \
              working on .rs files or Cargo.toml, and above all on errors and panics, unsafe code, \
-             FFI, async, dependencies or untrusted input.\n---\n\n# Better Rust\n\n{LEVELS}\n\
+             FFI, async, dependencies or untrusted input.\nlicense: CC-BY-4.0 for the text, MIT for the code \
+             examples\n---\n\n# Better Rust\n\n{LEVELS}\n\
              ## How to use this\n\n\
              1. Before you write code, read the reference file for the area you're working in.\n\
              2. Follow every rule marked MUST. If you break one on purpose, name its id in a \
@@ -466,6 +469,7 @@ impl Guide {
             writeln!(out, "- [{title}](references/{slug}.md): {lead}")?;
         }
         out.push_str(&self.one_liners()?);
+        out.push_str(CREDIT);
         Ok(out)
     }
 
@@ -555,6 +559,11 @@ apart, the first of these wins: sound, correct, secure, clear, fast.\n";
 
 const INTRO: &str = "# Better Rust\n\n> Rules for writing Rust, each one linked to the government \
 or company guideline it comes from. The levels are this guide's own judgement.\n\n";
+
+/// Ends each file an agent or a reader may copy on its own, so that the credit
+/// the licence asks for goes with it.
+const CREDIT: &str = "\nText by Monzer Omer, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). \
+Code examples and setup files, MIT. From https://github.com/monzeromer-lab/better-rust\n";
 
 /// Reads a setup file, taking its language from its extension.
 ///

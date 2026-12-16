@@ -1,6 +1,7 @@
 ---
 name: better-rust
 description: Rules for writing, reviewing and refactoring Rust, drawn from ANSSI, NIST, Microsoft, Google, AWS and the Rust project. Use when working on .rs files or Cargo.toml, and above all on errors and panics, unsafe code, FFI, async, dependencies or untrusted input.
+license: CC-BY-4.0 for the text, MIT for the code examples
 ---
 
 # Better Rust
@@ -170,3 +171,5 @@ When two rules pull apart, the first of these wins: sound, correct, secure, clea
 - AI-03 MUST: Review generated code as if a stranger sent it
 - AI-04 SHOULD: Ask for Rust, not a translation into Rust
 - AI-05 SHOULD: Keep the agent's notes out of the docs
+
+Text by Monzer Omer, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Code examples and setup files, MIT. From https://github.com/monzeromer-lab/better-rust

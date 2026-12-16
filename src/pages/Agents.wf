@@ -21,7 +21,7 @@ page Agents(path: "/agents", title: "For AI agents · Better Rust", description:
                 Table.Row {
                     Table.Cell { Link("llms.txt", to: "/llms.txt", target: "_blank") }
                     Table.Cell("An index with a link to each rule. Start here.")
-                    Table.Cell("10 kB")
+                    Table.Cell("11 kB")
                 }
                 Table.Row {
                     Table.Cell { Link("better-rust.md", to: "/better-rust.md", target: "_blank") }

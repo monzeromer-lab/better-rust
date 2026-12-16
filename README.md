@@ -78,3 +78,22 @@ wf check && wf test && wf build && wf verify
 ## Publish it
 
 `wf build` writes a static site to `build/`. Any static host can serve it.
+
+## Licence
+
+You can reuse all of this, including in commercial work.
+
+| What | Licence |
+|---|---|
+| The words: the rules, the pages and the agent files | [CC BY 4.0](LICENSE-CONTENT) |
+| The code: the site, `tools/`, the Rust examples and the files in `content/setup/` | [MIT](LICENSE) |
+
+If you reuse the words, give credit, link to the licence and say if you changed
+anything. This is enough:
+
+> From Better Rust by Monzer Omer, https://monzeromer.dev/better-rust/, CC BY 4.0
+
+Some files come from elsewhere and keep their own licence: the fonts in
+`public/fonts/` (SIL Open Font License 1.1), and WebFluent's agent files,
+`AGENTS.md`, `.agents/` and `.claude/skills/` (MPL 2.0). The guidelines we link to belong to
+their publishers.

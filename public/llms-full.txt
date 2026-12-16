@@ -3421,3 +3421,5 @@ See also:
 Sources:
 - Microsoft M-NO-META-DESIGN-DOCUMENTATION: [Avoid meta design documentation](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-NO-META-DESIGN-DOCUMENTATION)
 
+
+Text by Monzer Omer, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Code examples and setup files, MIT. From https://github.com/monzeromer-lab/better-rust

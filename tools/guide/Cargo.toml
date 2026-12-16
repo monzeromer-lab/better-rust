@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.90"
 publish = false
+license = "MIT"
 description = "Builds the site data, llms.txt and the agent skill from content/"
 
 [dependencies]

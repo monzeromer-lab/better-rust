@@ -108,3 +108,5 @@ Each rule has a page of its own. Fetch only the ones you need.
 - [AI-03](https://monzeromer.dev/better-rust/rules/AI-03.md): Review generated code as if a stranger sent it
 - [AI-04](https://monzeromer.dev/better-rust/rules/AI-04.md): Ask for Rust, not a translation into Rust
 - [AI-05](https://monzeromer.dev/better-rust/rules/AI-05.md): Keep the agent's notes out of the docs
+
+Text by Monzer Omer, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Code examples and setup files, MIT. From https://github.com/monzeromer-lab/better-rust

@@ -143,3 +143,5 @@ Each rule names the lint or command that checks it, if there is one. The full ru
 - AI-03 MUST: Review generated code as if a stranger sent it
 - AI-04 SHOULD: Ask for Rust, not a translation into Rust
 - AI-05 SHOULD: Keep the agent's notes out of the docs
+
+Text by Monzer Omer, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Code examples and setup files, MIT. From https://github.com/monzeromer-lab/better-rust

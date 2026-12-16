@@ -15,6 +15,7 @@ app {
         Row(gap: .lg, class: "site-footer__links") {
             Link("Where sources differ", to: "/differences")
             Link("llms.txt", to: "/llms.txt", target: "_blank")
+            Link("Source and licence", href: "https://github.com/monzeromer-lab/better-rust#licence")
         }
     }
 }
