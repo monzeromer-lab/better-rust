@@ -1,7 +1,7 @@
 # API-08 Leave room for public types to grow
 
 Level: Consider
-Checked by: `clippy::exhaustive_enums`
+Can be checked by, but off in the setup file: `clippy::exhaustive_enums`
 
 Adding a variant to a public enum, or a field to a public struct, breaks every caller that matched or built it. Use `#[non_exhaustive]` or private fields where you expect growth. Keep third-party types out of your public API for the same reason: their breaking release becomes yours.
 
@@ -18,7 +18,7 @@ pub enum Compression {
 
 - `#[non_exhaustive]`: Other crates need a wildcard arm, so a new variant won't break them
 
-Note: Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.
+Exceptions: Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.
 
 Sources:
 - Google: [Apply #[non_exhaustive] to publicly-exposed enums](https://google.github.io/styleguide/rustguide.html#apply-non_exhaustive-to-publicly-exposed-enums)

@@ -1,7 +1,8 @@
 # DOC-03 Document every public item in the standard layout
 
 Level: Should
-Checked by: `missing_docs`, `clippy::missing_errors_doc`, `clippy::missing_panics_doc`
+Checked by: `clippy::missing_errors_doc`, `clippy::missing_panics_doc`
+Can be checked by, but off in the setup file: `missing_docs`
 
 Start with one short sentence, because it's the one shown in lists. Then add `# Examples`, `# Errors`, `# Panics` and `# Safety` where they apply. Editors, docs.rs and language models all look for those headings.
 

@@ -38,7 +38,7 @@ page Home(path: "/", title: "Better Rust", description: "Rules for writing Rust,
         DescriptionList(class: "levels") {
             DescriptionList.Item {
                 DescriptionList.Term { LevelPlate(.must) }
-                DescriptionList.Details { Text("Breaking the rule risks undefined behaviour, a security hole, an outage or a build nobody can reproduce.") }
+                DescriptionList.Details { Text("Breaking the rule risks undefined behaviour, a security hole, an outage, lost data or a build nobody can reproduce.") }
             }
             DescriptionList.Item {
                 DescriptionList.Term { LevelPlate(.should) }
@@ -50,5 +50,8 @@ page Home(path: "/", title: "Better Rust", description: "Rules for writing Rust,
             }
         }
         Text("The levels are this guide's own judgement, because the sources use different scales. Where they disagree, the rule says so.")
+    }
+    Part("When two rules pull apart") {
+        Text("The first of these wins: sound, correct, secure, clear, fast. A rule may also list its own exceptions.")
     }
 }

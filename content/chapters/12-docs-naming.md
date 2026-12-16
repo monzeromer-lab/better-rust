@@ -4,7 +4,7 @@ lead: Most code is read by someone who didn't write it. More and more often, tha
 group: healthy
 
 ## DOC-01 Follow Rust's naming conventions exactly
-level: must
+level: should
 enforce: nonstandard_style, clippy::wrong_self_convention
 sources: anssi:LANG-NAMING, api:C-CASE, api:C-CONV, api:C-GETTER, google:naming-methods
 
@@ -34,14 +34,38 @@ impl User {
 
 ## DOC-02 Choose names that say something
 level: should
-enforce: clippy::module_name_repetitions
+optional: clippy::module_name_repetitions
 sources: microsoft:M-WEASEL-WORDS, microsoft:M-SHORT-NAMES, google:avoid-abbreviations
 
-`Manager`, `Service` and `Factory` add length without meaning. Name the thing for what it is, such as `Bookings`. Let the module path do its share: `booking::Id`, not `booking::BookingId`. Avoid abbreviations an outsider wouldn't know.
+`Manager`, `Service` and `Factory` add length without meaning. Name the thing for what it is, such as `Bookings`. Let the module path do its share: `booking::Id`, not `booking::BookingId`. Abbreviate only what any Rust developer would recognise, such as `Fn` or `Addr`.
+
+### Avoid
+```rust
+pub mod booking {
+    pub struct BookingManager;
+    pub struct BookingId(u64);
+}
+```
+> `BookingManager` Manages them how? The name doesn't say
+> `BookingId(u64)` Callers read booking::BookingId
+
+### Prefer
+```rust
+pub mod booking {
+    pub struct Calendar;
+    pub struct Id(u64);
+}
+```
+> `Calendar` Says what it is
+> `Id(u64)` Callers read booking::Id
+
+### Differs
+Microsoft prefers abbreviations, such as `CallbackFn` over `CallbackFunction`. Google says not to abbreviate unless the short form is widely known. This guide follows Google.
 
 ## DOC-03 Document every public item in the standard layout
 level: should
-enforce: missing_docs, clippy::missing_errors_doc, clippy::missing_panics_doc
+enforce: clippy::missing_errors_doc, clippy::missing_panics_doc
+optional: missing_docs
 sources: microsoft:M-CANONICAL-DOCS, microsoft:M-FIRST-DOC-SENTENCE, api:C-FAILURE, linux:coding-guidelines, google:when-and-how-to-write-documentation
 
 Start with one short sentence, because it's the one shown in lists. Then add `# Examples`, `# Errors`, `# Panics` and `# Safety` where they apply. Editors, docs.rs and language models all look for those headings.
@@ -94,13 +118,13 @@ use std::time::Duration;
 ///
 /// The job can take 20 hours at month end. Below 24 hours we'd give up on
 /// requests that were going to succeed.
-const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(60 * 60 * 24);
+const UPSTREAM_TIMEOUT: Duration = Duration::from_hours(24);
 ```
 > `The job can take 20 hours at month end.` Now a reader knows what breaks if they lower it
 
 ## DOC-05 Give each public item one path
 level: should
-sources: microsoft:M-SINGLE-ITEM-PATH, microsoft:M-NO-GLOB-REEXPORTS, google:dont-use-glob-imports
+sources: microsoft:M-SINGLE-ITEM-PATH, microsoft:M-NO-GLOB-REEXPORTS, microsoft:M-NO-PRELUDE, google:dont-use-glob-imports
 
 If `db::Connection` is also `Connection`, readers have to work out whether they're the same type. Keep modules private and re-export each item once, by name. Don't offer a prelude or a glob re-export, because what they export changes without anyone deciding it.
 
@@ -124,7 +148,7 @@ pub use db::Connection;
 
 ## DOC-06 Use macros last
 level: should
-sources: microsoft:M-MACRO-LAST-RESORT, google:macros, microsoft:M-EXAMPLE-OVER-PROC
+sources: microsoft:M-MACRO-LAST-RESORT, google:macros, microsoft:M-EXAMPLE-OVER-PROC, scrc:gui_h0uG1C9ZjryA, scrc:gui_66FSqzD55VRZ
 
 Try a function, then a generic function or a trait, then `macro_rules!`, and only then a procedural macro. Macros slow the build down, confuse editors and hide what code really runs.
 

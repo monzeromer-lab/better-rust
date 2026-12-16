@@ -6,7 +6,7 @@ Let one thing own each value, and let the standard traits behave the way everyon
 
 Level: Should
 
-Shared ownership is often a sign that the design hasn't decided who owns what. Try passing a reference, moving the value, or storing an index into a collection first. Use `Arc` when threads really do share something, and keep it out of public signatures.
+Shared ownership is often a sign that the design hasn't decided who owns what. Try passing a reference, moving the value, or storing an index into a collection first.
 
 Avoid:
 
@@ -30,18 +30,20 @@ fn print_title(title: &str) {
 
 - `&str`: Borrows, which is all that printing needs
 
+Exceptions: Use `Arc` when threads really do share something, or when every other design would be harder to follow. Keep it out of public signatures.
+
 Where sources differ: Microsoft recommends that long-lived service types, such as a database client, be cheap to `Clone` through an internal `Arc`. The `Arc` stays hidden inside the type, so the two rules agree.
 
 Sources:
 - Google: [Avoid Rc and Arc](https://google.github.io/styleguide/rustguide.html#avoid-rc-and-arc)
 - Microsoft M-AVOID-WRAPPERS: [Avoid smart pointers and wrappers in APIs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-AVOID-WRAPPERS)
+- Microsoft M-SERVICES-CLONE: [Services are Clone](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-SERVICES-CLONE)
 
 ## OWN-02 Don't clone to quiet the borrow checker
 
 Level: Should
-Checked by: `clippy::redundant_clone`, `clippy::needless_pass_by_value`
 
-A clone you don't need costs time, and it also creates a second copy that can drift from the first. Borrow for a shorter time, or split the struct. Clone when you need an independent copy, or when the borrowed version would be much harder to read.
+A clone you don't need costs time, and it also creates a second copy that can drift from the first. Borrow for a shorter time, or split the struct. No lint catches this reliably, so look for it in review.
 
 Avoid:
 
@@ -67,6 +69,8 @@ fn refresh(order: &mut Order) {
 ```
 
 - `order.lines.iter()`: Two different fields, so the borrow checker is happy
+
+Exceptions: Clone when you need an independent copy, or when the borrowed version would be much harder to read.
 
 Sources:
 - Google: [Prefer borrows over deep copies](https://google.github.io/styleguide/rustguide.html#prefer-borrows-over-deep-copies)
@@ -139,18 +143,19 @@ impl<W: Write> Journal<W> {
 
 impl<W: Write> Drop for Journal<W> {
     fn drop(&mut self) {
-        if let Some(out) = &mut self.out {
-            if let Err(e) = out.flush() {
-                // Not `eprintln!`, which panics if stderr is closed.
-                let _ = writeln!(io::stderr(), "journal not flushed: {e}");
-            }
+        if let Some(out) = &mut self.out
+            && let Err(e) = out.flush()
+        {
+            // Not `eprintln!`, which panics if stderr is closed.
+            #[expect(clippy::let_underscore_must_use, reason = "drop has nobody to tell")]
+            let _ = writeln!(io::stderr(), "journal not flushed: {e}");
         }
     }
 }
 ```
 
 - `pub fn close(mut self)`: The only place a caller can see the error
-- `let _ = writeln!`: Drop has nobody to return an error to
+- `#[expect(`: ERR-08 forbids this, so the exception gives its reason
 
 Sources:
 - ANSSI LANG-DROP-NO-PANIC: [Do not panic in Drop implementation](https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-NO-PANIC)
@@ -215,6 +220,8 @@ assert_eq!("warn".parse(), Ok(Level::Warn));
 ```
 
 - `impl FromStr for Level`: This is what makes "warn".parse() work
+
+Note: The error is a `String` to keep the example short. ERR-05 shows what a library should return.
 
 Sources:
 - Google: [Implement known standard library traits instead of custom methods](https://google.github.io/styleguide/rustguide.html#implement-known-standard-library-traits-instead-of-custom-methods)

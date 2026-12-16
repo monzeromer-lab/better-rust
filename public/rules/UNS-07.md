@@ -1,9 +1,9 @@
 # UNS-07 Don't implement `Send` or `Sync` by hand
 
 Level: Should
-Checked by: `clippy::non_send_fields_in_send_ty`
+Can be checked by, but off in the setup file: `clippy::non_send_fields_in_send_ty`
 
-The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it. If you're building a real synchronisation primitive, justify the implementation in writing.
+The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it.
 
 Avoid:
 
@@ -26,6 +26,8 @@ struct Shared(Arc<u32>);
 ```
 
 - `Arc<u32>`: Already Send, so there's nothing to promise
+
+Exceptions: A real synchronisation primitive, or a wrapper around a foreign handle, may need one. Justify it in writing, as UNS-02 asks.
 
 Sources:
 - ANSSI LANG-SYNC-TRAITS: [Justify Send and Sync implementation](https://anssi-fr.github.io/rust-guide/standard.html#LANG-SYNC-TRAITS)

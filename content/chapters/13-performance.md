@@ -1,10 +1,10 @@
 # Performance
 slug: performance
-lead: Measure first. Then fix allocation, which is usually the cause.
+lead: Measure first. When something is slow, allocation is often the cause.
 group: healthy
 
 ## PERF-01 Measure before you optimise
-level: must
+level: should
 sources: microsoft:M-HOTPATH, microsoft:M-UNSAFE
 
 Guesses about speed are often wrong, and optimised code is harder to read. Find the hot path with a profiler, write a benchmark for it, then change it. This matters most before you write `unsafe` for speed, because then you're trading safety for a number you need to have seen.
@@ -19,7 +19,6 @@ cargo flamegraph --bench parse
 
 ## PERF-02 Reserve space when you know the size
 level: should
-enforce: clippy::vec_init_then_push
 sources: microsoft:M-INITIAL-CAPACITY, microsoft:M-MEM-REUSE
 
 A growing `Vec` reallocates and copies itself several times. `collect()` uses the iterator's size hint and reserves for you. Otherwise use `with_capacity`. In a loop, clear and reuse one buffer rather than creating a new one each time.
@@ -46,7 +45,6 @@ Never reserve an amount that comes straight from untrusted input (see SEC-04).
 
 ## PERF-03 Choose clear iteration over clever chains
 level: should
-enforce: clippy::needless_range_loop, clippy::needless_collect
 sources: google:dont-use-iterator-combinator-chains-when-direct-iteration-is-clearer
 
 Iterator chains and loops compile to much the same code, so choose whichever reads better. A short `filter` and `map` is clear. Once a chain needs `fold` with a tuple, or several nested closures, write the loop.
@@ -71,6 +69,31 @@ for n in [3, 1, 2] {
 
 ## PERF-04 Keep logging out of hot loops
 level: should
+optional: clippy::print_stdout
 sources: microsoft:M-LOG-OVERHEAD, microsoft:M-LOG-STRUCTURED, microsoft:M-LOG-NOT-PRINT
 
 Formatting a message costs something even when nobody reads it. Log once per request or batch rather than once per item, pass values as fields rather than building a string, and don't leave `println!` in a library.
+
+### Avoid
+```rust
+fn send_all(messages: &[String]) {
+    for message in messages {
+        println!("{}", format!("sending {message}"));
+    }
+}
+# send_all(&["a".into()]);
+```
+> `println!` One line per message, whether or not anyone wants it
+> `format!("sending {message}")` Allocates a string on every turn
+
+### Prefer
+```rust
+fn send_all(messages: &[String]) {
+    tracing::info!(count = messages.len(), "sending batch");
+    for message in messages {
+        // … send it …
+    }
+}
+# send_all(&["a".into()]);
+```
+> `count = messages.len()` A field you can search on, and one event per batch

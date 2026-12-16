@@ -5,9 +5,9 @@ group: design
 
 ## OWN-01 Prefer one owner to `Rc` and `Arc`
 level: should
-sources: google:avoid-rc-and-arc, microsoft:M-AVOID-WRAPPERS
+sources: google:avoid-rc-and-arc, microsoft:M-AVOID-WRAPPERS, microsoft:M-SERVICES-CLONE
 
-Shared ownership is often a sign that the design hasn't decided who owns what. Try passing a reference, moving the value, or storing an index into a collection first. Use `Arc` when threads really do share something, and keep it out of public signatures.
+Shared ownership is often a sign that the design hasn't decided who owns what. Try passing a reference, moving the value, or storing an index into a collection first.
 
 ### Avoid
 ```rust
@@ -29,15 +29,17 @@ fn print_title(title: &str) {
 ```
 > `&str` Borrows, which is all that printing needs
 
+### Except
+Use `Arc` when threads really do share something, or when every other design would be harder to follow. Keep it out of public signatures.
+
 ### Differs
 Microsoft recommends that long-lived service types, such as a database client, be cheap to `Clone` through an internal `Arc`. The `Arc` stays hidden inside the type, so the two rules agree.
 
 ## OWN-02 Don't clone to quiet the borrow checker
 level: should
-enforce: clippy::redundant_clone, clippy::needless_pass_by_value
 sources: google:prefer-borrows-over-deep-copies, api:C-CALLER-CONTROL
 
-A clone you don't need costs time, and it also creates a second copy that can drift from the first. Borrow for a shorter time, or split the struct. Clone when you need an independent copy, or when the borrowed version would be much harder to read.
+A clone you don't need costs time, and it also creates a second copy that can drift from the first. Borrow for a shorter time, or split the struct. No lint catches this reliably, so look for it in review.
 
 ### Avoid
 ```rust
@@ -61,6 +63,9 @@ fn refresh(order: &mut Order) {
 # let mut o = Order { lines: vec![1, 2], total: 0 }; refresh(&mut o); assert_eq!(o.total, 3);
 ```
 > `order.lines.iter()` Two different fields, so the borrow checker is happy
+
+### Except
+Clone when you need an independent copy, or when the borrowed version would be much harder to read.
 
 ## OWN-03 Derive comparison traits
 level: should
@@ -122,18 +127,19 @@ impl<W: Write> Journal<W> {
 
 impl<W: Write> Drop for Journal<W> {
     fn drop(&mut self) {
-        if let Some(out) = &mut self.out {
-            if let Err(e) = out.flush() {
-                // Not `eprintln!`, which panics if stderr is closed.
-                let _ = writeln!(io::stderr(), "journal not flushed: {e}");
-            }
+        if let Some(out) = &mut self.out
+            && let Err(e) = out.flush()
+        {
+            // Not `eprintln!`, which panics if stderr is closed.
+            #[expect(clippy::let_underscore_must_use, reason = "drop has nobody to tell")]
+            let _ = writeln!(io::stderr(), "journal not flushed: {e}");
         }
     }
 }
 # Journal { out: Some(Vec::new()) }.close().unwrap();
 ```
 > `pub fn close(mut self)` The only place a caller can see the error
-> `let _ = writeln!` Drop has nobody to return an error to
+> `#[expect(` ERR-08 forbids this, so the exception gives its reason
 
 ## OWN-05 Break reference cycles with `Weak`
 level: must
@@ -192,3 +198,6 @@ assert_eq!("warn".parse(), Ok(Level::Warn));
 # assert_eq!("info".parse(), Ok(Level::Info));
 ```
 > `impl FromStr for Level` This is what makes "warn".parse() work
+
+### Note
+The error is a `String` to keep the example short. ERR-05 shows what a library should return.

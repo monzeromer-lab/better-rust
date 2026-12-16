@@ -6,7 +6,7 @@ The compiler proves that your types fit. Tests show that the behaviour is right.
 
 Level: Should
 
-Tests in `tests/` can only see what your users see, so they survive refactoring. When a test could be written as either a unit or an integration test, choose the integration test. Keep unit tests for private logic that's hard to reach from outside.
+Tests in `tests/` can only see what your users see, so they survive refactoring. When a test could be written as either a unit or an integration test, choose the integration test.
 
 Prefer:
 
@@ -23,6 +23,8 @@ fn printing_then_parsing_gives_the_same_value() {
 
 - `use parser::{parse, print};`: Sees only what your users see
 
+Exceptions: Keep unit tests for private logic that's hard to reach from outside.
+
 Sources:
 - Microsoft M-INTEGRATION-TESTS: [Integration tests live under `tests/`](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-INTEGRATION-TESTS)
 - NIST PW.8.2: [Scope, design and perform the testing, and record the results](https://csrc.nist.gov/pubs/sp/800/218/final)
@@ -31,7 +33,7 @@ Sources:
 
 Level: Should
 
-A test that repeats a constant, or recomputes the answer the same way, passes when both are wrong. Check something that must hold whatever the implementation: a round trip, an order, a total. This is the most common fault in generated tests.
+A test that repeats a constant, or recomputes the answer the same way, passes when both are wrong. Check something that must hold whatever the implementation: a round trip, an order, a total. The `proptest` crate tries such a property on many random values, and shrinks a failing one to its simplest form. Agents often write tests that only repeat the code, so look for them in review.
 
 Avoid:
 
@@ -60,9 +62,9 @@ Sources:
 ## TEST-03 Make time, files and the network replaceable
 
 Level: Should
-Checked by: `clippy::disallowed_methods`
+Can be checked by, but off in the setup file: `clippy::disallowed_methods`
 
-You can't test a timeout by waiting for it. Take `impl Read` rather than a path, and an instant rather than calling `now()` inside. The logic becomes a plain function, and the I/O sits at the edge.
+You can't test a timeout by waiting for it. Take `impl Read` rather than a path, and an instant rather than calling `now()` inside. The logic becomes a plain function, and the I/O sits at the edge. The lint works from a list you write in `clippy.toml`. The Setup page has a first entry.
 
 Avoid:
 

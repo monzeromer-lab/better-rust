@@ -37,6 +37,10 @@ impl Metrics {
 
 - `&self`: The application decides how many there are
 
+Exceptions: A `static` is fine when a second copy of it would do no harm, such as a cache that only saves time.
+
+Where sources differ: The thread rule cited here is for Chromium, which uses its own task system. Applying it to every library is this guide's judgement.
+
 Sources:
 - Google: [Don’t start new threads through the Rust standard library](https://google.github.io/styleguide/rustguide.html#dont-start-new-threads-through-the-rust-standard-library-chrome)
 - Microsoft M-AVOID-STATICS: [Avoid statics](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-AVOID-STATICS)

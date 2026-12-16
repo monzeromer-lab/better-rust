@@ -9,6 +9,7 @@ Prefer:
 ```rust
 pub struct Engine { speed: u32 }
 
+#[unsafe(no_mangle)]
 pub extern "C" fn engine_new() -> *mut Engine {
     Box::into_raw(Box::new(Engine { speed: 0 }))
 }
@@ -16,6 +17,7 @@ pub extern "C" fn engine_new() -> *mut Engine {
 /// # Safety
 ///
 /// `engine` must be null, or come from `engine_new` and not be freed yet.
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_free(engine: *mut Engine) {
     if !engine.is_null() {
         // SAFETY: by contract it came from `Box::into_raw` and is still live.

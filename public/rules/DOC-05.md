@@ -29,4 +29,5 @@ pub use db::Connection;
 Sources:
 - Microsoft M-SINGLE-ITEM-PATH: [Items are only visible through one path](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-SINGLE-ITEM-PATH)
 - Microsoft M-NO-GLOB-REEXPORTS: [Don't glob re-export items](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-NO-GLOB-REEXPORTS)
+- Microsoft M-NO-PRELUDE: [Don't define preludes](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-NO-PRELUDE)
 - Google: [Don’t use glob imports](https://google.github.io/styleguide/rustguide.html#dont-use-glob-imports)

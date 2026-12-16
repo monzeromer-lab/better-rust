@@ -38,6 +38,10 @@ raw.parse().unwrap()
 The code has to be in the example exactly once, or the next step stops and
 says which rule is wrong.
 
+A rule can also have `### Except` (when it doesn't apply), `### Note` and
+`### Differs` (where sources disagree). List a lint under `optional:` instead
+of `enforce:` if `content/setup/lints.toml` leaves it off.
+
 Then regenerate the data and the agent files:
 
 ```bash
@@ -49,7 +53,8 @@ citation is no longer used.
 
 ## Check it
 
-From `tools/guide`. The tests compile every Rust example, and run most of them.
+From `tools/guide`. The tests compile all but two of the Rust
+examples, and run most of them. They also copy the setup files into new projects and run Clippy there.
 
 ```bash
 cargo run -- --check && cargo test && cargo clippy --all-targets -- -D warnings

@@ -1,12 +1,14 @@
 # Better Rust: the rules in brief
 
-Levels: MUST means breaking the rule risks undefined behaviour, a security hole, an outage or a build nobody can reproduce. SHOULD means follow it unless you can say why not. CONSIDER means weigh it up.
+Levels: MUST means breaking the rule risks undefined behaviour, a security hole, an outage, lost data or a build nobody can reproduce. SHOULD means follow it unless you can say why not. CONSIDER means weigh it up.
 
-Each rule names the lint or command that checks it, if there is one.
+When two rules pull apart, the first of these wins: sound, correct, secure, clear, fast.
+
+Each rule names the lint or command that checks it, if there is one. The full rule lists its exceptions.
 
 ## Errors and panics
 
-- ERR-01 MUST: Return `Result` for anything that can fail at runtime (`clippy::unwrap_used`, `clippy::panic_in_result_fn`)
+- ERR-01 MUST: Return `Result` for anything that can fail at runtime (`clippy::unwrap_used`)
 - ERR-02 MUST: Never `unwrap` data that came from outside the process (`clippy::unwrap_used`)
 - ERR-03 SHOULD: Panic on bugs, not on bad input (`clippy::missing_panics_doc`)
 - ERR-04 SHOULD: Say why with `expect`, and put values in assertions (`clippy::unwrap_used`)
@@ -23,17 +25,17 @@ Each rule names the lint or command that checks it, if there is one.
 - UNS-04 MUST: Wrap unsafe code in a safe API that can't be misused
 - UNS-05 SHOULD: Keep unsafe blocks small (`clippy::multiple_unsafe_ops_per_block`)
 - UNS-06 MUST: Run Miri on all unsafe code (`cargo +nightly miri test`)
-- UNS-07 SHOULD: Don't implement `Send` or `Sync` by hand (`clippy::non_send_fields_in_send_ty`)
+- UNS-07 SHOULD: Don't implement `Send` or `Sync` by hand
 - UNS-08 MUST: Never create uninitialised values (`clippy::uninit_assumed_init`, `clippy::uninit_vec`)
 - UNS-09 SHOULD: Use `unsafe` only to mean undefined behaviour
 
 ## Numbers and indexing
 
-- NUM-01 MUST: Say what happens on overflow (`clippy::arithmetic_side_effects`)
+- NUM-01 MUST: Say what happens on overflow
 - NUM-02 SHOULD: Turn overflow checks on in release builds
 - NUM-03 SHOULD: Convert with `From` and `TryFrom`, not `as` (`clippy::cast_possible_truncation`, `clippy::cast_sign_loss`, `clippy::cast_lossless`)
-- NUM-04 SHOULD: Use `get` or iterators instead of unchecked indexing (`clippy::indexing_slicing`, `clippy::string_slice`)
-- NUM-05 SHOULD: Rule out division by zero before you divide (`clippy::arithmetic_side_effects`)
+- NUM-04 SHOULD: Use `get` or iterators instead of unchecked indexing
+- NUM-05 SHOULD: Rule out a bad divisor before you divide
 
 ## Types and API design
 
@@ -44,13 +46,13 @@ Each rule names the lint or command that checks it, if there is one.
 - API-05 SHOULD: Implement the common traits (`missing_debug_implementations`)
 - API-06 CONSIDER: Use a builder once optional settings pile up (`clippy::too_many_arguments`)
 - API-07 SHOULD: Reach for concrete types, then generics, then `dyn`
-- API-08 CONSIDER: Leave room for public types to grow (`clippy::exhaustive_enums`)
+- API-08 CONSIDER: Leave room for public types to grow
 - API-09 SHOULD: Match every variant of your own enums (`clippy::wildcard_enum_match_arm`)
 
 ## Ownership and traits
 
 - OWN-01 SHOULD: Prefer one owner to `Rc` and `Arc`
-- OWN-02 SHOULD: Don't clone to quiet the borrow checker (`clippy::redundant_clone`, `clippy::needless_pass_by_value`)
+- OWN-02 SHOULD: Don't clone to quiet the borrow checker
 - OWN-03 SHOULD: Derive comparison traits (`clippy::derive_ord_xor_partial_ord`, `clippy::derived_hash_with_manual_eq`)
 - OWN-04 MUST: Never panic in `Drop`
 - OWN-05 MUST: Break reference cycles with `Weak`
@@ -58,12 +60,15 @@ Each rule names the lint or command that checks it, if there is one.
 
 ## Concurrency and async
 
-- CON-01 MUST: Never use data behind a poisoned lock
+- CON-01 SHOULD: Don't carry on with data behind a poisoned lock
 - CON-02 MUST: Don't hold a lock across `.await` (`clippy::await_holding_lock`, `clippy::await_holding_refcell_ref`)
 - CON-03 MUST: Keep blocking work off the async runtime
-- CON-04 SHOULD: Make public types and futures `Send` (`clippy::future_not_send`)
+- CON-04 SHOULD: Make public types and futures `Send`
 - CON-05 SHOULD: Bound every queue
 - CON-06 SHOULD: Let the application own threads and global state
+- CON-07 SHOULD: Take locks in one fixed order
+- CON-08 MUST: Know what's lost when a future is dropped
+- CON-09 SHOULD: Put a time limit on every wait for the outside world
 
 ## Secrets and untrusted input
 
@@ -73,6 +78,8 @@ Each rule names the lint or command that checks it, if there is one.
 - SEC-04 MUST: Put a limit on everything you read
 - SEC-05 MUST: Don't leak on purpose (`clippy::mem_forget`)
 - SEC-06 MUST: Keep the default hasher for untrusted keys
+- SEC-07 MUST: Never join a path from input without checking it
+- SEC-08 MUST: Bind values in SQL, never format them in
 
 ## Foreign function interface
 
@@ -97,7 +104,7 @@ Each rule names the lint or command that checks it, if there is one.
 
 - TOOL-01 MUST: Build releases with a pinned stable toolchain
 - TOOL-02 MUST: Run Clippy on every change and fail on warnings (`cargo clippy --all-targets --all-features -- -D warnings`)
-- TOOL-03 MUST: Format with `rustfmt` and stop discussing it (`cargo fmt --check`)
+- TOOL-03 SHOULD: Format with `rustfmt` and stop discussing it (`cargo fmt --check`)
 - TOOL-04 SHOULD: Silence a lint with `#[expect]` and a reason (`clippy::allow_attributes`, `clippy::allow_attributes_without_reason`)
 - TOOL-05 SHOULD: Keep build settings in files, not in the environment
 - TOOL-06 MUST: Read automatic fixes before you commit them
@@ -107,24 +114,24 @@ Each rule names the lint or command that checks it, if there is one.
 
 - TEST-01 SHOULD: Test through the public API
 - TEST-02 SHOULD: Test properties, not copies of the code
-- TEST-03 SHOULD: Make time, files and the network replaceable (`clippy::disallowed_methods`)
+- TEST-03 SHOULD: Make time, files and the network replaceable
 - TEST-04 SHOULD: Fuzz anything that parses untrusted bytes (`cargo +nightly fuzz run parse`)
 - TEST-05 SHOULD: Keep test helpers out of production builds
 
 ## Names and documentation
 
-- DOC-01 MUST: Follow Rust's naming conventions exactly (`nonstandard_style`, `clippy::wrong_self_convention`)
-- DOC-02 SHOULD: Choose names that say something (`clippy::module_name_repetitions`)
-- DOC-03 SHOULD: Document every public item in the standard layout (`missing_docs`, `clippy::missing_errors_doc`, `clippy::missing_panics_doc`)
+- DOC-01 SHOULD: Follow Rust's naming conventions exactly (`nonstandard_style`, `clippy::wrong_self_convention`)
+- DOC-02 SHOULD: Choose names that say something
+- DOC-03 SHOULD: Document every public item in the standard layout (`clippy::missing_errors_doc`, `clippy::missing_panics_doc`)
 - DOC-04 SHOULD: Comment the reason, not the code
 - DOC-05 SHOULD: Give each public item one path
 - DOC-06 SHOULD: Use macros last
 
 ## Performance
 
-- PERF-01 MUST: Measure before you optimise
-- PERF-02 SHOULD: Reserve space when you know the size (`clippy::vec_init_then_push`)
-- PERF-03 SHOULD: Choose clear iteration over clever chains (`clippy::needless_range_loop`, `clippy::needless_collect`)
+- PERF-01 SHOULD: Measure before you optimise
+- PERF-02 SHOULD: Reserve space when you know the size
+- PERF-03 SHOULD: Choose clear iteration over clever chains
 - PERF-04 SHOULD: Keep logging out of hot loops
 
 ## Working with AI agents

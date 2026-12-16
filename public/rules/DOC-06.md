@@ -10,3 +10,5 @@ Sources:
 - Microsoft M-MACRO-LAST-RESORT: [Macros are a last resort](https://microsoft.github.io/rust-guidelines/guidelines/macros/index.html#M-MACRO-LAST-RESORT)
 - Google: [Macros](https://google.github.io/styleguide/rustguide.html#macros)
 - Microsoft M-EXAMPLE-OVER-PROC: [Prefer 'macros by example' over proc macros](https://microsoft.github.io/rust-guidelines/guidelines/macros/index.html#M-EXAMPLE-OVER-PROC)
+- Safety-Critical Rust Consortium gui_h0uG1C9ZjryA: [Shall not use Declarative Macros](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/macros/index.html)
+- Safety-Critical Rust Consortium gui_66FSqzD55VRZ: [Procedural macros should not be used](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/macros/index.html)

@@ -27,6 +27,11 @@ async fn report(count: &Mutex<u32>) {
 
 - `*count.lock()`: Copies the number out, and unlocks at the end of this line
 
+Exceptions: If the lock has to stay held while you wait, for example around one shared connection, use `tokio::sync::Mutex`. It's slower, so use it only there.
+
+Where sources differ: Oxide advises against Tokio's mutex altogether, because a task cancelled while it holds the lock can leave the data half changed. If you use one, read CON-08.
+
 Sources:
 - Clippy await_holding_lock: [Holding a lock across an await point](https://rust-lang.github.io/rust-clippy/stable/index.html#await_holding_lock)
 - Tokio: [Which kind of mutex should you use?](https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html)
+- Oxide RFD 400: [Dealing with cancel safety in async Rust](https://rfd.shared.oxide.computer/rfd/400)

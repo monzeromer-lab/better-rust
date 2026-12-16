@@ -32,6 +32,16 @@ license = "Public domain"
 about = "The United States' general framework for secure development. It never mentions Rust. We cite it for process: building, reviewing, testing and third-party code."
 
 [[source]]
+key = "cisa"
+name = "CISA and the FBI"
+kind = "government"
+title = "Secure by Design alerts"
+url = "https://www.cisa.gov/securebydesign/alerts"
+version = "March to July 2024"
+license = "TLP:CLEAR, free to share"
+about = "Short alerts on kinds of bug that attackers keep using. They aren't about Rust, but their advice on paths, SQL and shell commands applies to it unchanged."
+
+[[source]]
 key = "microsoft"
 name = "Microsoft"
 kind = "company"
@@ -88,8 +98,18 @@ kind = "company"
 title = "How open source projects are using Kani"
 url = "https://aws.amazon.com/blogs/opensource/how-open-source-projects-are-using-kani-to-write-better-software-in-rust/"
 version = "6 November 2023"
-license = "Article"
-about = "What model checking found in Firecracker, the virtual machine monitor behind AWS Lambda."
+license = "Articles"
+about = "What model checking found in Firecracker, the virtual machine monitor behind AWS Lambda. We also cite an article from 2019 by an Amazon engineer on timeouts and retries."
+
+[[source]]
+key = "oxide"
+name = "Oxide"
+kind = "company"
+title = "Dealing with cancel safety in async Rust (RFD 400)"
+url = "https://rfd.shared.oxide.computer/rfd/400"
+version = "Read December 2026"
+license = "See the site"
+about = "Oxide builds its servers' software in Rust. This is its internal guidance on async work that's stopped halfway, published for everyone."
 
 [[source]]
 key = "cloudflare"
@@ -149,7 +169,7 @@ title = "Clippy lint list"
 url = "https://rust-lang.github.io/rust-clippy/stable/index.html"
 version = "Read December 2026"
 license = "Apache 2.0 or MIT"
-about = "The official linter. Its lint names appear on the “Checked by” line of a rule."
+about = "The official linter. Its lint names appear under “Checked by” on a rule."
 
 [[source]]
 key = "std"
@@ -180,3 +200,23 @@ url = "https://docs.rs/zeroize/latest/zeroize/"
 version = "Read December 2026"
 license = "Apache 2.0 or MIT"
 about = "The crate ANSSI's 2020 guide names for wiping secrets."
+
+[[source]]
+key = "serde"
+name = "Serde"
+kind = "project"
+title = "Serde documentation"
+url = "https://serde.rs/"
+version = "Read December 2026"
+license = "Apache 2.0 or MIT"
+about = "The crate most Rust code uses to read and write JSON and other formats."
+
+[[source]]
+key = "cert"
+name = "CERT"
+kind = "project"
+title = "SEI CERT C Coding Standard"
+url = "https://cmu-sei.github.io/secure-coding-standards/"
+version = "Read December 2026"
+license = "© Carnegie Mellon University"
+about = "Secure coding rules for C from the Software Engineering Institute at Carnegie Mellon University. We cite its rule on deadlocks, which holds in any language."

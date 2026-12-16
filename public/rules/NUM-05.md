@@ -1,9 +1,9 @@
-# NUM-05 Rule out division by zero before you divide
+# NUM-05 Rule out a bad divisor before you divide
 
 Level: Should
-Checked by: `clippy::arithmetic_side_effects`
+Can be checked by, but off in the setup file: `clippy::arithmetic_side_effects`
 
-Integer `/` and `%` panic on a zero divisor. Use `checked_div`, or take a `NonZero` type so the check happens once, where the value enters the program.
+Integer `/` and `%` panic on a zero divisor. With signed numbers, dividing the smallest value by -1 panics too, even in a release build, because the answer doesn't fit. `checked_div` handles both. For unsigned numbers you can take a `NonZero` type instead, so the check happens once, where the value enters the program.
 
 Prefer:
 

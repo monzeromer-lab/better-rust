@@ -5,7 +5,7 @@ group: correct
 
 ## NUM-01 Say what happens on overflow
 level: must
-enforce: clippy::arithmetic_side_effects
+optional: clippy::arithmetic_side_effects
 sources: anssi:LANG-ARITH, scrc:gui_dCquvqE1csI3, google:reporting-errors
 
 By default `+` panics in a debug build and wraps silently in a release build, so your tests and your users see different programs. Where a value can reach the limit, pick the behaviour by name: `checked_`, `saturating_`, `wrapping_` or `overflowing_`.
@@ -69,10 +69,10 @@ assert!(header.is_err());
 
 ## NUM-04 Use `get` or iterators instead of unchecked indexing
 level: should
-enforce: clippy::indexing_slicing, clippy::string_slice
+optional: clippy::indexing_slicing, clippy::string_slice
 sources: anssi:LANG-ARRINDEXING
 
-`v[i]` panics when `i` is out of range, and slicing a `str` panics inside a multi-byte character. If the index comes from input, use `get` and handle `None`. If you're walking the whole collection, iterate. Plain indexing is fine when the bound has just been checked.
+`v[i]` panics when `i` is out of range, and slicing a `str` panics inside a multi-byte character. If the index comes from input, use `get` and handle `None`. If you're walking the whole collection, iterate.
 
 ### Avoid
 ```rust,should_panic
@@ -93,12 +93,15 @@ fn field<'a>(row: &[&'a str], column: usize) -> Option<&'a str> {
 ```
 > `row.get(column)` A short row gives None
 
-## NUM-05 Rule out division by zero before you divide
+### Except
+Plain indexing is fine when the bound has just been checked, in the same function.
+
+## NUM-05 Rule out a bad divisor before you divide
 level: should
-enforce: clippy::arithmetic_side_effects
+optional: clippy::arithmetic_side_effects
 sources: scrc:gui_kMbiWbn8Z6g5, anssi:LANG-LIMIT-PANIC, microsoft:M-STRONG-TYPES
 
-Integer `/` and `%` panic on a zero divisor. Use `checked_div`, or take a `NonZero` type so the check happens once, where the value enters the program.
+Integer `/` and `%` panic on a zero divisor. With signed numbers, dividing the smallest value by -1 panics too, even in a release build, because the answer doesn't fit. `checked_div` handles both. For unsigned numbers you can take a `NonZero` type instead, so the check happens once, where the value enters the program.
 
 ### Prefer
 ```rust

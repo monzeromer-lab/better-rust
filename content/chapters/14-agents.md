@@ -13,7 +13,7 @@ An agent knows common patterns well and your project not at all. Idiomatic APIs,
 level: must
 sources: microsoft:M-STATIC-VERIFICATION, microsoft:M-DESIGN-FOR-AI, nist:PW.7.2
 
-Put the exact commands in `AGENTS.md`, and require them to pass before work counts as finished. A rule with a lint behind it is followed. A rule in prose is followed most of the time.
+Put the exact commands in `AGENTS.md`, and require them to pass before work counts as finished. A lint can't be forgotten. A rule in prose can.
 
 ### Prefer
 ```bash

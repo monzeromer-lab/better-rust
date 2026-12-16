@@ -1,6 +1,6 @@
     <section class="wf-section band band--plain">
         <h1 class="wf-heading">Where sources differ</h1>
-        <p class="wf-text lead">The sources agree on most things. These are the 16 rules where they don&#x27;t, or where one goes further than the rest. If your project has high security needs, take the stricter side.</p>
+        <p class="wf-text lead">The sources agree on most things. These are the 22 rules where they don&#x27;t, or where one goes further than the rest. If your project has high security needs, take the stricter side.</p>
     </section>
     <div class="wf-stack main-column main-column--rules">
         <section class="wf-section difference">
@@ -10,7 +10,7 @@
                 </a>
             </h2>
             <div class="wf-markdown">
-<p>ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here.</p>
+<p>ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here. It still says that a library should never use anything that can panic. In high-assurance code, follow that stricter advice and return an error.</p>
             </div>
         </section>
         <section class="wf-section difference">
@@ -20,7 +20,7 @@
                 </a>
             </h2>
             <div class="wf-markdown">
-<p>Microsoft asks for situation-specific structs that also capture a backtrace. ANSSI recommends one <code>Error</code> type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.</p>
+<p>Microsoft asks for situation-specific structs that also capture a backtrace, and accepts a single error type in a simple crate. ANSSI recommends one <code>Error</code> type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.</p>
             </div>
         </section>
         <section class="wf-section difference">
@@ -48,11 +48,21 @@
         <section class="wf-section difference">
             <h2 class="wf-heading">
                 <a class="wf-link" href="/rules/NUM-05">
-                    <p class="wf-text">Rule out division by zero before you divide</p>
+                    <p class="wf-text">Rule out a bad divisor before you divide</p>
                 </a>
             </h2>
             <div class="wf-markdown">
 <p>Microsoft prefers plain numbers at public API boundaries and advises against <code>NonZero</code> there. Keep <code>NonZero</code> for internal code, and use <code>checked_div</code> in a public API.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/API-04">
+                    <p class="wf-text">Borrow the most general type you can</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>Microsoft goes a step further and recommends <code>impl AsRef&lt;str&gt;</code> over <code>&amp;str</code>. This guide follows Google and keeps the plain reference: it reads more easily, and the function is compiled once rather than once per type.</p>
             </div>
         </section>
         <section class="wf-section difference">
@@ -91,12 +101,57 @@
         </section>
         <section class="wf-section difference">
             <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/CON-01">
+                    <p class="wf-text">Don&#x27;t carry on with data behind a poisoned lock</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>Google says never to reach inside a poisoned lock. The standard library documents recovery for data you have replaced or checked, and that's the exception allowed here.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/CON-02">
+                    <p class="wf-text">Don&#x27;t hold a lock across </p>
+                    <code class="wf-code">.await</code>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>Oxide advises against Tokio's mutex altogether, because a task cancelled while it holds the lock can leave the data half changed. If you use one, read <a href="/rules/CON-08">CON-08</a>.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/CON-06">
+                    <p class="wf-text">Let the application own threads and global state</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>The thread rule cited here is for Chromium, which uses its own task system. Applying it to every library is this guide's judgement.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
                 <a class="wf-link" href="/rules/SEC-02">
                     <p class="wf-text">Wipe secrets from memory when you&#x27;re done</p>
                 </a>
             </h2>
             <div class="wf-markdown">
 <p>This was rule R23 in ANSSI's 2020 PDF. The current web edition no longer has it. It's kept here at a lower level, because the risk hasn't gone away.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/FFI-04">
+                    <p class="wf-text">Never take a Rust </p>
+                    <code class="wf-code">enum</code>
+                    <p class="wf-text">, </p>
+                    <code class="wf-code">bool</code>
+                    <p class="wf-text"> or reference from C</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>ANSSI also accepts these types when the other side gives a strong guarantee that the value is valid. This guide asks you to convert every time, because the check is cheap and the C code can change.</p>
             </div>
         </section>
         <section class="wf-section difference">
@@ -159,6 +214,16 @@
             </h2>
             <div class="wf-markdown">
 <p>ANSSI recommends no particular edition, as long as you follow the rules for the one you choose.</p>
+            </div>
+        </section>
+        <section class="wf-section difference">
+            <h2 class="wf-heading">
+                <a class="wf-link" href="/rules/DOC-02">
+                    <p class="wf-text">Choose names that say something</p>
+                </a>
+            </h2>
+            <div class="wf-markdown">
+<p>Microsoft prefers abbreviations, such as <code>CallbackFn</code> over <code>CallbackFunction</code>. Google says not to abbreviate unless the short form is widely known. This guide follows Google.</p>
             </div>
         </section>
         <section class="wf-section difference">

@@ -3,7 +3,9 @@
 yanked = "deny"
 
 [licenses]
-private = { ignore = true } # Your own unpublished crates
+# Skips your own crates if their Cargo.toml has `publish = false`. Give any
+# other crate of yours a `license`, or this check fails.
+private = { ignore = true }
 allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC", "Unicode-3.0"]
 
 [bans]

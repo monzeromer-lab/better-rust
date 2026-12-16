@@ -62,10 +62,14 @@ pub struct Rule {
     pub title: String,
     pub level: Level,
     pub enforce: Vec<String>,
+    /// Lints that help but aren't in the setup file.
+    pub optional: Vec<String>,
     pub sources: Vec<String>,
     pub why: String,
     pub avoid: Option<Sample>,
     pub prefer: Option<Sample>,
+    /// When the rule doesn't apply.
+    pub except: Option<String>,
     pub note: Option<String>,
     pub differs: Option<String>,
 }
@@ -117,7 +121,7 @@ fn rule(heading: &str, body: &str) -> Result<Rule> {
         .split_once("\n\n")
         .context("expected a blank line between the fields and the text")?;
     for line in meta.lines() {
-        let known = ["level:", "enforce:", "sources:"]
+        let known = ["level:", "enforce:", "optional:", "sources:"]
             .iter()
             .any(|k| line.starts_with(k));
         ensure!(known, "unknown field in {line:?}");
@@ -128,10 +132,12 @@ fn rule(heading: &str, body: &str) -> Result<Rule> {
         title: title.to_owned(),
         level: Level::parse(&field(meta, "level").context("no level")?)?,
         enforce: list(meta, "enforce"),
+        optional: list(meta, "optional"),
         sources: list(meta, "sources"),
         why: why.trim().to_owned(),
         avoid: None,
         prefer: None,
+        except: None,
         note: None,
         differs: None,
     };
@@ -141,6 +147,7 @@ fn rule(heading: &str, body: &str) -> Result<Rule> {
         match name.as_str() {
             "Avoid" => rule.avoid = Some(sample(&text)?),
             "Prefer" => rule.prefer = Some(sample(&text)?),
+            "Except" => rule.except = Some(text.trim().to_owned()),
             "Note" => rule.note = Some(text.trim().to_owned()),
             "Differs" => rule.differs = Some(text.trim().to_owned()),
             other => bail!("unknown section {other:?}"),
@@ -241,7 +248,7 @@ mod tests {
 
     const CHAPTER: &str = "# Title\nslug: t\nlead: Lead.\ngroup: design\n\n## A-01 Do `x`\nlevel: must\n\
         sources: a:b, c:d\n\nWhy.\n\n### Prefer\n```rust,no_run\n# hidden();\n#[derive(Debug)]\n\
-        struct S;\n## not a heading\n```\n> `S;` A remark\n";
+        struct S;\n## not a heading\n```\n> `S;` A remark\n\n### Except\nNot here.\n";
 
     #[test]
     fn reads_a_rule_and_hides_rustdoc_lines() {
@@ -249,6 +256,7 @@ mod tests {
         let rule = &chapter.rules[0];
         assert_eq!((rule.id.as_str(), rule.title.as_str()), ("A-01", "Do `x`"));
         assert_eq!(rule.sources, ["a:b", "c:d"]);
+        assert_eq!(rule.except.as_deref(), Some("Not here."));
         let code = &rule.prefer.as_ref().unwrap().code;
         assert_eq!(code, "#[derive(Debug)]\nstruct S;\n## not a heading");
     }

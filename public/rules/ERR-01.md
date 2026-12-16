@@ -1,7 +1,7 @@
 # ERR-01 Return `Result` for anything that can fail at runtime
 
 Level: Must
-Checked by: `clippy::unwrap_used`, `clippy::panic_in_result_fn`
+Checked by: `clippy::unwrap_used`
 
 I/O, parsing, network replies and anything a user typed can fail while your code is correct. Those failures belong in the return type, where the caller has to deal with them. Use `Option` when the only useful answer is "there isn't one".
 

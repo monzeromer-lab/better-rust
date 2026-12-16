@@ -33,7 +33,7 @@ Each rule has a page of its own. Fetch only the ones you need.
 - [NUM-02](/rules/NUM-02.md): Turn overflow checks on in release builds
 - [NUM-03](/rules/NUM-03.md): Convert with `From` and `TryFrom`, not `as`
 - [NUM-04](/rules/NUM-04.md): Use `get` or iterators instead of unchecked indexing
-- [NUM-05](/rules/NUM-05.md): Rule out division by zero before you divide
+- [NUM-05](/rules/NUM-05.md): Rule out a bad divisor before you divide
 - [API-01](/rules/API-01.md): Give distinct things distinct types
 - [API-02](/rules/API-02.md): Check once, in the constructor
 - [API-03](/rules/API-03.md): Use an enum where a `bool` would be unclear
@@ -49,18 +49,23 @@ Each rule has a page of its own. Fetch only the ones you need.
 - [OWN-04](/rules/OWN-04.md): Never panic in `Drop`
 - [OWN-05](/rules/OWN-05.md): Break reference cycles with `Weak`
 - [OWN-06](/rules/OWN-06.md): Implement the standard trait, not a look-alike method
-- [CON-01](/rules/CON-01.md): Never use data behind a poisoned lock
+- [CON-01](/rules/CON-01.md): Don't carry on with data behind a poisoned lock
 - [CON-02](/rules/CON-02.md): Don't hold a lock across `.await`
 - [CON-03](/rules/CON-03.md): Keep blocking work off the async runtime
 - [CON-04](/rules/CON-04.md): Make public types and futures `Send`
 - [CON-05](/rules/CON-05.md): Bound every queue
 - [CON-06](/rules/CON-06.md): Let the application own threads and global state
+- [CON-07](/rules/CON-07.md): Take locks in one fixed order
+- [CON-08](/rules/CON-08.md): Know what's lost when a future is dropped
+- [CON-09](/rules/CON-09.md): Put a time limit on every wait for the outside world
 - [SEC-01](/rules/SEC-01.md): Keep secrets out of `Debug`, `Display` and logs
 - [SEC-02](/rules/SEC-02.md): Wipe secrets from memory when you're done
 - [SEC-03](/rules/SEC-03.md): Never build a shell command from input
 - [SEC-04](/rules/SEC-04.md): Put a limit on everything you read
 - [SEC-05](/rules/SEC-05.md): Don't leak on purpose
 - [SEC-06](/rules/SEC-06.md): Keep the default hasher for untrusted keys
+- [SEC-07](/rules/SEC-07.md): Never join a path from input without checking it
+- [SEC-08](/rules/SEC-08.md): Bind values in SQL, never format them in
 - [FFI-01](/rules/FFI-01.md): Split bindings from the safe wrapper
 - [FFI-02](/rules/FFI-02.md): Generate the bindings
 - [FFI-03](/rules/FFI-03.md): Pass only C-compatible types

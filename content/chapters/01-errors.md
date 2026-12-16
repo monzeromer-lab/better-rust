@@ -5,7 +5,7 @@ group: correct
 
 ## ERR-01 Return `Result` for anything that can fail at runtime
 level: must
-enforce: clippy::unwrap_used, clippy::panic_in_result_fn
+enforce: clippy::unwrap_used
 sources: microsoft:M-PANIC-ON-BUG, google:reporting-errors, anssi:LANG-LIMIT-PANIC, linux:coding-guidelines
 
 I/O, parsing, network replies and anything a user typed can fail while your code is correct. Those failures belong in the return type, where the caller has to deal with them. Use `Option` when the only useful answer is "there isn't one".
@@ -79,6 +79,9 @@ impl Features {
 > `return Err(format!("{} features, limit is {MAX_FEATURES}", names.len()));` The caller hears what was wrong
 > `self.active = names;` Replaced only once the new set has passed
 
+### Note
+The error is a `String` to keep the example short. ERR-05 shows what a library should return.
+
 ## ERR-03 Panic on bugs, not on bad input
 level: should
 enforce: clippy::missing_panics_doc
@@ -103,7 +106,7 @@ fn split(total: u32, parts: u32) -> Vec<u32> {
 > `(total {total})` The value that helps you find the bug
 
 ### Differs
-ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here.
+ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here. It still says that a library should never use anything that can panic. In high-assurance code, follow that stricter advice and return an error.
 
 ## ERR-04 Say why with `expect`, and put values in assertions
 level: should
@@ -175,7 +178,7 @@ pub fn read_config(path: &Path) -> Result<String, ReadConfigError> {
 > `Some(&self.source)` Keeps the original error for whoever logs it
 
 ### Differs
-Microsoft asks for situation-specific structs that also capture a backtrace. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.
+Microsoft asks for situation-specific structs that also capture a backtrace, and accepts a single error type in a simple crate. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.
 
 ## ERR-06 Use `anyhow` in applications, not in libraries
 level: consider
@@ -203,7 +206,7 @@ ANSSI advises against catch-all error wrappers in complex systems as well as in 
 level: must
 sources: microsoft:M-PANIC-CONTINUATION, google:dont-call-paniccatch_unwind, anssi:FFI-NOPANIC
 
-A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = "abort"`. There are two legitimate uses: stopping a panic at an `extern "C"` boundary, and letting a server finish its other requests before it restarts.
+A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = "abort"`.
 
 ### Avoid
 ```rust
@@ -220,12 +223,15 @@ let value = "x".parse::<u8>().unwrap_or(0);
 ```
 > `.unwrap_or(0)` The same answer without a panic
 
+### Except
+There are two legitimate uses: stopping a panic at an `extern "C"` boundary (see FFI-07), and letting a server finish its other requests before it restarts.
+
 ## ERR-08 Never discard a `Result` silently
 level: must
 enforce: unused_must_use, clippy::let_underscore_must_use, clippy::map_err_ignore
 sources: anssi:errors, google:must_use-on-functions
 
-An ignored error becomes a mystery later. Propagate it, handle it, or log it. If it truly doesn't matter, say why in a comment. Mark your own functions `#[must_use]` when dropping the return value is always a mistake.
+An ignored error becomes a mystery later. Propagate it, handle it, or log it. Mark your own functions `#[must_use]` when dropping the return value is always a mistake.
 
 ### Avoid
 ```rust,no_run
@@ -247,3 +253,6 @@ fn unlock() -> io::Result<()> {
 ```
 > `io::ErrorKind::NotFound` The one failure that doesn't matter, by name
 > `other => other,` Every other failure reaches the caller
+
+### Except
+An error that truly can't matter may be dropped, with the reason beside it. OWN-04 has an example.

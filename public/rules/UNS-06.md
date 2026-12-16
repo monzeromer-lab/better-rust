@@ -14,7 +14,7 @@ cargo +nightly miri test
 
 - `miri test`: Runs your tests in an interpreter that reports undefined behaviour
 
-Note: Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable.
+Note: Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable. It can't run most foreign code, so test calls into C with AddressSanitizer as well.
 
 Sources:
 - Microsoft M-UNSAFE: [Unsafe needs reason, should be avoided](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE)

@@ -165,21 +165,22 @@ Put only the operation that needs it inside the block. A long block hides which 
 Avoid:
 
 ```rust
-// SAFETY: `checked_len` never exceeds `v.len()`.
-let head = unsafe { v.get_unchecked(..checked_len(&v)) };
+// SAFETY: `v` is not empty, so index 0 is in bounds.
+let (first, text) = unsafe { (*v.get_unchecked(0), std::str::from_utf8_unchecked(v)) };
 ```
 
-- `checked_len(&v)`: Runs inside the block, so a reviewer has to check it too
+- `from_utf8_unchecked(v)`: Also needs valid UTF-8, which the comment doesn't mention
 
 Prefer:
 
 ```rust
-let len = checked_len(&v);
-// SAFETY: `checked_len` never exceeds `v.len()`.
-let head = unsafe { v.get_unchecked(..len) };
+// SAFETY: `v` is not empty, so index 0 is in bounds.
+let first = unsafe { *v.get_unchecked(0) };
+let text = std::str::from_utf8(v)?;
 ```
 
-- `unsafe { v.get_unchecked(..len) }`: Only the operation that needs it is inside
+- `unsafe { *v.get_unchecked(0) }`: One operation, and the comment covers all of it
+- `from_utf8(v)?`: On its own it had no proof, so now it's checked
 
 Sources:
 - Chromium (Google): [Using unsafe code in first-party Chromium code](https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md)
@@ -201,7 +202,7 @@ cargo +nightly miri test
 
 - `miri test`: Runs your tests in an interpreter that reports undefined behaviour
 
-Note: Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable.
+Note: Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable. It can't run most foreign code, so test calls into C with AddressSanitizer as well.
 
 Sources:
 - Microsoft M-UNSAFE: [Unsafe needs reason, should be avoided](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE)
@@ -211,9 +212,9 @@ Sources:
 ## UNS-07 Don't implement `Send` or `Sync` by hand
 
 Level: Should
-Checked by: `clippy::non_send_fields_in_send_ty`
+Can be checked by, but off in the setup file: `clippy::non_send_fields_in_send_ty`
 
-The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it. If you're building a real synchronisation primitive, justify the implementation in writing.
+The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it.
 
 Avoid:
 
@@ -236,6 +237,8 @@ struct Shared(Arc<u32>);
 ```
 
 - `Arc<u32>`: Already Send, so there's nothing to promise
+
+Exceptions: A real synchronisation primitive, or a wrapper around a foreign handle, may need one. Justify it in writing, as UNS-02 asks.
 
 Sources:
 - ANSSI LANG-SYNC-TRAITS: [Justify Send and Sync implementation](https://anssi-fr.github.io/rust-guide/standard.html#LANG-SYNC-TRAITS)

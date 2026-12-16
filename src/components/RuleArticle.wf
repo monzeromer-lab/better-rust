@@ -27,6 +27,12 @@ component RuleArticle(_ rule: Rule) {
             if let s = rule.avoid { CodeSample("Avoid", html: s.html, code: s.code, verdict: .avoid) }
             if let s = rule.prefer { CodeSample("Prefer", html: s.html, code: s.code, verdict: .prefer) }
 
+            if rule.except != "" {
+                Section(class: "aside") {
+                    Heading("Exceptions").h2
+                    Markdown(rule.except)
+                }
+            }
             if rule.note != "" {
                 Section(class: "aside") {
                     Heading("Note").h2
@@ -57,6 +63,15 @@ component RuleArticle(_ rule: Rule) {
                     Heading("Checked by").h2
                     Row(class: "checks") {
                         for check in rule.enforce by check { Code(check) }
+                    }
+                }
+            }
+            if rule.optional.length > 0 {
+                Section(class: "aside") {
+                    Heading("Optional checks").h2
+                    Text("Our setup file leaves these off. Turn them on if they suit your project.")
+                    Row(class: "checks") {
+                        for check in rule.optional by check { Code(check) }
                     }
                 }
             }

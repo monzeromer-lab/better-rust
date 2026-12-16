@@ -16,8 +16,10 @@ type Rule {
     level: Level
     why: String
     enforce: [String]
+    optional: [String]
     avoid: Sample?
     prefer: Sample?
+    except: String
     note: String
     differs: String
     sources: [Citation]

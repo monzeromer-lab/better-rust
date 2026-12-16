@@ -11,7 +11,8 @@ Avoid:
 pub enum Mode { Read = 0, Write = 1 }
 
 // If C passes 7, this is undefined behaviour before the first line runs.
-pub extern "C" fn open(mode: Mode) {}
+#[unsafe(no_mangle)]
+pub extern "C" fn mylib_open(mode: Mode) {}
 ```
 
 - `mode: Mode`: C can send any number, and only 0 and 1 are valid here
@@ -36,7 +37,8 @@ impl TryFrom<c_int> for Mode {
     }
 }
 
-pub extern "C" fn open(mode: c_int) -> c_int {
+#[unsafe(no_mangle)]
+pub extern "C" fn mylib_open(mode: c_int) -> c_int {
     match Mode::try_from(mode) {
         Ok(_mode) => 0,
         Err(_) => -1,
@@ -46,6 +48,8 @@ pub extern "C" fn open(mode: c_int) -> c_int {
 
 - `mode: c_int`: Any number is a valid c_int
 - `other => Err(other),`: The 7 ends up here, not in undefined behaviour
+
+Where sources differ: ANSSI also accepts these types when the other side gives a strong guarantee that the value is valid. This guide asks you to convert every time, because the check is cheap and the C code can change.
 
 Sources:
 - ANSSI FFI-NOENUM: [Do not use incoming Rust enum at FFI boundary](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOENUM)

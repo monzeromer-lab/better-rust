@@ -2,7 +2,7 @@
 
 Level: Should
 
-Tests in `tests/` can only see what your users see, so they survive refactoring. When a test could be written as either a unit or an integration test, choose the integration test. Keep unit tests for private logic that's hard to reach from outside.
+Tests in `tests/` can only see what your users see, so they survive refactoring. When a test could be written as either a unit or an integration test, choose the integration test.
 
 Prefer:
 
@@ -18,6 +18,8 @@ fn printing_then_parsing_gives_the_same_value() {
 ```
 
 - `use parser::{parse, print};`: Sees only what your users see
+
+Exceptions: Keep unit tests for private logic that's hard to reach from outside.
 
 Sources:
 - Microsoft M-INTEGRATION-TESTS: [Integration tests live under `tests/`](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-INTEGRATION-TESTS)

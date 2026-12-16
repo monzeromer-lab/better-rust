@@ -39,14 +39,14 @@
     "title": "Concurrency and async",
     "lead": "The compiler rules out data races. Deadlocks, stalled executors and unbounded queues are still yours to prevent.",
     "group": "design",
-    "count": 6
+    "count": 9
   },
   {
     "slug": "security",
     "title": "Secrets and untrusted input",
-    "lead": "Memory safety doesn't stop leaked keys, injected commands or exhausted memory.",
+    "lead": "Memory safety doesn't stop leaked keys, injected commands, stolen files or exhausted memory.",
     "group": "safe",
-    "count": 6
+    "count": 8
   },
   {
     "slug": "ffi",
@@ -86,7 +86,7 @@
   {
     "slug": "performance",
     "title": "Performance",
-    "lead": "Measure first. Then fix allocation, which is usually the cause.",
+    "lead": "Measure first. When something is slow, allocation is often the cause.",
     "group": "healthy",
     "count": 4
   },

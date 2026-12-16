@@ -17,14 +17,19 @@ async fn load() -> std::io::Result<String> {
 Prefer:
 
 ```rust
-async fn load() -> std::io::Result<String> {
-    tokio::task::spawn_blocking(|| std::fs::read_to_string("big.json"))
+use std::{fs, io};
+
+async fn load() -> io::Result<String> {
+    tokio::task::spawn_blocking(|| fs::read_to_string("big.json"))
         .await
-        .expect("the read task does not panic and is never aborted")
+        .map_err(io::Error::other)?
 }
 ```
 
 - `spawn_blocking`: Moves the wait to a thread that's meant for it
+- `.map_err(io::Error::other)?`: The task can panic, or be cancelled when the runtime shuts down
+
+Note: For a whole file, `tokio::fs::read_to_string` does this for you.
 
 Sources:
 - Tokio: [spawn_blocking](https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html)

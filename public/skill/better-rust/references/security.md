@@ -1,6 +1,6 @@
 # Secrets and untrusted input
 
-Memory safety doesn't stop leaked keys, injected commands or exhausted memory.
+Memory safety doesn't stop leaked keys, injected commands, stolen files or exhausted memory.
 
 ## SEC-01 Keep secrets out of `Debug`, `Display` and logs
 
@@ -104,6 +104,7 @@ fn list(dir: &str) -> std::io::Result<std::process::Output> {
 - `.arg(dir)`: Passed as one argument, with no shell to interpret it
 
 Sources:
+- CISA and the FBI: [Eliminating OS command injection vulnerabilities](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-os-command-injection-vulnerabilities)
 - Safety-Critical Rust Consortium gui_a3PpM90Fppwh: [Prevent OS command injection](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/program-structure-and-compilation/index.html)
 - NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
 
@@ -187,7 +188,7 @@ Sources:
 
 Level: Must
 
-The standard `HashMap` is seeded randomly so that an attacker can't pick keys that all collide and stall your server. Faster hashers such as `FxHash` drop that protection. Use them only for keys your own program creates, and only after measuring.
+The standard `HashMap` is seeded randomly so that an attacker can't pick keys that all collide and stall your server. Faster hashers such as `FxHash` drop that protection.
 
 Prefer:
 
@@ -200,7 +201,88 @@ let mut headers: HashMap<String, String> = HashMap::new();
 
 - `HashMap::new()`: Randomly seeded, so an attacker can't choose keys that collide
 
+Exceptions: A faster hasher is fine for keys that only your own program creates, once you've measured that it helps.
+
 Sources:
 - Microsoft M-FAST-HASHER: [Use a fast hasher where possible](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-FAST-HASHER)
 - Rust standard library: [HashMap: resistance against HashDoS attacks](https://doc.rust-lang.org/std/collections/struct.HashMap.html)
+
+## SEC-07 Never join a path from input without checking it
+
+Level: Must
+
+`join` doesn't keep you inside the folder you started from. If the second part is absolute it replaces the first, and `..` climbs out. The safest name is one you make up: store the file under a random id and keep the user's name in a database. If you must use their name, accept only plain parts.
+
+Avoid:
+
+```rust
+use std::path::{Path, PathBuf};
+
+fn upload(name: &str) -> PathBuf {
+    Path::new("/srv/uploads").join(name)
+}
+```
+
+- `.join(name)`: Given "/etc/passwd", this returns /etc/passwd
+
+Prefer:
+
+```rust
+use std::path::{Component, Path, PathBuf};
+
+fn upload(name: &str) -> Option<PathBuf> {
+    let name = Path::new(name);
+    let plain = name.components().all(|part| matches!(part, Component::Normal(_)));
+    let empty = name.components().next().is_none();
+    (plain && !empty).then(|| Path::new("/srv/uploads").join(name))
+}
+```
+
+- `Component::Normal(_)`: Refuses "..", an absolute path and a Windows drive
+
+Note: This checks the text of the path, not the disk. A symbolic link inside the folder can still lead out of it, so don't let users create links there.
+
+Sources:
+- CISA and the FBI: [Eliminating directory traversal vulnerabilities in software](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-directory-traversal-vulnerabilities-software)
+- Rust standard library: [Path::join](https://doc.rust-lang.org/std/path/struct.Path.html#method.join)
+- NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## SEC-08 Bind values in SQL, never format them in
+
+Level: Must
+
+A value pasted into a query becomes part of the query. Give the database the SQL and the values separately, and it treats the values as data whatever they contain. Don't try to clean the input instead: CISA and the FBI call that brittle and often possible to bypass. Every common Rust database crate can bind values.
+
+Avoid:
+
+```rust
+use rusqlite::{Connection, Result};
+
+fn count(db: &Connection, name: &str) -> Result<i64> {
+    let sql = format!("SELECT COUNT(*) FROM users WHERE name = '{name}'");
+    db.query_row(&sql, [], |row| row.get(0))
+}
+```
+
+- `'{name}'`: Given x' OR '1'='1, this counts every user
+
+Prefer:
+
+```rust
+use rusqlite::{Connection, Result};
+
+fn count(db: &Connection, name: &str) -> Result<i64> {
+    let sql = "SELECT COUNT(*) FROM users WHERE name = ?1";
+    db.query_row(sql, [name], |row| row.get(0))
+}
+```
+
+- `?1`: A place for the value, which the query can't be changed through
+- `[name]`: Sent beside the SQL, not inside it
+
+Note: Table and column names can't be bound. If a user picks one, look it up in a fixed list.
+
+Sources:
+- CISA and the FBI: [Eliminating SQL injection vulnerabilities in software](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-sql-injection-vulnerabilities-software)
+- NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
 

@@ -25,18 +25,19 @@ impl<W: Write> Journal<W> {
 
 impl<W: Write> Drop for Journal<W> {
     fn drop(&mut self) {
-        if let Some(out) = &mut self.out {
-            if let Err(e) = out.flush() {
-                // Not `eprintln!`, which panics if stderr is closed.
-                let _ = writeln!(io::stderr(), "journal not flushed: {e}");
-            }
+        if let Some(out) = &mut self.out
+            && let Err(e) = out.flush()
+        {
+            // Not `eprintln!`, which panics if stderr is closed.
+            #[expect(clippy::let_underscore_must_use, reason = "drop has nobody to tell")]
+            let _ = writeln!(io::stderr(), "journal not flushed: {e}");
         }
     }
 }
 ```
 
 - `pub fn close(mut self)`: The only place a caller can see the error
-- `let _ = writeln!`: Drop has nobody to return an error to
+- `#[expect(`: ERR-08 forbids this, so the exception gives its reason
 
 Sources:
 - ANSSI LANG-DROP-NO-PANIC: [Do not panic in Drop implementation](https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-NO-PANIC)

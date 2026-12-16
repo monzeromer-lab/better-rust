@@ -5,7 +5,7 @@ Return errors the caller can act on. Panic only when the program itself is wrong
 ## ERR-01 Return `Result` for anything that can fail at runtime
 
 Level: Must
-Checked by: `clippy::unwrap_used`, `clippy::panic_in_result_fn`
+Checked by: `clippy::unwrap_used`
 
 I/O, parsing, network replies and anything a user typed can fail while your code is correct. Those failures belong in the return type, where the caller has to deal with them. Use `Option` when the only useful answer is "there isn't one".
 
@@ -85,6 +85,8 @@ impl Features {
 - `return Err(format!("{} features, limit is {MAX_FEATURES}", names.len()));`: The caller hears what was wrong
 - `self.active = names;`: Replaced only once the new set has passed
 
+Note: The error is a `String` to keep the example short. ERR-05 shows what a library should return.
+
 Sources:
 - Cloudflare: [Cloudflare outage on November 18, 2025](https://blog.cloudflare.com/18-november-2025-outage/)
 - ANSSI LANG-LIMIT-PANIC-SRC: [Limit use of panic-ing functions](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC-SRC)
@@ -114,7 +116,7 @@ fn split(total: u32, parts: u32) -> Vec<u32> {
 - `# Panics`: The caller is told before they make the mistake
 - `(total {total})`: The value that helps you find the bug
 
-Where sources differ: ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here.
+Where sources differ: ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here. It still says that a library should never use anything that can panic. In high-assurance code, follow that stricter advice and return an error.
 
 Sources:
 - Microsoft M-PANIC-ON-BUG: [Detected programming bugs are panics, not errors](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG)
@@ -197,7 +199,7 @@ pub fn read_config(path: &Path) -> Result<String, ReadConfigError> {
 - `path: PathBuf,`: Says which file, which io::Error doesn't
 - `Some(&self.source)`: Keeps the original error for whoever logs it
 
-Where sources differ: Microsoft asks for situation-specific structs that also capture a backtrace. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.
+Where sources differ: Microsoft asks for situation-specific structs that also capture a backtrace, and accepts a single error type in a simple crate. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.
 
 Sources:
 - Microsoft M-ERRORS-CANONICAL-STRUCTS: [Errors are canonical structs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-ERRORS-CANONICAL-STRUCTS)
@@ -234,7 +236,7 @@ Sources:
 
 Level: Must
 
-A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = "abort"`. There are two legitimate uses: stopping a panic at an `extern "C"` boundary, and letting a server finish its other requests before it restarts.
+A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = "abort"`.
 
 Avoid:
 
@@ -253,6 +255,8 @@ let value = "x".parse::<u8>().unwrap_or(0);
 
 - `.unwrap_or(0)`: The same answer without a panic
 
+Exceptions: There are two legitimate uses: stopping a panic at an `extern "C"` boundary (see FFI-07), and letting a server finish its other requests before it restarts.
+
 Sources:
 - Microsoft M-PANIC-CONTINUATION: [Panic continuation is last resort](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-CONTINUATION)
 - Google: [Don’t call panic::catch_unwind](https://google.github.io/styleguide/rustguide.html#dont-call-paniccatch_unwind)
@@ -263,7 +267,7 @@ Sources:
 Level: Must
 Checked by: `unused_must_use`, `clippy::let_underscore_must_use`, `clippy::map_err_ignore`
 
-An ignored error becomes a mystery later. Propagate it, handle it, or log it. If it truly doesn't matter, say why in a comment. Mark your own functions `#[must_use]` when dropping the return value is always a mistake.
+An ignored error becomes a mystery later. Propagate it, handle it, or log it. Mark your own functions `#[must_use]` when dropping the return value is always a mistake.
 
 Avoid:
 
@@ -289,6 +293,8 @@ fn unlock() -> io::Result<()> {
 
 - `io::ErrorKind::NotFound`: The one failure that doesn't matter, by name
 - `other => other,`: Every other failure reaches the caller
+
+Exceptions: An error that truly can't matter may be dropped, with the reason beside it. OWN-04 has an example.
 
 Sources:
 - ANSSI: [Error handling: a Result must be tested, never ignored](https://anssi-fr.github.io/rust-guide/errors.html)

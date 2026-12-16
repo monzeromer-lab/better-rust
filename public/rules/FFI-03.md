@@ -3,7 +3,7 @@
 Level: Must
 Checked by: `improper_ctypes_definitions`
 
-Rust doesn't promise a layout for ordinary structs, so mark shared ones `#[repr(C)]`. Use `c_int` and `c_long` from `std::ffi` rather than guessing that `long` is 64 bits, because on Windows it isn't. Don't pass a type that implements `Drop` by value.
+Rust doesn't promise a layout for ordinary structs, so mark shared ones `#[repr(C)]`. Use `c_int` and `c_long` from `std::ffi` rather than guessing that `long` is 64 bits, because on Windows it isn't. Don't pass a type that implements `Drop` by value. To let C find a function by its name, mark it `#[unsafe(no_mangle)]`. It's `unsafe` because two functions with the same name would clash, so give yours a prefix.
 
 Prefer:
 

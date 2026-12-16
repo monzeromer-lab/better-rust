@@ -1,9 +1,9 @@
 # TEST-03 Make time, files and the network replaceable
 
 Level: Should
-Checked by: `clippy::disallowed_methods`
+Can be checked by, but off in the setup file: `clippy::disallowed_methods`
 
-You can't test a timeout by waiting for it. Take `impl Read` rather than a path, and an instant rather than calling `now()` inside. The logic becomes a plain function, and the I/O sits at the edge.
+You can't test a timeout by waiting for it. Take `impl Read` rather than a path, and an instant rather than calling `now()` inside. The logic becomes a plain function, and the I/O sits at the edge. The lint works from a list you write in `clippy.toml`. The Setup page has a first entry.
 
 Avoid:
 

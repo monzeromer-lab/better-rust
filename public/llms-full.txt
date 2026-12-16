@@ -9,7 +9,7 @@ Return errors the caller can act on. Panic only when the program itself is wrong
 ## ERR-01 Return `Result` for anything that can fail at runtime
 
 Level: Must
-Checked by: `clippy::unwrap_used`, `clippy::panic_in_result_fn`
+Checked by: `clippy::unwrap_used`
 
 I/O, parsing, network replies and anything a user typed can fail while your code is correct. Those failures belong in the return type, where the caller has to deal with them. Use `Option` when the only useful answer is "there isn't one".
 
@@ -89,6 +89,8 @@ impl Features {
 - `return Err(format!("{} features, limit is {MAX_FEATURES}", names.len()));`: The caller hears what was wrong
 - `self.active = names;`: Replaced only once the new set has passed
 
+Note: The error is a `String` to keep the example short. ERR-05 shows what a library should return.
+
 Sources:
 - Cloudflare: [Cloudflare outage on November 18, 2025](https://blog.cloudflare.com/18-november-2025-outage/)
 - ANSSI LANG-LIMIT-PANIC-SRC: [Limit use of panic-ing functions](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC-SRC)
@@ -118,7 +120,7 @@ fn split(total: u32, parts: u32) -> Vec<u32> {
 - `# Panics`: The caller is told before they make the mistake
 - `(total {total})`: The value that helps you find the bug
 
-Where sources differ: ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here.
+Where sources differ: ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here. It still says that a library should never use anything that can panic. In high-assurance code, follow that stricter advice and return an error.
 
 Sources:
 - Microsoft M-PANIC-ON-BUG: [Detected programming bugs are panics, not errors](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-ON-BUG)
@@ -201,7 +203,7 @@ pub fn read_config(path: &Path) -> Result<String, ReadConfigError> {
 - `path: PathBuf,`: Says which file, which io::Error doesn't
 - `Some(&self.source)`: Keeps the original error for whoever logs it
 
-Where sources differ: Microsoft asks for situation-specific structs that also capture a backtrace. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.
+Where sources differ: Microsoft asks for situation-specific structs that also capture a backtrace, and accepts a single error type in a simple crate. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.
 
 Sources:
 - Microsoft M-ERRORS-CANONICAL-STRUCTS: [Errors are canonical structs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-ERRORS-CANONICAL-STRUCTS)
@@ -238,7 +240,7 @@ Sources:
 
 Level: Must
 
-A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = "abort"`. There are two legitimate uses: stopping a panic at an `extern "C"` boundary, and letting a server finish its other requests before it restarts.
+A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = "abort"`.
 
 Avoid:
 
@@ -257,6 +259,8 @@ let value = "x".parse::<u8>().unwrap_or(0);
 
 - `.unwrap_or(0)`: The same answer without a panic
 
+Exceptions: There are two legitimate uses: stopping a panic at an `extern "C"` boundary (see FFI-07), and letting a server finish its other requests before it restarts.
+
 Sources:
 - Microsoft M-PANIC-CONTINUATION: [Panic continuation is last resort](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-CONTINUATION)
 - Google: [Don’t call panic::catch_unwind](https://google.github.io/styleguide/rustguide.html#dont-call-paniccatch_unwind)
@@ -267,7 +271,7 @@ Sources:
 Level: Must
 Checked by: `unused_must_use`, `clippy::let_underscore_must_use`, `clippy::map_err_ignore`
 
-An ignored error becomes a mystery later. Propagate it, handle it, or log it. If it truly doesn't matter, say why in a comment. Mark your own functions `#[must_use]` when dropping the return value is always a mistake.
+An ignored error becomes a mystery later. Propagate it, handle it, or log it. Mark your own functions `#[must_use]` when dropping the return value is always a mistake.
 
 Avoid:
 
@@ -293,6 +297,8 @@ fn unlock() -> io::Result<()> {
 
 - `io::ErrorKind::NotFound`: The one failure that doesn't matter, by name
 - `other => other,`: Every other failure reaches the caller
+
+Exceptions: An error that truly can't matter may be dropped, with the reason beside it. OWN-04 has an example.
 
 Sources:
 - ANSSI: [Error handling: a Result must be tested, never ignored](https://anssi-fr.github.io/rust-guide/errors.html)
@@ -465,21 +471,22 @@ Put only the operation that needs it inside the block. A long block hides which 
 Avoid:
 
 ```rust
-// SAFETY: `checked_len` never exceeds `v.len()`.
-let head = unsafe { v.get_unchecked(..checked_len(&v)) };
+// SAFETY: `v` is not empty, so index 0 is in bounds.
+let (first, text) = unsafe { (*v.get_unchecked(0), std::str::from_utf8_unchecked(v)) };
 ```
 
-- `checked_len(&v)`: Runs inside the block, so a reviewer has to check it too
+- `from_utf8_unchecked(v)`: Also needs valid UTF-8, which the comment doesn't mention
 
 Prefer:
 
 ```rust
-let len = checked_len(&v);
-// SAFETY: `checked_len` never exceeds `v.len()`.
-let head = unsafe { v.get_unchecked(..len) };
+// SAFETY: `v` is not empty, so index 0 is in bounds.
+let first = unsafe { *v.get_unchecked(0) };
+let text = std::str::from_utf8(v)?;
 ```
 
-- `unsafe { v.get_unchecked(..len) }`: Only the operation that needs it is inside
+- `unsafe { *v.get_unchecked(0) }`: One operation, and the comment covers all of it
+- `from_utf8(v)?`: On its own it had no proof, so now it's checked
 
 Sources:
 - Chromium (Google): [Using unsafe code in first-party Chromium code](https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md)
@@ -501,7 +508,7 @@ cargo +nightly miri test
 
 - `miri test`: Runs your tests in an interpreter that reports undefined behaviour
 
-Note: Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable.
+Note: Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable. It can't run most foreign code, so test calls into C with AddressSanitizer as well.
 
 Sources:
 - Microsoft M-UNSAFE: [Unsafe needs reason, should be avoided](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-UNSAFE)
@@ -511,9 +518,9 @@ Sources:
 ## UNS-07 Don't implement `Send` or `Sync` by hand
 
 Level: Should
-Checked by: `clippy::non_send_fields_in_send_ty`
+Can be checked by, but off in the setup file: `clippy::non_send_fields_in_send_ty`
 
-The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it. If you're building a real synchronisation primitive, justify the implementation in writing.
+The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it.
 
 Avoid:
 
@@ -536,6 +543,8 @@ struct Shared(Arc<u32>);
 ```
 
 - `Arc<u32>`: Already Send, so there's nothing to promise
+
+Exceptions: A real synchronisation primitive, or a wrapper around a foreign handle, may need one. Justify it in writing, as UNS-02 asks.
 
 Sources:
 - ANSSI LANG-SYNC-TRAITS: [Justify Send and Sync implementation](https://anssi-fr.github.io/rust-guide/standard.html#LANG-SYNC-TRAITS)
@@ -607,7 +616,7 @@ Safe Rust still lets arithmetic wrap and indexing panic. Choose the behaviour in
 ## NUM-01 Say what happens on overflow
 
 Level: Must
-Checked by: `clippy::arithmetic_side_effects`
+Can be checked by, but off in the setup file: `clippy::arithmetic_side_effects`
 
 By default `+` panics in a debug build and wraps silently in a release build, so your tests and your users see different programs. Where a value can reach the limit, pick the behaviour by name: `checked_`, `saturating_`, `wrapping_` or `overflowing_`.
 
@@ -691,9 +700,9 @@ Sources:
 ## NUM-04 Use `get` or iterators instead of unchecked indexing
 
 Level: Should
-Checked by: `clippy::indexing_slicing`, `clippy::string_slice`
+Can be checked by, but off in the setup file: `clippy::indexing_slicing`, `clippy::string_slice`
 
-`v[i]` panics when `i` is out of range, and slicing a `str` panics inside a multi-byte character. If the index comes from input, use `get` and handle `None`. If you're walking the whole collection, iterate. Plain indexing is fine when the bound has just been checked.
+`v[i]` panics when `i` is out of range, and slicing a `str` panics inside a multi-byte character. If the index comes from input, use `get` and handle `None`. If you're walking the whole collection, iterate.
 
 Avoid:
 
@@ -715,15 +724,17 @@ fn field<'a>(row: &[&'a str], column: usize) -> Option<&'a str> {
 
 - `row.get(column)`: A short row gives None
 
+Exceptions: Plain indexing is fine when the bound has just been checked, in the same function.
+
 Sources:
 - ANSSI LANG-ARRINDEXING: [Test properly array indexing or use the get method](https://anssi-fr.github.io/rust-guide/errors.html#LANG-ARRINDEXING)
 
-## NUM-05 Rule out division by zero before you divide
+## NUM-05 Rule out a bad divisor before you divide
 
 Level: Should
-Checked by: `clippy::arithmetic_side_effects`
+Can be checked by, but off in the setup file: `clippy::arithmetic_side_effects`
 
-Integer `/` and `%` panic on a zero divisor. Use `checked_div`, or take a `NonZero` type so the check happens once, where the value enters the program.
+Integer `/` and `%` panic on a zero divisor. With signed numbers, dividing the smallest value by -1 panics too, even in a release build, because the answer doesn't fit. `checked_div` handles both. For unsigned numbers you can take a `NonZero` type instead, so the check happens once, where the value enters the program.
 
 Prefer:
 
@@ -786,16 +797,25 @@ Sources:
 
 Level: Should
 
-When a type has a rule, enforce it where the value is made and keep the field private. Everything after that point can trust the type and needn't check again. Offer `TryFrom` or `FromStr`, never an infallible `From` that could build an invalid value.
+When a type has a rule, enforce it where the value is made and keep the field private. Everything after that point can trust the type and needn't check again. Offer `TryFrom` or `FromStr`, never an infallible `From` that could build an invalid value. Deserialising is a constructor too: a plain `#[derive(Deserialize)]` fills in the private field and skips your check.
 
 Prefer:
 
 ```rust
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use serde::Deserialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "u8")]
 pub struct Month(u8);
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct InvalidMonth(pub u8);
+
+impl std::fmt::Display for InvalidMonth {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} is not a month from 1 to 12", self.0)
+    }
+}
 
 impl TryFrom<u8> for Month {
     type Error = InvalidMonth;
@@ -809,6 +829,7 @@ impl TryFrom<u8> for Month {
 }
 ```
 
+- `#[serde(try_from = "u8")]`: Sends JSON through the same check
 - `pub struct Month(u8);`: The field is private, so try_from is the only way in
 - `1..=12 =>`: Checked here and nowhere else
 
@@ -816,6 +837,7 @@ Sources:
 - Microsoft M-STRONG-TYPES-GUARD: [Newtypes guard their invariants](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-STRONG-TYPES-GUARD)
 - Rust project C-VALIDATE: [Functions validate their arguments](https://rust-lang.github.io/api-guidelines/dependability.html#functions-validate-their-arguments-c-validate)
 - Rust project C-STRUCT-PRIVATE: [Structs have private fields](https://rust-lang.github.io/api-guidelines/future-proofing.html#structs-have-private-fields-c-struct-private)
+- Serde try_from: [Container attributes](https://serde.rs/container-attrs.html#try_from)
 - NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
 
 ## API-03 Use an enum where a `bool` would be unclear
@@ -823,7 +845,7 @@ Sources:
 Level: Should
 Checked by: `clippy::fn_params_excessive_bools`, `clippy::struct_excessive_bools`
 
-`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option.
+`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option. Clippy's lints only speak up above three `bool`s, so look out for the first one yourself.
 
 Avoid:
 
@@ -884,6 +906,8 @@ fn longest(words: &[String]) -> usize {
 
 - `&[String]`: Takes a Vec, an array or part of either
 
+Where sources differ: Microsoft goes a step further and recommends `impl AsRef<str>` over `&str`. This guide follows Google and keeps the plain reference: it reads more easily, and the function is compiled once rather than once per type.
+
 Sources:
 - Google: [Accept flexible references for immutable data](https://google.github.io/styleguide/rustguide.html#accept-flexible-references-for-immutable-data)
 - Microsoft M-IMPL-ASREF: [Accept `impl AsRef<>` where feasible](https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-IMPL-ASREF)
@@ -931,6 +955,12 @@ pub struct Pool {
     max: u32,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct MinAboveMax {
+    pub min: u32,
+    pub max: u32,
+}
+
 #[derive(Debug, Default)]
 pub struct PoolBuilder {
     min: u32,
@@ -954,10 +984,10 @@ impl PoolBuilder {
         self
     }
 
-    pub fn build(self) -> Result<Pool, String> {
+    pub fn build(self) -> Result<Pool, MinAboveMax> {
         let max = self.max.unwrap_or(10);
         if self.min > max {
-            return Err(format!("min {} is greater than max {max}", self.min));
+            return Err(MinAboveMax { min: self.min, max });
         }
         Ok(Pool { min: self.min, max })
     }
@@ -966,6 +996,7 @@ impl PoolBuilder {
 
 - `mut self, min: u32`: Takes and returns self, so calls chain
 - `if self.min > max`: Settings are checked together, once, at the end
+- `Result<Pool, MinAboveMax>`: An error of its own, which also needs Display and Error (ERR-05)
 
 Sources:
 - Microsoft M-INIT-BUILDER: [Complex type construction has builders](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-INIT-BUILDER)
@@ -1017,7 +1048,7 @@ Sources:
 ## API-08 Leave room for public types to grow
 
 Level: Consider
-Checked by: `clippy::exhaustive_enums`
+Can be checked by, but off in the setup file: `clippy::exhaustive_enums`
 
 Adding a variant to a public enum, or a field to a public struct, breaks every caller that matched or built it. Use `#[non_exhaustive]` or private fields where you expect growth. Keep third-party types out of your public API for the same reason: their breaking release becomes yours.
 
@@ -1034,7 +1065,7 @@ pub enum Compression {
 
 - `#[non_exhaustive]`: Other crates need a wildcard arm, so a new variant won't break them
 
-Note: Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.
+Exceptions: Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.
 
 Sources:
 - Google: [Apply #[non_exhaustive] to publicly-exposed enums](https://google.github.io/styleguide/rustguide.html#apply-non_exhaustive-to-publicly-exposed-enums)
@@ -1090,7 +1121,7 @@ Let one thing own each value, and let the standard traits behave the way everyon
 
 Level: Should
 
-Shared ownership is often a sign that the design hasn't decided who owns what. Try passing a reference, moving the value, or storing an index into a collection first. Use `Arc` when threads really do share something, and keep it out of public signatures.
+Shared ownership is often a sign that the design hasn't decided who owns what. Try passing a reference, moving the value, or storing an index into a collection first.
 
 Avoid:
 
@@ -1114,18 +1145,20 @@ fn print_title(title: &str) {
 
 - `&str`: Borrows, which is all that printing needs
 
+Exceptions: Use `Arc` when threads really do share something, or when every other design would be harder to follow. Keep it out of public signatures.
+
 Where sources differ: Microsoft recommends that long-lived service types, such as a database client, be cheap to `Clone` through an internal `Arc`. The `Arc` stays hidden inside the type, so the two rules agree.
 
 Sources:
 - Google: [Avoid Rc and Arc](https://google.github.io/styleguide/rustguide.html#avoid-rc-and-arc)
 - Microsoft M-AVOID-WRAPPERS: [Avoid smart pointers and wrappers in APIs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-AVOID-WRAPPERS)
+- Microsoft M-SERVICES-CLONE: [Services are Clone](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-SERVICES-CLONE)
 
 ## OWN-02 Don't clone to quiet the borrow checker
 
 Level: Should
-Checked by: `clippy::redundant_clone`, `clippy::needless_pass_by_value`
 
-A clone you don't need costs time, and it also creates a second copy that can drift from the first. Borrow for a shorter time, or split the struct. Clone when you need an independent copy, or when the borrowed version would be much harder to read.
+A clone you don't need costs time, and it also creates a second copy that can drift from the first. Borrow for a shorter time, or split the struct. No lint catches this reliably, so look for it in review.
 
 Avoid:
 
@@ -1151,6 +1184,8 @@ fn refresh(order: &mut Order) {
 ```
 
 - `order.lines.iter()`: Two different fields, so the borrow checker is happy
+
+Exceptions: Clone when you need an independent copy, or when the borrowed version would be much harder to read.
 
 Sources:
 - Google: [Prefer borrows over deep copies](https://google.github.io/styleguide/rustguide.html#prefer-borrows-over-deep-copies)
@@ -1223,18 +1258,19 @@ impl<W: Write> Journal<W> {
 
 impl<W: Write> Drop for Journal<W> {
     fn drop(&mut self) {
-        if let Some(out) = &mut self.out {
-            if let Err(e) = out.flush() {
-                // Not `eprintln!`, which panics if stderr is closed.
-                let _ = writeln!(io::stderr(), "journal not flushed: {e}");
-            }
+        if let Some(out) = &mut self.out
+            && let Err(e) = out.flush()
+        {
+            // Not `eprintln!`, which panics if stderr is closed.
+            #[expect(clippy::let_underscore_must_use, reason = "drop has nobody to tell")]
+            let _ = writeln!(io::stderr(), "journal not flushed: {e}");
         }
     }
 }
 ```
 
 - `pub fn close(mut self)`: The only place a caller can see the error
-- `let _ = writeln!`: Drop has nobody to return an error to
+- `#[expect(`: ERR-08 forbids this, so the exception gives its reason
 
 Sources:
 - ANSSI LANG-DROP-NO-PANIC: [Do not panic in Drop implementation](https://anssi-fr.github.io/rust-guide/standard.html#LANG-DROP-NO-PANIC)
@@ -1300,6 +1336,8 @@ assert_eq!("warn".parse(), Ok(Level::Warn));
 
 - `impl FromStr for Level`: This is what makes "warn".parse() work
 
+Note: The error is a `String` to keep the example short. ERR-05 shows what a library should return.
+
 Sources:
 - Google: [Implement known standard library traits instead of custom methods](https://google.github.io/styleguide/rustguide.html#implement-known-standard-library-traits-instead-of-custom-methods)
 - Rust project C-CONV-TRAITS: [Conversions use the standard traits From, AsRef, AsMut](https://rust-lang.github.io/api-guidelines/interoperability.html#conversions-use-the-standard-traits-from-asref-asmut-c-conv-traits)
@@ -1309,9 +1347,9 @@ Sources:
 
 The compiler rules out data races. Deadlocks, stalled executors and unbounded queues are still yours to prevent.
 
-## CON-01 Never use data behind a poisoned lock
+## CON-01 Don't carry on with data behind a poisoned lock
 
-Level: Must
+Level: Should
 
 A poisoned `Mutex` means a thread panicked while holding it, so the data may be half-written. Don't recover it with `into_inner()`. Calling `expect` on the lock is the right response: one thread has already hit a bug, and this spreads the stop.
 
@@ -1320,26 +1358,39 @@ Avoid:
 ```rust
 use std::sync::Mutex;
 
-let total = Mutex::new(0);
-let guard = total.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+struct Stats { count: u64, total: u64 }
+
+fn mean(stats: &Mutex<Stats>) -> Option<u64> {
+    let stats = stats.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    stats.total.checked_div(stats.count)
+}
 ```
 
-- `poisoned.into_inner()`: Carries on with a total that may be half updated
+- `poisoned.into_inner()`: The count may be one ahead of the total, so the mean is wrong
 
 Prefer:
 
 ```rust
 use std::sync::Mutex;
 
-let total = Mutex::new(0);
-let guard = total.lock().expect("another thread panicked while updating the total");
+struct Stats { count: u64, total: u64 }
+
+fn mean(stats: &Mutex<Stats>) -> Option<u64> {
+    let stats = stats.lock().expect("a thread panicked while updating the stats");
+    stats.total.checked_div(stats.count)
+}
 ```
 
-- `.expect("another thread panicked while updating the total")`: Stops here, and says why
+- `.expect("a thread panicked while updating the stats")`: Stops here, and says why
+
+Exceptions: You may recover if you first replace the data, or check that it's consistent. Then call `clear_poison`.
+
+Where sources differ: Google says never to reach inside a poisoned lock. The standard library documents recovery for data you have replaced or checked, and that's the exception allowed here.
 
 Sources:
 - Google: [Handling poison](https://google.github.io/styleguide/rustguide.html#handling-poison)
 - Microsoft M-PANIC-IS-STOP: [Panic means 'stop the program'](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP)
+- Rust standard library: [Mutex: poisoning](https://doc.rust-lang.org/std/sync/struct.Mutex.html#poisoning)
 
 ## CON-02 Don't hold a lock across `.await`
 
@@ -1370,9 +1421,14 @@ async fn report(count: &Mutex<u32>) {
 
 - `*count.lock()`: Copies the number out, and unlocks at the end of this line
 
+Exceptions: If the lock has to stay held while you wait, for example around one shared connection, use `tokio::sync::Mutex`. It's slower, so use it only there.
+
+Where sources differ: Oxide advises against Tokio's mutex altogether, because a task cancelled while it holds the lock can leave the data half changed. If you use one, read CON-08.
+
 Sources:
 - Clippy await_holding_lock: [Holding a lock across an await point](https://rust-lang.github.io/rust-clippy/stable/index.html#await_holding_lock)
 - Tokio: [Which kind of mutex should you use?](https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html)
+- Oxide RFD 400: [Dealing with cancel safety in async Rust](https://rfd.shared.oxide.computer/rfd/400)
 
 ## CON-03 Keep blocking work off the async runtime
 
@@ -1393,14 +1449,19 @@ async fn load() -> std::io::Result<String> {
 Prefer:
 
 ```rust
-async fn load() -> std::io::Result<String> {
-    tokio::task::spawn_blocking(|| std::fs::read_to_string("big.json"))
+use std::{fs, io};
+
+async fn load() -> io::Result<String> {
+    tokio::task::spawn_blocking(|| fs::read_to_string("big.json"))
         .await
-        .expect("the read task does not panic and is never aborted")
+        .map_err(io::Error::other)?
 }
 ```
 
 - `spawn_blocking`: Moves the wait to a thread that's meant for it
+- `.map_err(io::Error::other)?`: The task can panic, or be cancelled when the runtime shuts down
+
+Note: For a whole file, `tokio::fs::read_to_string` does this for you.
 
 Sources:
 - Tokio: [spawn_blocking](https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html)
@@ -1409,7 +1470,7 @@ Sources:
 ## CON-04 Make public types and futures `Send`
 
 Level: Should
-Checked by: `clippy::future_not_send`
+Can be checked by, but off in the setup file: `clippy::future_not_send`
 
 Multi-threaded runtimes move tasks between threads, so one `!Send` type makes a whole call chain unusable there. It's easy to lose `Send` by accident, for example by holding an `Rc` across an `.await`. A one-line check at compile time catches it.
 
@@ -1506,13 +1567,154 @@ impl Metrics {
 
 - `&self`: The application decides how many there are
 
+Exceptions: A `static` is fine when a second copy of it would do no harm, such as a cache that only saves time.
+
+Where sources differ: The thread rule cited here is for Chromium, which uses its own task system. Applying it to every library is this guide's judgement.
+
 Sources:
 - Google: [Don’t start new threads through the Rust standard library](https://google.github.io/styleguide/rustguide.html#dont-start-new-threads-through-the-rust-standard-library-chrome)
 - Microsoft M-AVOID-STATICS: [Avoid statics](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-AVOID-STATICS)
 
+## CON-07 Take locks in one fixed order
+
+Level: Should
+
+If one thread holds A and wants B while another holds B and wants A, both wait forever. Nothing panics and nothing is logged. Pick an order, such as the lowest id first, and take every pair of locks that way. Better still, hold one lock at a time, or put the data that changes together behind a single lock.
+
+Avoid:
+
+```rust
+use std::sync::Mutex;
+
+struct Account { id: u32, cents: Mutex<u64> }
+
+fn can_merge(a: &Account, b: &Account, limit: u64) -> bool {
+    let a = a.cents.lock().expect("balance lock poisoned");
+    let b = b.cents.lock().expect("balance lock poisoned");
+    a.checked_add(*b).is_some_and(|sum| sum <= limit)
+}
+```
+
+- `let b`: Stuck forever if another thread calls this with the two swapped
+
+Prefer:
+
+```rust
+use std::sync::Mutex;
+
+struct Account { id: u32, cents: Mutex<u64> }
+
+fn can_merge(a: &Account, b: &Account, limit: u64) -> bool {
+    assert_ne!(a.id, b.id, "can't merge an account with itself");
+    let (low, high) = if a.id < b.id { (a, b) } else { (b, a) };
+    let low = low.cents.lock().expect("balance lock poisoned");
+    let high = high.cents.lock().expect("balance lock poisoned");
+    low.checked_add(*high).is_some_and(|sum| sum <= limit)
+}
+```
+
+- `assert_ne!(a.id, b.id`: Locking the same account twice would also never return
+- `if a.id < b.id`: Every caller locks the lowest id first
+
+Sources:
+- CERT CON35-C: [Avoid deadlock by locking in a predefined order](https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/concurrency-con/con35-c)
+
+## CON-08 Know what's lost when a future is dropped
+
+Level: Must
+
+Dropping a future stops it at its last `.await`, with the work half done. `select!` drops the branches that lose, and `timeout` drops what it was waiting for. Some calls can be dropped and started again without loss, such as `recv` on a Tokio channel. Others can't: `read_exact` and `write_all` forget how far they got. Look for "Cancel safety" in the documentation, or create the future once and keep polling it.
+
+Avoid:
+
+```rust
+use std::{io, time::Duration};
+use tokio::io::{AsyncRead, AsyncReadExt};
+
+async fn read_frame(mut input: impl AsyncRead + Unpin) -> io::Result<[u8; 4]> {
+    let mut frame = [0; 4];
+    loop {
+        tokio::select! {
+            done = input.read_exact(&mut frame) => return done.map(|_| frame),
+            () = tokio::time::sleep(Duration::from_secs(1)) => println!("still waiting"),
+        }
+    }
+}
+```
+
+- `input.read_exact(&mut frame)`: Starts again on every turn, so bytes already read are lost
+
+Prefer:
+
+```rust
+use std::{io, time::Duration};
+use tokio::io::{AsyncRead, AsyncReadExt};
+
+async fn read_frame(mut input: impl AsyncRead + Unpin) -> io::Result<[u8; 4]> {
+    let mut frame = [0; 4];
+    {
+        let mut read = std::pin::pin!(input.read_exact(&mut frame));
+        loop {
+            tokio::select! {
+                done = &mut read => break done?,
+                () = tokio::time::sleep(Duration::from_secs(1)) => println!("still waiting"),
+            };
+        }
+    };
+    Ok(frame)
+}
+```
+
+- `pin!(input.read_exact(&mut frame))`: Created once, before the loop
+- `&mut read`: Carries on with the same read, so nothing is lost
+
+Sources:
+- Tokio: [select!: cancellation safety](https://docs.rs/tokio/latest/tokio/macro.select.html#cancellation-safety)
+- Oxide RFD 400: [Dealing with cancel safety in async Rust](https://rfd.shared.oxide.computer/rfd/400)
+
+## CON-09 Put a time limit on every wait for the outside world
+
+Level: Should
+
+A server that accepts your connection and then says nothing can hold a task, its memory and its connection forever. Enough of those and your service stops too. Choose the limit from how long the other side normally takes, and treat running out of time as an ordinary error. Before you retry, check that doing the work twice does no harm.
+
+Avoid:
+
+```rust
+use tokio::net::TcpStream;
+
+async fn connect(address: &str) -> io::Result<TcpStream> {
+    TcpStream::connect(address).await
+}
+```
+
+- `.await`: Could wait for minutes, and you didn't choose how long
+
+Prefer:
+
+```rust
+use std::time::Duration;
+use tokio::{net::TcpStream, time::timeout};
+
+/// Nearly every connection is made within 200 ms.
+const CONNECT_LIMIT: Duration = Duration::from_secs(2);
+
+async fn connect(address: &str) -> io::Result<TcpStream> {
+    timeout(CONNECT_LIMIT, TcpStream::connect(address)).await?
+}
+```
+
+- `.await?`: Too slow becomes an `io::Error` of the kind `TimedOut`
+
+Note: A timeout drops the future it was waiting for (see CON-08). It also can't interrupt blocking code, because it only gets a turn when the task yields.
+
+Sources:
+- Amazon Web Services: [Timeouts, retries, and backoff with jitter](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter)
+- Tokio: [timeout](https://docs.rs/tokio/latest/tokio/time/fn.timeout.html)
+
 # Secrets and untrusted input
 
-Memory safety doesn't stop leaked keys, injected commands or exhausted memory.
+Memory safety doesn't stop leaked keys, injected commands, stolen files or exhausted memory.
 
 ## SEC-01 Keep secrets out of `Debug`, `Display` and logs
 
@@ -1616,6 +1818,7 @@ fn list(dir: &str) -> std::io::Result<std::process::Output> {
 - `.arg(dir)`: Passed as one argument, with no shell to interpret it
 
 Sources:
+- CISA and the FBI: [Eliminating OS command injection vulnerabilities](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-os-command-injection-vulnerabilities)
 - Safety-Critical Rust Consortium gui_a3PpM90Fppwh: [Prevent OS command injection](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/program-structure-and-compilation/index.html)
 - NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
 
@@ -1699,7 +1902,7 @@ Sources:
 
 Level: Must
 
-The standard `HashMap` is seeded randomly so that an attacker can't pick keys that all collide and stall your server. Faster hashers such as `FxHash` drop that protection. Use them only for keys your own program creates, and only after measuring.
+The standard `HashMap` is seeded randomly so that an attacker can't pick keys that all collide and stall your server. Faster hashers such as `FxHash` drop that protection.
 
 Prefer:
 
@@ -1712,9 +1915,90 @@ let mut headers: HashMap<String, String> = HashMap::new();
 
 - `HashMap::new()`: Randomly seeded, so an attacker can't choose keys that collide
 
+Exceptions: A faster hasher is fine for keys that only your own program creates, once you've measured that it helps.
+
 Sources:
 - Microsoft M-FAST-HASHER: [Use a fast hasher where possible](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-FAST-HASHER)
 - Rust standard library: [HashMap: resistance against HashDoS attacks](https://doc.rust-lang.org/std/collections/struct.HashMap.html)
+
+## SEC-07 Never join a path from input without checking it
+
+Level: Must
+
+`join` doesn't keep you inside the folder you started from. If the second part is absolute it replaces the first, and `..` climbs out. The safest name is one you make up: store the file under a random id and keep the user's name in a database. If you must use their name, accept only plain parts.
+
+Avoid:
+
+```rust
+use std::path::{Path, PathBuf};
+
+fn upload(name: &str) -> PathBuf {
+    Path::new("/srv/uploads").join(name)
+}
+```
+
+- `.join(name)`: Given "/etc/passwd", this returns /etc/passwd
+
+Prefer:
+
+```rust
+use std::path::{Component, Path, PathBuf};
+
+fn upload(name: &str) -> Option<PathBuf> {
+    let name = Path::new(name);
+    let plain = name.components().all(|part| matches!(part, Component::Normal(_)));
+    let empty = name.components().next().is_none();
+    (plain && !empty).then(|| Path::new("/srv/uploads").join(name))
+}
+```
+
+- `Component::Normal(_)`: Refuses "..", an absolute path and a Windows drive
+
+Note: This checks the text of the path, not the disk. A symbolic link inside the folder can still lead out of it, so don't let users create links there.
+
+Sources:
+- CISA and the FBI: [Eliminating directory traversal vulnerabilities in software](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-directory-traversal-vulnerabilities-software)
+- Rust standard library: [Path::join](https://doc.rust-lang.org/std/path/struct.Path.html#method.join)
+- NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
+
+## SEC-08 Bind values in SQL, never format them in
+
+Level: Must
+
+A value pasted into a query becomes part of the query. Give the database the SQL and the values separately, and it treats the values as data whatever they contain. Don't try to clean the input instead: CISA and the FBI call that brittle and often possible to bypass. Every common Rust database crate can bind values.
+
+Avoid:
+
+```rust
+use rusqlite::{Connection, Result};
+
+fn count(db: &Connection, name: &str) -> Result<i64> {
+    let sql = format!("SELECT COUNT(*) FROM users WHERE name = '{name}'");
+    db.query_row(&sql, [], |row| row.get(0))
+}
+```
+
+- `'{name}'`: Given x' OR '1'='1, this counts every user
+
+Prefer:
+
+```rust
+use rusqlite::{Connection, Result};
+
+fn count(db: &Connection, name: &str) -> Result<i64> {
+    let sql = "SELECT COUNT(*) FROM users WHERE name = ?1";
+    db.query_row(sql, [name], |row| row.get(0))
+}
+```
+
+- `?1`: A place for the value, which the query can't be changed through
+- `[name]`: Sent beside the SQL, not inside it
+
+Note: Table and column names can't be bound. If a user picks one, look it up in a fixed list.
+
+Sources:
+- CISA and the FBI: [Eliminating SQL injection vulnerabilities in software](https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-sql-injection-vulnerabilities-software)
+- NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
 
 # Foreign function interface
 
@@ -1781,7 +2065,7 @@ Sources:
 Level: Must
 Checked by: `improper_ctypes_definitions`
 
-Rust doesn't promise a layout for ordinary structs, so mark shared ones `#[repr(C)]`. Use `c_int` and `c_long` from `std::ffi` rather than guessing that `long` is 64 bits, because on Windows it isn't. Don't pass a type that implements `Drop` by value.
+Rust doesn't promise a layout for ordinary structs, so mark shared ones `#[repr(C)]`. Use `c_int` and `c_long` from `std::ffi` rather than guessing that `long` is 64 bits, because on Windows it isn't. Don't pass a type that implements `Drop` by value. To let C find a function by its name, mark it `#[unsafe(no_mangle)]`. It's `unsafe` because two functions with the same name would clash, so give yours a prefix.
 
 Prefer:
 
@@ -1818,7 +2102,8 @@ Avoid:
 pub enum Mode { Read = 0, Write = 1 }
 
 // If C passes 7, this is undefined behaviour before the first line runs.
-pub extern "C" fn open(mode: Mode) {}
+#[unsafe(no_mangle)]
+pub extern "C" fn mylib_open(mode: Mode) {}
 ```
 
 - `mode: Mode`: C can send any number, and only 0 and 1 are valid here
@@ -1843,7 +2128,8 @@ impl TryFrom<c_int> for Mode {
     }
 }
 
-pub extern "C" fn open(mode: c_int) -> c_int {
+#[unsafe(no_mangle)]
+pub extern "C" fn mylib_open(mode: c_int) -> c_int {
     match Mode::try_from(mode) {
         Ok(_mode) => 0,
         Err(_) => -1,
@@ -1853,6 +2139,8 @@ pub extern "C" fn open(mode: c_int) -> c_int {
 
 - `mode: c_int`: Any number is a valid c_int
 - `other => Err(other),`: The 7 ends up here, not in undefined behaviour
+
+Where sources differ: ANSSI also accepts these types when the other side gives a strong guarantee that the value is valid. This guide asks you to convert every time, because the check is cheap and the C code can change.
 
 Sources:
 - ANSSI FFI-NOENUM: [Do not use incoming Rust enum at FFI boundary](https://anssi-fr.github.io/rust-guide/unsafe/ffi.html#FFI-NOENUM)
@@ -1878,7 +2166,8 @@ use std::slice;
 ///
 /// If `data` is not null, it must point to `len` initialised bytes that
 /// nothing writes to during the call, and `len` must not exceed `isize::MAX`.
-pub unsafe extern "C" fn checksum(data: *const u8, len: usize) -> u32 {
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mylib_checksum(data: *const u8, len: usize) -> u32 {
     if data.is_null() {
         return 0;
     }
@@ -1907,6 +2196,7 @@ Prefer:
 ```rust
 pub struct Engine { speed: u32 }
 
+#[unsafe(no_mangle)]
 pub extern "C" fn engine_new() -> *mut Engine {
     Box::into_raw(Box::new(Engine { speed: 0 }))
 }
@@ -1914,6 +2204,7 @@ pub extern "C" fn engine_new() -> *mut Engine {
 /// # Safety
 ///
 /// `engine` must be null, or come from `engine_new` and not be freed yet.
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_free(engine: *mut Engine) {
     if !engine.is_null() {
         // SAFETY: by contract it came from `Box::into_raw` and is still live.
@@ -1949,6 +2240,7 @@ fn work(input: c_int) -> c_int {
 }
 
 /// Returns the result, or -1 if the library hit a bug.
+#[unsafe(no_mangle)]
 pub extern "C" fn mylib_work(input: c_int) -> c_int {
     panic::catch_unwind(|| work(input)).unwrap_or(-1)
 }
@@ -2153,7 +2445,7 @@ Sources:
 
 ## TOOL-03 Format with `rustfmt` and stop discussing it
 
-Level: Must
+Level: Should
 Checked by: `cargo fmt --check`
 
 Formatted code gives smaller diffs and shorter reviews. Stay close to the defaults. Save `#[rustfmt::skip]` for tables and matrices that are aligned by hand.
@@ -2171,7 +2463,7 @@ Sources:
 Level: Should
 Checked by: `clippy::allow_attributes`, `clippy::allow_attributes_without_reason`
 
-`#[allow]` stays behind long after the problem has gone. `#[expect]` warns when the lint no longer fires, so it removes itself from your code. Keep `#[allow]` for macros and for code that only some targets compile.
+`#[allow]` stays behind long after the problem has gone. `#[expect]` warns when the lint no longer fires, so it removes itself from your code.
 
 Avoid:
 
@@ -2191,6 +2483,8 @@ fn draw(a: u8, b: u8, c: u8, d: u8, e: u8, f: u8, g: u8, h: u8) {}
 
 - `#[expect(`: Warns you once it's no longer needed
 - `reason =`: Saves the next reader from guessing
+
+Exceptions: Keep `#[allow]` for macros and for code that only some targets compile, where the lint doesn't always fire.
 
 Sources:
 - Microsoft M-LINT-OVERRIDE-EXPECT: [Lint overrides should use `#[expect]`](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-LINT-OVERRIDE-EXPECT)
@@ -2260,7 +2554,7 @@ The compiler proves that your types fit. Tests show that the behaviour is right.
 
 Level: Should
 
-Tests in `tests/` can only see what your users see, so they survive refactoring. When a test could be written as either a unit or an integration test, choose the integration test. Keep unit tests for private logic that's hard to reach from outside.
+Tests in `tests/` can only see what your users see, so they survive refactoring. When a test could be written as either a unit or an integration test, choose the integration test.
 
 Prefer:
 
@@ -2277,6 +2571,8 @@ fn printing_then_parsing_gives_the_same_value() {
 
 - `use parser::{parse, print};`: Sees only what your users see
 
+Exceptions: Keep unit tests for private logic that's hard to reach from outside.
+
 Sources:
 - Microsoft M-INTEGRATION-TESTS: [Integration tests live under `tests/`](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-INTEGRATION-TESTS)
 - NIST PW.8.2: [Scope, design and perform the testing, and record the results](https://csrc.nist.gov/pubs/sp/800/218/final)
@@ -2285,7 +2581,7 @@ Sources:
 
 Level: Should
 
-A test that repeats a constant, or recomputes the answer the same way, passes when both are wrong. Check something that must hold whatever the implementation: a round trip, an order, a total. This is the most common fault in generated tests.
+A test that repeats a constant, or recomputes the answer the same way, passes when both are wrong. Check something that must hold whatever the implementation: a round trip, an order, a total. The `proptest` crate tries such a property on many random values, and shrinks a failing one to its simplest form. Agents often write tests that only repeat the code, so look for them in review.
 
 Avoid:
 
@@ -2314,9 +2610,9 @@ Sources:
 ## TEST-03 Make time, files and the network replaceable
 
 Level: Should
-Checked by: `clippy::disallowed_methods`
+Can be checked by, but off in the setup file: `clippy::disallowed_methods`
 
-You can't test a timeout by waiting for it. Take `impl Read` rather than a path, and an instant rather than calling `now()` inside. The logic becomes a plain function, and the I/O sits at the edge.
+You can't test a timeout by waiting for it. Take `impl Read` rather than a path, and an instant rather than calling `now()` inside. The logic becomes a plain function, and the I/O sits at the edge. The lint works from a list you write in `clippy.toml`. The Setup page has a first entry.
 
 Avoid:
 
@@ -2407,7 +2703,7 @@ Most code is read by someone who didn't write it. More and more often, that read
 
 ## DOC-01 Follow Rust's naming conventions exactly
 
-Level: Must
+Level: Should
 Checked by: `nonstandard_style`, `clippy::wrong_self_convention`
 
 Names carry meaning here. `as_` is free, `to_` costs something, and `into_` consumes the value. Getters have no `get_` prefix. Readers rely on this without checking, so a name that breaks the pattern misleads them.
@@ -2445,9 +2741,35 @@ Sources:
 ## DOC-02 Choose names that say something
 
 Level: Should
-Checked by: `clippy::module_name_repetitions`
+Can be checked by, but off in the setup file: `clippy::module_name_repetitions`
 
-`Manager`, `Service` and `Factory` add length without meaning. Name the thing for what it is, such as `Bookings`. Let the module path do its share: `booking::Id`, not `booking::BookingId`. Avoid abbreviations an outsider wouldn't know.
+`Manager`, `Service` and `Factory` add length without meaning. Name the thing for what it is, such as `Bookings`. Let the module path do its share: `booking::Id`, not `booking::BookingId`. Abbreviate only what any Rust developer would recognise, such as `Fn` or `Addr`.
+
+Avoid:
+
+```rust
+pub mod booking {
+    pub struct BookingManager;
+    pub struct BookingId(u64);
+}
+```
+
+- `BookingManager`: Manages them how? The name doesn't say
+- `BookingId(u64)`: Callers read booking::BookingId
+
+Prefer:
+
+```rust
+pub mod booking {
+    pub struct Calendar;
+    pub struct Id(u64);
+}
+```
+
+- `Calendar`: Says what it is
+- `Id(u64)`: Callers read booking::Id
+
+Where sources differ: Microsoft prefers abbreviations, such as `CallbackFn` over `CallbackFunction`. Google says not to abbreviate unless the short form is widely known. This guide follows Google.
 
 Sources:
 - Microsoft M-WEASEL-WORDS: [Names are free of weasel words](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-WEASEL-WORDS)
@@ -2457,7 +2779,8 @@ Sources:
 ## DOC-03 Document every public item in the standard layout
 
 Level: Should
-Checked by: `missing_docs`, `clippy::missing_errors_doc`, `clippy::missing_panics_doc`
+Checked by: `clippy::missing_errors_doc`, `clippy::missing_panics_doc`
+Can be checked by, but off in the setup file: `missing_docs`
 
 Start with one short sentence, because it's the one shown in lists. Then add `# Examples`, `# Errors`, `# Panics` and `# Safety` where they apply. Editors, docs.rs and language models all look for those headings.
 
@@ -2518,7 +2841,7 @@ use std::time::Duration;
 ///
 /// The job can take 20 hours at month end. Below 24 hours we'd give up on
 /// requests that were going to succeed.
-const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(60 * 60 * 24);
+const UPSTREAM_TIMEOUT: Duration = Duration::from_hours(24);
 ```
 
 - `The job can take 20 hours at month end.`: Now a reader knows what breaks if they lower it
@@ -2558,6 +2881,7 @@ pub use db::Connection;
 Sources:
 - Microsoft M-SINGLE-ITEM-PATH: [Items are only visible through one path](https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-SINGLE-ITEM-PATH)
 - Microsoft M-NO-GLOB-REEXPORTS: [Don't glob re-export items](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-NO-GLOB-REEXPORTS)
+- Microsoft M-NO-PRELUDE: [Don't define preludes](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-NO-PRELUDE)
 - Google: [Don’t use glob imports](https://google.github.io/styleguide/rustguide.html#dont-use-glob-imports)
 
 ## DOC-06 Use macros last
@@ -2572,14 +2896,16 @@ Sources:
 - Microsoft M-MACRO-LAST-RESORT: [Macros are a last resort](https://microsoft.github.io/rust-guidelines/guidelines/macros/index.html#M-MACRO-LAST-RESORT)
 - Google: [Macros](https://google.github.io/styleguide/rustguide.html#macros)
 - Microsoft M-EXAMPLE-OVER-PROC: [Prefer 'macros by example' over proc macros](https://microsoft.github.io/rust-guidelines/guidelines/macros/index.html#M-EXAMPLE-OVER-PROC)
+- Safety-Critical Rust Consortium gui_h0uG1C9ZjryA: [Shall not use Declarative Macros](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/macros/index.html)
+- Safety-Critical Rust Consortium gui_66FSqzD55VRZ: [Procedural macros should not be used](https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/macros/index.html)
 
 # Performance
 
-Measure first. Then fix allocation, which is usually the cause.
+Measure first. When something is slow, allocation is often the cause.
 
 ## PERF-01 Measure before you optimise
 
-Level: Must
+Level: Should
 
 Guesses about speed are often wrong, and optimised code is harder to read. Find the hot path with a profiler, write a benchmark for it, then change it. This matters most before you write `unsafe` for speed, because then you're trading safety for a number you need to have seen.
 
@@ -2600,7 +2926,6 @@ Sources:
 ## PERF-02 Reserve space when you know the size
 
 Level: Should
-Checked by: `clippy::vec_init_then_push`
 
 A growing `Vec` reallocates and copies itself several times. `collect()` uses the iterator's size hint and reserves for you. Otherwise use `with_capacity`. In a loop, clear and reuse one buffer rather than creating a new one each time.
 
@@ -2632,7 +2957,6 @@ Sources:
 ## PERF-03 Choose clear iteration over clever chains
 
 Level: Should
-Checked by: `clippy::needless_range_loop`, `clippy::needless_collect`
 
 Iterator chains and loops compile to much the same code, so choose whichever reads better. A short `filter` and `map` is clear. Once a chain needs `fold` with a tuple, or several nested closures, write the loop.
 
@@ -2662,8 +2986,35 @@ Sources:
 ## PERF-04 Keep logging out of hot loops
 
 Level: Should
+Can be checked by, but off in the setup file: `clippy::print_stdout`
 
 Formatting a message costs something even when nobody reads it. Log once per request or batch rather than once per item, pass values as fields rather than building a string, and don't leave `println!` in a library.
+
+Avoid:
+
+```rust
+fn send_all(messages: &[String]) {
+    for message in messages {
+        println!("{}", format!("sending {message}"));
+    }
+}
+```
+
+- `println!`: One line per message, whether or not anyone wants it
+- `format!("sending {message}")`: Allocates a string on every turn
+
+Prefer:
+
+```rust
+fn send_all(messages: &[String]) {
+    tracing::info!(count = messages.len(), "sending batch");
+    for message in messages {
+        // … send it …
+    }
+}
+```
+
+- `count = messages.len()`: A field you can search on, and one event per batch
 
 Sources:
 - Microsoft M-LOG-OVERHEAD: [Library telemetry does not tank performance](https://microsoft.github.io/rust-guidelines/guidelines/performance/index.html#M-LOG-OVERHEAD)
@@ -2687,7 +3038,7 @@ Sources:
 
 Level: Must
 
-Put the exact commands in `AGENTS.md`, and require them to pass before work counts as finished. A rule with a lint behind it is followed. A rule in prose is followed most of the time.
+Put the exact commands in `AGENTS.md`, and require them to pass before work counts as finished. A lint can't be forgotten. A rule in prose can.
 
 Prefer:
 

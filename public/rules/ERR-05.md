@@ -43,7 +43,7 @@ pub fn read_config(path: &Path) -> Result<String, ReadConfigError> {
 - `path: PathBuf,`: Says which file, which io::Error doesn't
 - `Some(&self.source)`: Keeps the original error for whoever logs it
 
-Where sources differ: Microsoft asks for situation-specific structs that also capture a backtrace. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.
+Where sources differ: Microsoft asks for situation-specific structs that also capture a backtrace, and accepts a single error type in a simple crate. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.
 
 Sources:
 - Microsoft M-ERRORS-CANONICAL-STRUCTS: [Errors are canonical structs](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-ERRORS-CANONICAL-STRUCTS)

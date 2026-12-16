@@ -139,24 +139,26 @@ Put only the operation that needs it inside the block. A long block hides which 
 
 ### Avoid
 ```rust
-# fn checked_len(v: &[u8]) -> usize { v.len().min(2) }
-# let v = [1u8, 2, 3];
-// SAFETY: `checked_len` never exceeds `v.len()`.
-let head = unsafe { v.get_unchecked(..checked_len(&v)) };
-# assert_eq!(head, [1, 2]);
+# let v = b"abc";
+// SAFETY: `v` is not empty, so index 0 is in bounds.
+let (first, text) = unsafe { (*v.get_unchecked(0), std::str::from_utf8_unchecked(v)) };
+# assert_eq!((first, text), (b'a', "abc"));
 ```
-> `checked_len(&v)` Runs inside the block, so a reviewer has to check it too
+> `from_utf8_unchecked(v)` Also needs valid UTF-8, which the comment doesn't mention
 
 ### Prefer
 ```rust
-# fn checked_len(v: &[u8]) -> usize { v.len().min(2) }
-# let v = [1u8, 2, 3];
-let len = checked_len(&v);
-// SAFETY: `checked_len` never exceeds `v.len()`.
-let head = unsafe { v.get_unchecked(..len) };
-# assert_eq!(head, [1, 2]);
+# fn main() -> Result<(), std::str::Utf8Error> {
+# let v = b"abc";
+// SAFETY: `v` is not empty, so index 0 is in bounds.
+let first = unsafe { *v.get_unchecked(0) };
+let text = std::str::from_utf8(v)?;
+# assert_eq!((first, text), (b'a', "abc"));
+# Ok(())
+# }
 ```
-> `unsafe { v.get_unchecked(..len) }` Only the operation that needs it is inside
+> `unsafe { *v.get_unchecked(0) }` One operation, and the comment covers all of it
+> `from_utf8(v)?` On its own it had no proof, so now it's checked
 
 ## UNS-06 Run Miri on all unsafe code
 level: must
@@ -173,14 +175,14 @@ cargo +nightly miri test
 > `miri test` Runs your tests in an interpreter that reports undefined behaviour
 
 ### Note
-Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable.
+Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable. It can't run most foreign code, so test calls into C with AddressSanitizer as well.
 
 ## UNS-07 Don't implement `Send` or `Sync` by hand
 level: should
-enforce: clippy::non_send_fields_in_send_ty
+optional: clippy::non_send_fields_in_send_ty
 sources: anssi:LANG-SYNC-TRAITS, microsoft:M-UNSAFE
 
-The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it. If you're building a real synchronisation primitive, justify the implementation in writing.
+The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it.
 
 ### Avoid
 ```rust
@@ -201,6 +203,9 @@ struct Shared(Arc<u32>);
 # assert_send::<Shared>();
 ```
 > `Arc<u32>` Already Send, so there's nothing to promise
+
+### Except
+A real synchronisation primitive, or a wrapper around a foreign handle, may need one. Justify it in writing, as UNS-02 asks.
 
 ## UNS-08 Never create uninitialised values
 level: must

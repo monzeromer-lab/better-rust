@@ -16,6 +16,7 @@ fn work(input: c_int) -> c_int {
 }
 
 /// Returns the result, or -1 if the library hit a bug.
+#[unsafe(no_mangle)]
 pub extern "C" fn mylib_work(input: c_int) -> c_int {
     panic::catch_unwind(|| work(input)).unwrap_or(-1)
 }

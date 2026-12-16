@@ -16,7 +16,8 @@ use std::slice;
 ///
 /// If `data` is not null, it must point to `len` initialised bytes that
 /// nothing writes to during the call, and `len` must not exceed `isize::MAX`.
-pub unsafe extern "C" fn checksum(data: *const u8, len: usize) -> u32 {
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mylib_checksum(data: *const u8, len: usize) -> u32 {
     if data.is_null() {
         return 0;
     }

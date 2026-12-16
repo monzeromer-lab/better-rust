@@ -25,6 +25,8 @@ fn longest(words: &[String]) -> usize {
 
 - `&[String]`: Takes a Vec, an array or part of either
 
+Where sources differ: Microsoft goes a step further and recommends `impl AsRef<str>` over `&str`. This guide follows Google and keeps the plain reference: it reads more easily, and the function is compiled once rather than once per type.
+
 Sources:
 - Google: [Accept flexible references for immutable data](https://google.github.io/styleguide/rustguide.html#accept-flexible-references-for-immutable-data)
 - Microsoft M-IMPL-ASREF: [Accept `impl AsRef<>` where feasible](https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-IMPL-ASREF)

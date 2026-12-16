@@ -22,7 +22,7 @@ use std::time::Duration;
 ///
 /// The job can take 20 hours at month end. Below 24 hours we'd give up on
 /// requests that were going to succeed.
-const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(60 * 60 * 24);
+const UPSTREAM_TIMEOUT: Duration = Duration::from_hours(24);
 ```
 
 - `The job can take 20 hours at month end.`: Now a reader knows what breaks if they lower it

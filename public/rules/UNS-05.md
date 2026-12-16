@@ -8,21 +8,22 @@ Put only the operation that needs it inside the block. A long block hides which 
 Avoid:
 
 ```rust
-// SAFETY: `checked_len` never exceeds `v.len()`.
-let head = unsafe { v.get_unchecked(..checked_len(&v)) };
+// SAFETY: `v` is not empty, so index 0 is in bounds.
+let (first, text) = unsafe { (*v.get_unchecked(0), std::str::from_utf8_unchecked(v)) };
 ```
 
-- `checked_len(&v)`: Runs inside the block, so a reviewer has to check it too
+- `from_utf8_unchecked(v)`: Also needs valid UTF-8, which the comment doesn't mention
 
 Prefer:
 
 ```rust
-let len = checked_len(&v);
-// SAFETY: `checked_len` never exceeds `v.len()`.
-let head = unsafe { v.get_unchecked(..len) };
+// SAFETY: `v` is not empty, so index 0 is in bounds.
+let first = unsafe { *v.get_unchecked(0) };
+let text = std::str::from_utf8(v)?;
 ```
 
-- `unsafe { v.get_unchecked(..len) }`: Only the operation that needs it is inside
+- `unsafe { *v.get_unchecked(0) }`: One operation, and the comment covers all of it
+- `from_utf8(v)?`: On its own it had no proof, so now it's checked
 
 Sources:
 - Chromium (Google): [Using unsafe code in first-party Chromium code](https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md)

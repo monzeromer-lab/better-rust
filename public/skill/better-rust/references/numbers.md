@@ -5,7 +5,7 @@ Safe Rust still lets arithmetic wrap and indexing panic. Choose the behaviour in
 ## NUM-01 Say what happens on overflow
 
 Level: Must
-Checked by: `clippy::arithmetic_side_effects`
+Can be checked by, but off in the setup file: `clippy::arithmetic_side_effects`
 
 By default `+` panics in a debug build and wraps silently in a release build, so your tests and your users see different programs. Where a value can reach the limit, pick the behaviour by name: `checked_`, `saturating_`, `wrapping_` or `overflowing_`.
 
@@ -89,9 +89,9 @@ Sources:
 ## NUM-04 Use `get` or iterators instead of unchecked indexing
 
 Level: Should
-Checked by: `clippy::indexing_slicing`, `clippy::string_slice`
+Can be checked by, but off in the setup file: `clippy::indexing_slicing`, `clippy::string_slice`
 
-`v[i]` panics when `i` is out of range, and slicing a `str` panics inside a multi-byte character. If the index comes from input, use `get` and handle `None`. If you're walking the whole collection, iterate. Plain indexing is fine when the bound has just been checked.
+`v[i]` panics when `i` is out of range, and slicing a `str` panics inside a multi-byte character. If the index comes from input, use `get` and handle `None`. If you're walking the whole collection, iterate.
 
 Avoid:
 
@@ -113,15 +113,17 @@ fn field<'a>(row: &[&'a str], column: usize) -> Option<&'a str> {
 
 - `row.get(column)`: A short row gives None
 
+Exceptions: Plain indexing is fine when the bound has just been checked, in the same function.
+
 Sources:
 - ANSSI LANG-ARRINDEXING: [Test properly array indexing or use the get method](https://anssi-fr.github.io/rust-guide/errors.html#LANG-ARRINDEXING)
 
-## NUM-05 Rule out division by zero before you divide
+## NUM-05 Rule out a bad divisor before you divide
 
 Level: Should
-Checked by: `clippy::arithmetic_side_effects`
+Can be checked by, but off in the setup file: `clippy::arithmetic_side_effects`
 
-Integer `/` and `%` panic on a zero divisor. Use `checked_div`, or take a `NonZero` type so the check happens once, where the value enters the program.
+Integer `/` and `%` panic on a zero divisor. With signed numbers, dividing the smallest value by -1 panics too, even in a release build, because the answer doesn't fit. `checked_div` handles both. For unsigned numbers you can take a `NonZero` type instead, so the check happens once, where the value enters the program.
 
 Prefer:
 

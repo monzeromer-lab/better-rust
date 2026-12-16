@@ -6,9 +6,9 @@
     "chapter": "Errors and panics",
     "why": "I/O, parsing, network replies and anything a user typed can fail while your code is correct. Those failures belong in the return type, where the caller has to deal with them. Use `Option` when the only useful answer is \"there isn't one\".",
     "checked_by": [
-      "clippy::unwrap_used",
-      "clippy::panic_in_result_fn"
+      "clippy::unwrap_used"
     ],
+    "optional_checks": [],
     "avoid": "fn read_port(raw: &str) -> u16 {\n    raw.parse().unwrap()\n}",
     "avoid_remarks": [
       {
@@ -23,6 +23,7 @@
         "remark": "The caller can see that this can fail, and how"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -61,6 +62,7 @@
     "checked_by": [
       "clippy::unwrap_used"
     ],
+    "optional_checks": [],
     "avoid": "const MAX_FEATURES: usize = 200;\n\nfn load(names: &[String]) -> Vec<String> {\n    let checked: Result<_, String> = if names.len() > MAX_FEATURES {\n        Err(\"too many features\".into())\n    } else {\n        Ok(names.to_vec())\n    };\n    checked.unwrap()\n}",
     "avoid_remarks": [
       {
@@ -79,7 +81,8 @@
         "remark": "Replaced only once the new set has passed"
       }
     ],
-    "note": null,
+    "exceptions": null,
+    "note": "The error is a `String` to keep the example short. ERR-05 shows what a library should return.",
     "sources_differ": null,
     "sources": [
       {
@@ -111,6 +114,7 @@
     "checked_by": [
       "clippy::missing_panics_doc"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "/// Splits `total` into `parts` near-equal shares.\n///\n/// # Panics\n///\n/// Panics if `parts` is zero, which is a bug in the caller.\nfn split(total: u32, parts: u32) -> Vec<u32> {\n    assert!(parts > 0, \"split called with zero parts (total {total})\");\n    (0..parts).map(|i| total / parts + u32::from(i < total % parts)).collect()\n}",
@@ -124,8 +128,9 @@
         "remark": "The value that helps you find the bug"
       }
     ],
+    "exceptions": null,
     "note": null,
-    "sources_differ": "ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here.",
+    "sources_differ": "ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here. It still says that a library should never use anything that can panic. In high-assurance code, follow that stricter advice and return an error.",
     "sources": [
       {
         "organisation": "Microsoft",
@@ -162,6 +167,7 @@
     "checked_by": [
       "clippy::unwrap_used"
     ],
+    "optional_checks": [],
     "avoid": "let mut parts = \"a,b\".split(',');\nlet first = parts.next().unwrap();",
     "avoid_remarks": [
       {
@@ -176,6 +182,7 @@
         "remark": "The reason it can't fail, where you'll see it if it does"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -206,6 +213,7 @@
     "chapter": "Errors and panics",
     "why": "A library's error is part of its API. Implement `std::error::Error` and `Display`, keep the type `Send + Sync + 'static`, and expose the cause through `source()`. Prefer one error per situation over a single enum for the whole crate, so a function's signature says what can actually go wrong in it.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "use std::path::{Path, PathBuf};\nuse std::{error, fmt, fs, io};\n\n#[derive(Debug)]\npub struct ReadConfigError {\n    path: PathBuf,\n    source: io::Error,\n}\n\nimpl ReadConfigError {\n    /// The file that could not be read.\n    pub fn path(&self) -> &Path {\n        &self.path\n    }\n}\n\nimpl fmt::Display for ReadConfigError {\n    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {\n        write!(f, \"could not read config {}\", self.path.display())\n    }\n}\n\nimpl error::Error for ReadConfigError {\n    fn source(&self) -> Option<&(dyn error::Error + 'static)> {\n        Some(&self.source)\n    }\n}\n\npub fn read_config(path: &Path) -> Result<String, ReadConfigError> {\n    fs::read_to_string(path).map_err(|source| ReadConfigError { path: path.into(), source })\n}",
@@ -219,8 +227,9 @@
         "remark": "Keeps the original error for whoever logs it"
       }
     ],
+    "exceptions": null,
     "note": null,
-    "sources_differ": "Microsoft asks for situation-specific structs that also capture a backtrace. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.",
+    "sources_differ": "Microsoft asks for situation-specific structs that also capture a backtrace, and accepts a single error type in a simple crate. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows.",
     "sources": [
       {
         "organisation": "Microsoft",
@@ -249,6 +258,7 @@
     "chapter": "Errors and panics",
     "why": "An application mostly reports errors, so one catch-all type with context is enough. A library's callers need to tell failures apart, and a catch-all type takes that away. Pick one application-level error crate and stay with it.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "use anyhow::Context;\n\nfn port_from(text: &str) -> anyhow::Result<u16> {\n    text.trim()\n        .parse()\n        .with_context(|| format!(\"PORT must be a number from 0 to 65535, got {text:?}\"))\n}",
@@ -258,6 +268,7 @@
         "remark": "Adds what you were doing to the parser's own message"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI advises against catch-all error wrappers in complex systems as well as in libraries. Microsoft allows them in applications. For a security-critical application, follow ANSSI.",
     "sources": [
@@ -280,8 +291,9 @@
     "title": "Don't use `catch_unwind` as error handling",
     "level": "must",
     "chapter": "Errors and panics",
-    "why": "A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = \"abort\"`. There are two legitimate uses: stopping a panic at an `extern \"C\"` boundary, and letting a server finish its other requests before it restarts.",
+    "why": "A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = \"abort\"`.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "let outcome = std::panic::catch_unwind(|| \"x\".parse::<u8>().unwrap());\nlet value = outcome.unwrap_or(0);",
     "avoid_remarks": [
       {
@@ -296,6 +308,7 @@
         "remark": "The same answer without a panic"
       }
     ],
+    "exceptions": "There are two legitimate uses: stopping a panic at an `extern \"C\"` boundary (see FFI-07), and letting a server finish its other requests before it restarts.",
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -324,12 +337,13 @@
     "title": "Never discard a `Result` silently",
     "level": "must",
     "chapter": "Errors and panics",
-    "why": "An ignored error becomes a mystery later. Propagate it, handle it, or log it. If it truly doesn't matter, say why in a comment. Mark your own functions `#[must_use]` when dropping the return value is always a mistake.",
+    "why": "An ignored error becomes a mystery later. Propagate it, handle it, or log it. Mark your own functions `#[must_use]` when dropping the return value is always a mistake.",
     "checked_by": [
       "unused_must_use",
       "clippy::let_underscore_must_use",
       "clippy::map_err_ignore"
     ],
+    "optional_checks": [],
     "avoid": "let _ = std::fs::remove_file(\"session.lock\");",
     "avoid_remarks": [
       {
@@ -348,6 +362,7 @@
         "remark": "Every other failure reaches the caller"
       }
     ],
+    "exceptions": "An error that truly can't matter may be dropped, with the reason beside it. OWN-04 has an example.",
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -374,6 +389,7 @@
     "checked_by": [
       "unsafe_code = \"forbid\""
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "[lints.rust]\nunsafe_code = \"forbid\"",
@@ -383,6 +399,7 @@
         "remark": "Unlike \"deny\", no #[allow] further down can undo it"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": "Chromium needs no extra approval for unsafe code and leaves it to ordinary review. Fuchsia sends every unsafe change to a dedicated reviewer. Google's Android team reports that about 4% of its Rust is inside `unsafe` blocks and says a total ban isn't workable for an operating system.",
     "sources": [
@@ -433,6 +450,7 @@
     "checked_by": [
       "clippy::undocumented_unsafe_blocks"
     ],
+    "optional_checks": [],
     "avoid": "fn first(bytes: &[u8]) -> u8 {\n    unsafe { *bytes.get_unchecked(0) }\n}",
     "avoid_remarks": [
       {
@@ -451,6 +469,7 @@
         "remark": "States the fact a reviewer has to confirm"
       }
     ],
+    "exceptions": null,
     "note": "This example shows the comment, not a reason to use `unsafe`. Here `bytes.first().copied()` is the right code.",
     "sources_differ": null,
     "sources": [
@@ -490,6 +509,7 @@
       "clippy::missing_safety_doc",
       "unsafe_op_in_unsafe_fn"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "/// Reads the `u32` at `ptr`.\n///\n/// # Safety\n///\n/// `ptr` must be non-null, aligned for `u32`, and point to an initialised\n/// `u32` that no other thread writes to during the call.\npub unsafe fn read_reg(ptr: *const u32) -> u32 {\n    // SAFETY: the caller upholds the requirements listed above.\n    unsafe { ptr.read_volatile() }\n}",
@@ -503,6 +523,7 @@
         "remark": "Still needs a block of its own inside an unsafe fn"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -539,6 +560,7 @@
     "chapter": "Unsafe code",
     "why": "If any sequence of safe calls can reach undefined behaviour, the API is unsound, however unlikely the sequence. Keep the fields that uphold the invariant private, and remember that every function in the module can break it. When you can't make the API safe, mark it `unsafe` and document why.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "/// Callers can set `len` past the end of `data`, then call `last`.\npub struct Stack {\n    pub data: [u8; 16],\n    pub len: usize,\n}\n\nimpl Stack {\n    pub fn last(&self) -> u8 {\n        unsafe { *self.data.get_unchecked(self.len - 1) }\n    }\n}",
     "avoid_remarks": [
       {
@@ -561,6 +583,7 @@
         "remark": "Safe code turned out to be enough"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -599,20 +622,26 @@
     "checked_by": [
       "clippy::multiple_unsafe_ops_per_block"
     ],
-    "avoid": "// SAFETY: `checked_len` never exceeds `v.len()`.\nlet head = unsafe { v.get_unchecked(..checked_len(&v)) };",
+    "optional_checks": [],
+    "avoid": "// SAFETY: `v` is not empty, so index 0 is in bounds.\nlet (first, text) = unsafe { (*v.get_unchecked(0), std::str::from_utf8_unchecked(v)) };",
     "avoid_remarks": [
       {
-        "code": "checked_len(&v)",
-        "remark": "Runs inside the block, so a reviewer has to check it too"
+        "code": "from_utf8_unchecked(v)",
+        "remark": "Also needs valid UTF-8, which the comment doesn't mention"
       }
     ],
-    "prefer": "let len = checked_len(&v);\n// SAFETY: `checked_len` never exceeds `v.len()`.\nlet head = unsafe { v.get_unchecked(..len) };",
+    "prefer": "// SAFETY: `v` is not empty, so index 0 is in bounds.\nlet first = unsafe { *v.get_unchecked(0) };\nlet text = std::str::from_utf8(v)?;",
     "prefer_remarks": [
       {
-        "code": "unsafe { v.get_unchecked(..len) }",
-        "remark": "Only the operation that needs it is inside"
+        "code": "unsafe { *v.get_unchecked(0) }",
+        "remark": "One operation, and the comment covers all of it"
+      },
+      {
+        "code": "from_utf8(v)?",
+        "remark": "On its own it had no proof, so now it's checked"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -639,6 +668,7 @@
     "checked_by": [
       "cargo +nightly miri test"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "rustup +nightly component add miri\ncargo +nightly miri test",
@@ -648,7 +678,8 @@
         "remark": "Runs your tests in an interpreter that reports undefined behaviour"
       }
     ],
-    "note": "Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable.",
+    "exceptions": null,
+    "note": "Miri needs a nightly toolchain. Use it for checking only, and keep building releases with stable. It can't run most foreign code, so test calls into C with AddressSanitizer as well.",
     "sources_differ": null,
     "sources": [
       {
@@ -676,8 +707,9 @@
     "title": "Don't implement `Send` or `Sync` by hand",
     "level": "should",
     "chapter": "Unsafe code",
-    "why": "The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it. If you're building a real synchronisation primitive, justify the implementation in writing.",
-    "checked_by": [
+    "why": "The compiler works these out from a type's fields. A manual implementation turns the data-race check off for that type and for everything that contains it.",
+    "checked_by": [],
+    "optional_checks": [
       "clippy::non_send_fields_in_send_ty"
     ],
     "avoid": "use std::rc::Rc;\n\nstruct Shared(Rc<u32>);\n// Wrong: cloning an `Rc` from two threads is a data race.\nunsafe impl Send for Shared {}",
@@ -694,6 +726,7 @@
         "remark": "Already Send, so there's nothing to promise"
       }
     ],
+    "exceptions": "A real synchronisation primitive, or a wrapper around a foreign handle, may need one. Justify it in writing, as UNS-02 asks.",
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -721,6 +754,7 @@
       "clippy::uninit_assumed_init",
       "clippy::uninit_vec"
     ],
+    "optional_checks": [],
     "avoid": "let mut buf: Vec<u8> = Vec::with_capacity(1024);\nunsafe { buf.set_len(1024) };",
     "avoid_remarks": [
       {
@@ -735,6 +769,7 @@
         "remark": "Every byte has a value, and no unsafe is needed"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -753,6 +788,7 @@
     "chapter": "Unsafe code",
     "why": "Deleting a database is dangerous, but it's not undefined behaviour. If `unsafe` also means \"be careful\", reviewers stop reading it as a memory-safety warning. Use a clear name or a confirmation type for operations that are merely destructive.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "impl Db {\n    pub unsafe fn drop_all_tables(&self) {}\n}",
     "avoid_remarks": [
       {
@@ -767,6 +803,7 @@
         "remark": "The caller can't get here without confirming"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -784,7 +821,8 @@
     "level": "must",
     "chapter": "Numbers and indexing",
     "why": "By default `+` panics in a debug build and wraps silently in a release build, so your tests and your users see different programs. Where a value can reach the limit, pick the behaviour by name: `checked_`, `saturating_`, `wrapping_` or `overflowing_`.",
-    "checked_by": [
+    "checked_by": [],
+    "optional_checks": [
       "clippy::arithmetic_side_effects"
     ],
     "avoid": "fn total(price_cents: u32, quantity: u32) -> u32 {\n    price_cents * quantity\n}",
@@ -801,6 +839,7 @@
         "remark": "Returns None when the total doesn't fit"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -831,6 +870,7 @@
     "chapter": "Numbers and indexing",
     "why": "This catches the overflows nobody thought about: the program stops rather than carrying on with a wrong number. Leave `overflow-checks` and `debug-assertions` at their defaults in the `dev` and `test` profiles. If a hot loop pays too much for the check, use `wrapping_` there.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "[profile.release]\noverflow-checks = true",
@@ -840,6 +880,7 @@
         "remark": "Off by default in release builds"
       }
     ],
+    "exceptions": null,
     "note": "ANSSI documents this setting but doesn't require it. Recommending it for every release build is this guide's judgement.",
     "sources_differ": null,
     "sources": [
@@ -868,6 +909,7 @@
       "clippy::cast_sign_loss",
       "clippy::cast_lossless"
     ],
+    "optional_checks": [],
     "avoid": "let len: usize = 70_000;\nlet header = len as u16;\nassert_eq!(header, 4_464);",
     "avoid_remarks": [
       {
@@ -882,6 +924,7 @@
         "remark": "Fails when the value doesn't fit"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -904,8 +947,9 @@
     "title": "Use `get` or iterators instead of unchecked indexing",
     "level": "should",
     "chapter": "Numbers and indexing",
-    "why": "`v[i]` panics when `i` is out of range, and slicing a `str` panics inside a multi-byte character. If the index comes from input, use `get` and handle `None`. If you're walking the whole collection, iterate. Plain indexing is fine when the bound has just been checked.",
-    "checked_by": [
+    "why": "`v[i]` panics when `i` is out of range, and slicing a `str` panics inside a multi-byte character. If the index comes from input, use `get` and handle `None`. If you're walking the whole collection, iterate.",
+    "checked_by": [],
+    "optional_checks": [
       "clippy::indexing_slicing",
       "clippy::string_slice"
     ],
@@ -923,6 +967,7 @@
         "remark": "A short row gives None"
       }
     ],
+    "exceptions": "Plain indexing is fine when the bound has just been checked, in the same function.",
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -936,11 +981,12 @@
   },
   {
     "id": "NUM-05",
-    "title": "Rule out division by zero before you divide",
+    "title": "Rule out a bad divisor before you divide",
     "level": "should",
     "chapter": "Numbers and indexing",
-    "why": "Integer `/` and `%` panic on a zero divisor. Use `checked_div`, or take a `NonZero` type so the check happens once, where the value enters the program.",
-    "checked_by": [
+    "why": "Integer `/` and `%` panic on a zero divisor. With signed numbers, dividing the smallest value by -1 panics too, even in a release build, because the answer doesn't fit. `checked_div` handles both. For unsigned numbers you can take a `NonZero` type instead, so the check happens once, where the value enters the program.",
+    "checked_by": [],
+    "optional_checks": [
       "clippy::arithmetic_side_effects"
     ],
     "avoid": null,
@@ -952,6 +998,7 @@
         "remark": "Zero can't be passed, so the division can't panic"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": "Microsoft prefers plain numbers at public API boundaries and advises against `NonZero` there. Keep `NonZero` for internal code, and use `checked_div` in a public API.",
     "sources": [
@@ -982,6 +1029,7 @@
     "chapter": "Types and API design",
     "why": "Two `u64` ids are interchangeable to the compiler, so it can't catch a swapped argument. A newtype costs nothing at runtime. A type alias gives you no protection, because it's the same type under another name.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "fn transfer(from: u64, to: u64, cents: u64) {}\ntransfer(500, alice, bob); // Compiles.",
     "avoid_remarks": [
       {
@@ -996,6 +1044,7 @@
         "remark": "The same mistake no longer compiles"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -1024,12 +1073,17 @@
     "title": "Check once, in the constructor",
     "level": "should",
     "chapter": "Types and API design",
-    "why": "When a type has a rule, enforce it where the value is made and keep the field private. Everything after that point can trust the type and needn't check again. Offer `TryFrom` or `FromStr`, never an infallible `From` that could build an invalid value.",
+    "why": "When a type has a rule, enforce it where the value is made and keep the field private. Everything after that point can trust the type and needn't check again. Offer `TryFrom` or `FromStr`, never an infallible `From` that could build an invalid value. Deserialising is a constructor too: a plain `#[derive(Deserialize)]` fills in the private field and skips your check.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
-    "prefer": "#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub struct Month(u8);\n\n#[derive(Debug, PartialEq, Eq)]\npub struct InvalidMonth(pub u8);\n\nimpl TryFrom<u8> for Month {\n    type Error = InvalidMonth;\n\n    fn try_from(value: u8) -> Result<Self, Self::Error> {\n        match value {\n            1..=12 => Ok(Self(value)),\n            other => Err(InvalidMonth(other)),\n        }\n    }\n}",
+    "prefer": "use serde::Deserialize;\n\n#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]\n#[serde(try_from = \"u8\")]\npub struct Month(u8);\n\n#[derive(Debug, PartialEq, Eq)]\npub struct InvalidMonth(pub u8);\n\nimpl std::fmt::Display for InvalidMonth {\n    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n        write!(f, \"{} is not a month from 1 to 12\", self.0)\n    }\n}\n\nimpl TryFrom<u8> for Month {\n    type Error = InvalidMonth;\n\n    fn try_from(value: u8) -> Result<Self, Self::Error> {\n        match value {\n            1..=12 => Ok(Self(value)),\n            other => Err(InvalidMonth(other)),\n        }\n    }\n}",
     "prefer_remarks": [
+      {
+        "code": "#[serde(try_from = \"u8\")]",
+        "remark": "Sends JSON through the same check"
+      },
       {
         "code": "pub struct Month(u8);",
         "remark": "The field is private, so try_from is the only way in"
@@ -1039,6 +1093,7 @@
         "remark": "Checked here and nowhere else"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -1061,6 +1116,12 @@
         "url": "https://rust-lang.github.io/api-guidelines/future-proofing.html#structs-have-private-fields-c-struct-private"
       },
       {
+        "organisation": "Serde",
+        "code": "try_from",
+        "title": "Container attributes",
+        "url": "https://serde.rs/container-attrs.html#try_from"
+      },
+      {
         "organisation": "NIST",
         "code": "PW.5.1",
         "title": "Follow secure coding practices, starting with validating all inputs",
@@ -1073,11 +1134,12 @@
     "title": "Use an enum where a `bool` would be unclear",
     "level": "should",
     "chapter": "Types and API design",
-    "why": "`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option.",
+    "why": "`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option. Clippy's lints only speak up above three `bool`s, so look out for the first one yourself.",
     "checked_by": [
       "clippy::fn_params_excessive_bools",
       "clippy::struct_excessive_bools"
     ],
+    "optional_checks": [],
     "avoid": "fn render(text: &str, escape: bool) -> String {\nrender(\"<b>\", false);",
     "avoid_remarks": [
       {
@@ -1092,6 +1154,7 @@
         "remark": "A call now reads render(text, Markup::Escape)"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -1119,6 +1182,7 @@
       "clippy::ptr_arg",
       "clippy::borrowed_box"
     ],
+    "optional_checks": [],
     "avoid": "fn longest(words: &Vec<String>) -> usize {\n    words.iter().map(|w| w.len()).max().unwrap_or(0)\n}",
     "avoid_remarks": [
       {
@@ -1133,8 +1197,9 @@
         "remark": "Takes a Vec, an array or part of either"
       }
     ],
+    "exceptions": null,
     "note": null,
-    "sources_differ": null,
+    "sources_differ": "Microsoft goes a step further and recommends `impl AsRef<str>` over `&str`. This guide follows Google and keeps the plain reference: it reads more easily, and the function is compiled once rather than once per type.",
     "sources": [
       {
         "organisation": "Google",
@@ -1165,6 +1230,7 @@
     "checked_by": [
       "missing_debug_implementations"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "#[derive(Debug, Clone, PartialEq, Eq, Hash)]\npub struct Endpoint {\n    pub host: String,\n    pub port: u16,\n}",
@@ -1174,6 +1240,7 @@
         "remark": "Other crates can't add these for you later"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": "Google's guide separates library code, which should anticipate these needs, from application code, which adds traits when something needs them.",
     "sources": [
@@ -1206,9 +1273,10 @@
     "checked_by": [
       "clippy::too_many_arguments"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
-    "prefer": "#[derive(Debug)]\npub struct Pool {\n    min: u32,\n    max: u32,\n}\n\n#[derive(Debug, Default)]\npub struct PoolBuilder {\n    min: u32,\n    max: Option<u32>,\n}\n\nimpl Pool {\n    pub fn builder() -> PoolBuilder {\n        PoolBuilder::default()\n    }\n}\n\nimpl PoolBuilder {\n    pub fn min(mut self, min: u32) -> Self {\n        self.min = min;\n        self\n    }\n\n    pub fn max(mut self, max: u32) -> Self {\n        self.max = Some(max);\n        self\n    }\n\n    pub fn build(self) -> Result<Pool, String> {\n        let max = self.max.unwrap_or(10);\n        if self.min > max {\n            return Err(format!(\"min {} is greater than max {max}\", self.min));\n        }\n        Ok(Pool { min: self.min, max })\n    }\n}",
+    "prefer": "#[derive(Debug)]\npub struct Pool {\n    min: u32,\n    max: u32,\n}\n\n#[derive(Debug, PartialEq, Eq)]\npub struct MinAboveMax {\n    pub min: u32,\n    pub max: u32,\n}\n\n#[derive(Debug, Default)]\npub struct PoolBuilder {\n    min: u32,\n    max: Option<u32>,\n}\n\nimpl Pool {\n    pub fn builder() -> PoolBuilder {\n        PoolBuilder::default()\n    }\n}\n\nimpl PoolBuilder {\n    pub fn min(mut self, min: u32) -> Self {\n        self.min = min;\n        self\n    }\n\n    pub fn max(mut self, max: u32) -> Self {\n        self.max = Some(max);\n        self\n    }\n\n    pub fn build(self) -> Result<Pool, MinAboveMax> {\n        let max = self.max.unwrap_or(10);\n        if self.min > max {\n            return Err(MinAboveMax { min: self.min, max });\n        }\n        Ok(Pool { min: self.min, max })\n    }\n}",
     "prefer_remarks": [
       {
         "code": "mut self, min: u32",
@@ -1217,8 +1285,13 @@
       {
         "code": "if self.min > max",
         "remark": "Settings are checked together, once, at the end"
+      },
+      {
+        "code": "Result<Pool, MinAboveMax>",
+        "remark": "An error of its own, which also needs Display and Error (ERR-05)"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -1249,6 +1322,7 @@
     "chapter": "Types and API design",
     "why": "Don't write a trait for a type that has one implementation. Interfaces \"just in case\" are a habit from other languages, and here they cost readability and compile-time checks. Add a trait when you have generic code to write, and `dyn` when the set of types is only known at runtime.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "trait Clock {\n    fn now_ms(&self) -> u64;\n}\n\nstruct Report {\n    clock: std::rc::Rc<dyn Clock>,\n}",
     "avoid_remarks": [
       {
@@ -1263,6 +1337,7 @@
         "remark": "A test passes a plain number"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -1292,7 +1367,8 @@
     "level": "consider",
     "chapter": "Types and API design",
     "why": "Adding a variant to a public enum, or a field to a public struct, breaks every caller that matched or built it. Use `#[non_exhaustive]` or private fields where you expect growth. Keep third-party types out of your public API for the same reason: their breaking release becomes yours.",
-    "checked_by": [
+    "checked_by": [],
+    "optional_checks": [
       "clippy::exhaustive_enums"
     ],
     "avoid": null,
@@ -1304,7 +1380,8 @@
         "remark": "Other crates need a wildcard arm, so a new variant won't break them"
       }
     ],
-    "note": "Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.",
+    "exceptions": "Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.",
+    "note": null,
     "sources_differ": null,
     "sources": [
       {
@@ -1336,6 +1413,7 @@
     "checked_by": [
       "clippy::wildcard_enum_match_arm"
     ],
+    "optional_checks": [],
     "avoid": "enum Role { Admin, Editor, Guest }\n\nfn can_write(role: Role) -> bool {\n    match role {\n        Role::Guest => false,\n        _ => true,\n    }\n}",
     "avoid_remarks": [
       {
@@ -1350,6 +1428,7 @@
         "remark": "Add a role and this stops compiling until you decide"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -1372,8 +1451,9 @@
     "title": "Prefer one owner to `Rc` and `Arc`",
     "level": "should",
     "chapter": "Ownership and traits",
-    "why": "Shared ownership is often a sign that the design hasn't decided who owns what. Try passing a reference, moving the value, or storing an index into a collection first. Use `Arc` when threads really do share something, and keep it out of public signatures.",
+    "why": "Shared ownership is often a sign that the design hasn't decided who owns what. Try passing a reference, moving the value, or storing an index into a collection first.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "use std::rc::Rc;\n\nfn print_title(title: Rc<String>) {\n    println!(\"{title}\");\n}",
     "avoid_remarks": [
       {
@@ -1388,6 +1468,7 @@
         "remark": "Borrows, which is all that printing needs"
       }
     ],
+    "exceptions": "Use `Arc` when threads really do share something, or when every other design would be harder to follow. Keep it out of public signatures.",
     "note": null,
     "sources_differ": "Microsoft recommends that long-lived service types, such as a database client, be cheap to `Clone` through an internal `Arc`. The `Arc` stays hidden inside the type, so the two rules agree.",
     "sources": [
@@ -1402,6 +1483,12 @@
         "code": "M-AVOID-WRAPPERS",
         "title": "Avoid smart pointers and wrappers in APIs",
         "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-AVOID-WRAPPERS"
+      },
+      {
+        "organisation": "Microsoft",
+        "code": "M-SERVICES-CLONE",
+        "title": "Services are Clone",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-SERVICES-CLONE"
       }
     ]
   },
@@ -1410,11 +1497,9 @@
     "title": "Don't clone to quiet the borrow checker",
     "level": "should",
     "chapter": "Ownership and traits",
-    "why": "A clone you don't need costs time, and it also creates a second copy that can drift from the first. Borrow for a shorter time, or split the struct. Clone when you need an independent copy, or when the borrowed version would be much harder to read.",
-    "checked_by": [
-      "clippy::redundant_clone",
-      "clippy::needless_pass_by_value"
-    ],
+    "why": "A clone you don't need costs time, and it also creates a second copy that can drift from the first. Borrow for a shorter time, or split the struct. No lint catches this reliably, so look for it in review.",
+    "checked_by": [],
+    "optional_checks": [],
     "avoid": "struct Order { lines: Vec<u32>, total: u32 }\n\nfn refresh(order: &mut Order) {\n    let lines = order.lines.clone();\n    order.total = lines.iter().sum();\n}",
     "avoid_remarks": [
       {
@@ -1429,6 +1514,7 @@
         "remark": "Two different fields, so the borrow checker is happy"
       }
     ],
+    "exceptions": "Clone when you need an independent copy, or when the borrowed version would be much harder to read.",
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -1456,6 +1542,7 @@
       "clippy::derive_ord_xor_partial_ord",
       "clippy::derived_hash_with_manual_eq"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "use std::cmp::Ordering;\n\n#[derive(Debug, PartialEq, Eq)]\nstruct Job { priority: u8, id: u32 }\n\n// Written by hand because high priority sorts first.\nimpl Ord for Job {\n    fn cmp(&self, other: &Self) -> Ordering {\n        other.priority.cmp(&self.priority).then(self.id.cmp(&other.id))\n    }\n}\n\nimpl PartialOrd for Job {\n    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {\n        Some(self.cmp(other))\n    }\n}",
@@ -1469,6 +1556,7 @@
         "remark": "Calls cmp, so the two orderings can't disagree"
       }
     ],
+    "exceptions": null,
     "note": "A derived order follows the order in which fields and variants are declared. Reordering them changes how values sort.",
     "sources_differ": null,
     "sources": [
@@ -1505,19 +1593,21 @@
     "chapter": "Ownership and traits",
     "why": "A panic in `drop` while another panic is unwinding aborts the process, and whatever was left to clean up stays as it was. If cleanup can fail, offer an explicit `close()` that returns a `Result`, and have `Drop` do its best as a fallback.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
-    "prefer": "use std::io::{self, Write};\n\npub struct Journal<W: Write> {\n    out: Option<W>,\n}\n\nimpl<W: Write> Journal<W> {\n    /// Flushes and closes. Call this if you need to know that it worked.\n    pub fn close(mut self) -> io::Result<()> {\n        match self.out.take() {\n            Some(mut out) => out.flush(),\n            None => Ok(()),\n        }\n    }\n}\n\nimpl<W: Write> Drop for Journal<W> {\n    fn drop(&mut self) {\n        if let Some(out) = &mut self.out {\n            if let Err(e) = out.flush() {\n                // Not `eprintln!`, which panics if stderr is closed.\n                let _ = writeln!(io::stderr(), \"journal not flushed: {e}\");\n            }\n        }\n    }\n}",
+    "prefer": "use std::io::{self, Write};\n\npub struct Journal<W: Write> {\n    out: Option<W>,\n}\n\nimpl<W: Write> Journal<W> {\n    /// Flushes and closes. Call this if you need to know that it worked.\n    pub fn close(mut self) -> io::Result<()> {\n        match self.out.take() {\n            Some(mut out) => out.flush(),\n            None => Ok(()),\n        }\n    }\n}\n\nimpl<W: Write> Drop for Journal<W> {\n    fn drop(&mut self) {\n        if let Some(out) = &mut self.out\n            && let Err(e) = out.flush()\n        {\n            // Not `eprintln!`, which panics if stderr is closed.\n            #[expect(clippy::let_underscore_must_use, reason = \"drop has nobody to tell\")]\n            let _ = writeln!(io::stderr(), \"journal not flushed: {e}\");\n        }\n    }\n}",
     "prefer_remarks": [
       {
         "code": "pub fn close(mut self)",
         "remark": "The only place a caller can see the error"
       },
       {
-        "code": "let _ = writeln!",
-        "remark": "Drop has nobody to return an error to"
+        "code": "#[expect(",
+        "remark": "ERR-08 forbids this, so the exception gives its reason"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -1548,6 +1638,7 @@
     "chapter": "Ownership and traits",
     "why": "Two `Rc`s that point at each other are never freed and their destructors never run. Rust counts that as safe, but a long-running service still runs out of memory. Own in one direction and use `Weak` for the way back, or store nodes in a `Vec` and link them by index.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "use std::cell::RefCell;\nuse std::rc::{Rc, Weak};\n\nstruct Node {\n    parent: RefCell<Weak<Node>>,\n    children: RefCell<Vec<Rc<Node>>>,\n}",
@@ -1557,6 +1648,7 @@
         "remark": "Doesn't keep the parent alive, so the tree can be freed"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI goes further and rules out combining reference-counted recursion with interior mutability at all, which forbids this rule's example. In high-assurance code, use indices into a `Vec`.",
     "sources": [
@@ -1590,6 +1682,7 @@
       "clippy::should_implement_trait",
       "clippy::wrong_self_convention"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "use std::str::FromStr;\n\n#[derive(Debug, PartialEq)]\nenum Level { Info, Warn }\n\nimpl FromStr for Level {\n    type Err = String;\n\n    fn from_str(s: &str) -> Result<Self, Self::Err> {\n        match s {\n            \"info\" => Ok(Self::Info),\n            \"warn\" => Ok(Self::Warn),\n            other => Err(format!(\"unknown level {other:?}\")),\n        }\n    }\n}\n\nassert_eq!(\"warn\".parse(), Ok(Level::Warn));",
@@ -1599,7 +1692,8 @@
         "remark": "This is what makes \"warn\".parse() work"
       }
     ],
-    "note": null,
+    "exceptions": null,
+    "note": "The error is a `String` to keep the example short. ERR-05 shows what a library should return.",
     "sources_differ": null,
     "sources": [
       {
@@ -1624,27 +1718,29 @@
   },
   {
     "id": "CON-01",
-    "title": "Never use data behind a poisoned lock",
-    "level": "must",
+    "title": "Don't carry on with data behind a poisoned lock",
+    "level": "should",
     "chapter": "Concurrency and async",
     "why": "A poisoned `Mutex` means a thread panicked while holding it, so the data may be half-written. Don't recover it with `into_inner()`. Calling `expect` on the lock is the right response: one thread has already hit a bug, and this spreads the stop.",
     "checked_by": [],
-    "avoid": "use std::sync::Mutex;\n\nlet total = Mutex::new(0);\nlet guard = total.lock().unwrap_or_else(|poisoned| poisoned.into_inner());",
+    "optional_checks": [],
+    "avoid": "use std::sync::Mutex;\n\nstruct Stats { count: u64, total: u64 }\n\nfn mean(stats: &Mutex<Stats>) -> Option<u64> {\n    let stats = stats.lock().unwrap_or_else(|poisoned| poisoned.into_inner());\n    stats.total.checked_div(stats.count)\n}",
     "avoid_remarks": [
       {
         "code": "poisoned.into_inner()",
-        "remark": "Carries on with a total that may be half updated"
+        "remark": "The count may be one ahead of the total, so the mean is wrong"
       }
     ],
-    "prefer": "use std::sync::Mutex;\n\nlet total = Mutex::new(0);\nlet guard = total.lock().expect(\"another thread panicked while updating the total\");",
+    "prefer": "use std::sync::Mutex;\n\nstruct Stats { count: u64, total: u64 }\n\nfn mean(stats: &Mutex<Stats>) -> Option<u64> {\n    let stats = stats.lock().expect(\"a thread panicked while updating the stats\");\n    stats.total.checked_div(stats.count)\n}",
     "prefer_remarks": [
       {
-        "code": ".expect(\"another thread panicked while updating the total\")",
+        "code": ".expect(\"a thread panicked while updating the stats\")",
         "remark": "Stops here, and says why"
       }
     ],
+    "exceptions": "You may recover if you first replace the data, or check that it's consistent. Then call `clear_poison`.",
     "note": null,
-    "sources_differ": null,
+    "sources_differ": "Google says never to reach inside a poisoned lock. The standard library documents recovery for data you have replaced or checked, and that's the exception allowed here.",
     "sources": [
       {
         "organisation": "Google",
@@ -1657,6 +1753,12 @@
         "code": "M-PANIC-IS-STOP",
         "title": "Panic means 'stop the program'",
         "url": "https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-IS-STOP"
+      },
+      {
+        "organisation": "Rust standard library",
+        "code": "",
+        "title": "Mutex: poisoning",
+        "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#poisoning"
       }
     ]
   },
@@ -1670,6 +1772,7 @@
       "clippy::await_holding_lock",
       "clippy::await_holding_refcell_ref"
     ],
+    "optional_checks": [],
     "avoid": "async fn report(count: &Mutex<u32>) {\n    let guard = count.lock().unwrap();\n    send(*guard).await;\n}",
     "avoid_remarks": [
       {
@@ -1684,8 +1787,9 @@
         "remark": "Copies the number out, and unlocks at the end of this line"
       }
     ],
+    "exceptions": "If the lock has to stay held while you wait, for example around one shared connection, use `tokio::sync::Mutex`. It's slower, so use it only there.",
     "note": null,
-    "sources_differ": null,
+    "sources_differ": "Oxide advises against Tokio's mutex altogether, because a task cancelled while it holds the lock can leave the data half changed. If you use one, read CON-08.",
     "sources": [
       {
         "organisation": "Clippy",
@@ -1698,6 +1802,12 @@
         "code": "",
         "title": "Which kind of mutex should you use?",
         "url": "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
+      },
+      {
+        "organisation": "Oxide",
+        "code": "RFD 400",
+        "title": "Dealing with cancel safety in async Rust",
+        "url": "https://rfd.shared.oxide.computer/rfd/400"
       }
     ]
   },
@@ -1708,6 +1818,7 @@
     "chapter": "Concurrency and async",
     "why": "An async runtime runs many tasks on a few threads. One long computation or blocking call stalls everything else on that thread. Send blocking I/O to `spawn_blocking`, and have long CPU loops yield. Microsoft suggests a yield point about every 10 to 100 microseconds of CPU work.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "async fn load() -> std::io::Result<String> {\n    std::fs::read_to_string(\"big.json\")\n}",
     "avoid_remarks": [
       {
@@ -1715,14 +1826,19 @@
         "remark": "Every other task on this thread waits for the disk"
       }
     ],
-    "prefer": "async fn load() -> std::io::Result<String> {\n    tokio::task::spawn_blocking(|| std::fs::read_to_string(\"big.json\"))\n        .await\n        .expect(\"the read task does not panic and is never aborted\")\n}",
+    "prefer": "use std::{fs, io};\n\nasync fn load() -> io::Result<String> {\n    tokio::task::spawn_blocking(|| fs::read_to_string(\"big.json\"))\n        .await\n        .map_err(io::Error::other)?\n}",
     "prefer_remarks": [
       {
         "code": "spawn_blocking",
         "remark": "Moves the wait to a thread that's meant for it"
+      },
+      {
+        "code": ".map_err(io::Error::other)?",
+        "remark": "The task can panic, or be cancelled when the runtime shuts down"
       }
     ],
-    "note": null,
+    "exceptions": null,
+    "note": "For a whole file, `tokio::fs::read_to_string` does this for you.",
     "sources_differ": null,
     "sources": [
       {
@@ -1745,7 +1861,8 @@
     "level": "should",
     "chapter": "Concurrency and async",
     "why": "Multi-threaded runtimes move tasks between threads, so one `!Send` type makes a whole call chain unusable there. It's easy to lose `Send` by accident, for example by holding an `Rc` across an `.await`. A one-line check at compile time catches it.",
-    "checked_by": [
+    "checked_by": [],
+    "optional_checks": [
       "clippy::future_not_send"
     ],
     "avoid": null,
@@ -1757,6 +1874,7 @@
         "remark": "Add an Rc to Client and the build fails here"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -1781,6 +1899,7 @@
     "chapter": "Concurrency and async",
     "why": "An unbounded channel turns a slow consumer into an out-of-memory crash. A bounded one makes the producer wait or shed load, and you choose which. Pick the size on purpose and write down why.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "use std::sync::mpsc;\n\nlet (tx, rx) = mpsc::channel::<Vec<u8>>();",
     "avoid_remarks": [
       {
@@ -1799,6 +1918,7 @@
         "remark": "Full is a case you've decided about"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -1823,6 +1943,7 @@
     "chapter": "Concurrency and async",
     "why": "A library that starts its own threads or keeps its own globals takes decisions that belong to the program. Globals also surprise you when two versions of a crate end up in one build, because each version gets its own copy. Pass state in, and let the caller choose where the work runs.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "use std::sync::atomic::{AtomicU64, Ordering};\n\nstatic REQUESTS: AtomicU64 = AtomicU64::new(0);\n\npub fn record() {\n    REQUESTS.fetch_add(1, Ordering::Relaxed);\n}",
     "avoid_remarks": [
       {
@@ -1837,8 +1958,9 @@
         "remark": "The application decides how many there are"
       }
     ],
+    "exceptions": "A `static` is fine when a second copy of it would do no harm, such as a cache that only saves time.",
     "note": null,
-    "sources_differ": null,
+    "sources_differ": "The thread rule cited here is for Chromium, which uses its own task system. Applying it to every library is this guide's judgement.",
     "sources": [
       {
         "organisation": "Google",
@@ -1855,12 +1977,135 @@
     ]
   },
   {
+    "id": "CON-07",
+    "title": "Take locks in one fixed order",
+    "level": "should",
+    "chapter": "Concurrency and async",
+    "why": "If one thread holds A and wants B while another holds B and wants A, both wait forever. Nothing panics and nothing is logged. Pick an order, such as the lowest id first, and take every pair of locks that way. Better still, hold one lock at a time, or put the data that changes together behind a single lock.",
+    "checked_by": [],
+    "optional_checks": [],
+    "avoid": "use std::sync::Mutex;\n\nstruct Account { id: u32, cents: Mutex<u64> }\n\nfn can_merge(a: &Account, b: &Account, limit: u64) -> bool {\n    let a = a.cents.lock().expect(\"balance lock poisoned\");\n    let b = b.cents.lock().expect(\"balance lock poisoned\");\n    a.checked_add(*b).is_some_and(|sum| sum <= limit)\n}",
+    "avoid_remarks": [
+      {
+        "code": "let b",
+        "remark": "Stuck forever if another thread calls this with the two swapped"
+      }
+    ],
+    "prefer": "use std::sync::Mutex;\n\nstruct Account { id: u32, cents: Mutex<u64> }\n\nfn can_merge(a: &Account, b: &Account, limit: u64) -> bool {\n    assert_ne!(a.id, b.id, \"can't merge an account with itself\");\n    let (low, high) = if a.id < b.id { (a, b) } else { (b, a) };\n    let low = low.cents.lock().expect(\"balance lock poisoned\");\n    let high = high.cents.lock().expect(\"balance lock poisoned\");\n    low.checked_add(*high).is_some_and(|sum| sum <= limit)\n}",
+    "prefer_remarks": [
+      {
+        "code": "assert_ne!(a.id, b.id",
+        "remark": "Locking the same account twice would also never return"
+      },
+      {
+        "code": "if a.id < b.id",
+        "remark": "Every caller locks the lowest id first"
+      }
+    ],
+    "exceptions": null,
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "CERT",
+        "code": "CON35-C",
+        "title": "Avoid deadlock by locking in a predefined order",
+        "url": "https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/concurrency-con/con35-c"
+      }
+    ]
+  },
+  {
+    "id": "CON-08",
+    "title": "Know what's lost when a future is dropped",
+    "level": "must",
+    "chapter": "Concurrency and async",
+    "why": "Dropping a future stops it at its last `.await`, with the work half done. `select!` drops the branches that lose, and `timeout` drops what it was waiting for. Some calls can be dropped and started again without loss, such as `recv` on a Tokio channel. Others can't: `read_exact` and `write_all` forget how far they got. Look for \"Cancel safety\" in the documentation, or create the future once and keep polling it.",
+    "checked_by": [],
+    "optional_checks": [],
+    "avoid": "use std::{io, time::Duration};\nuse tokio::io::{AsyncRead, AsyncReadExt};\n\nasync fn read_frame(mut input: impl AsyncRead + Unpin) -> io::Result<[u8; 4]> {\n    let mut frame = [0; 4];\n    loop {\n        tokio::select! {\n            done = input.read_exact(&mut frame) => return done.map(|_| frame),\n            () = tokio::time::sleep(Duration::from_secs(1)) => println!(\"still waiting\"),\n        }\n    }\n}",
+    "avoid_remarks": [
+      {
+        "code": "input.read_exact(&mut frame)",
+        "remark": "Starts again on every turn, so bytes already read are lost"
+      }
+    ],
+    "prefer": "use std::{io, time::Duration};\nuse tokio::io::{AsyncRead, AsyncReadExt};\n\nasync fn read_frame(mut input: impl AsyncRead + Unpin) -> io::Result<[u8; 4]> {\n    let mut frame = [0; 4];\n    {\n        let mut read = std::pin::pin!(input.read_exact(&mut frame));\n        loop {\n            tokio::select! {\n                done = &mut read => break done?,\n                () = tokio::time::sleep(Duration::from_secs(1)) => println!(\"still waiting\"),\n            };\n        }\n    };\n    Ok(frame)\n}",
+    "prefer_remarks": [
+      {
+        "code": "pin!(input.read_exact(&mut frame))",
+        "remark": "Created once, before the loop"
+      },
+      {
+        "code": "&mut read",
+        "remark": "Carries on with the same read, so nothing is lost"
+      }
+    ],
+    "exceptions": null,
+    "note": null,
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Tokio",
+        "code": "",
+        "title": "select!: cancellation safety",
+        "url": "https://docs.rs/tokio/latest/tokio/macro.select.html#cancellation-safety"
+      },
+      {
+        "organisation": "Oxide",
+        "code": "RFD 400",
+        "title": "Dealing with cancel safety in async Rust",
+        "url": "https://rfd.shared.oxide.computer/rfd/400"
+      }
+    ]
+  },
+  {
+    "id": "CON-09",
+    "title": "Put a time limit on every wait for the outside world",
+    "level": "should",
+    "chapter": "Concurrency and async",
+    "why": "A server that accepts your connection and then says nothing can hold a task, its memory and its connection forever. Enough of those and your service stops too. Choose the limit from how long the other side normally takes, and treat running out of time as an ordinary error. Before you retry, check that doing the work twice does no harm.",
+    "checked_by": [],
+    "optional_checks": [],
+    "avoid": "use tokio::net::TcpStream;\n\nasync fn connect(address: &str) -> io::Result<TcpStream> {\n    TcpStream::connect(address).await\n}",
+    "avoid_remarks": [
+      {
+        "code": ".await",
+        "remark": "Could wait for minutes, and you didn't choose how long"
+      }
+    ],
+    "prefer": "use std::time::Duration;\nuse tokio::{net::TcpStream, time::timeout};\n\n/// Nearly every connection is made within 200 ms.\nconst CONNECT_LIMIT: Duration = Duration::from_secs(2);\n\nasync fn connect(address: &str) -> io::Result<TcpStream> {\n    timeout(CONNECT_LIMIT, TcpStream::connect(address)).await?\n}",
+    "prefer_remarks": [
+      {
+        "code": ".await?",
+        "remark": "Too slow becomes an `io::Error` of the kind `TimedOut`"
+      }
+    ],
+    "exceptions": null,
+    "note": "A timeout drops the future it was waiting for (see CON-08). It also can't interrupt blocking code, because it only gets a turn when the task yields.",
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "Amazon Web Services",
+        "code": "",
+        "title": "Timeouts, retries, and backoff with jitter",
+        "url": "https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter"
+      },
+      {
+        "organisation": "Tokio",
+        "code": "",
+        "title": "timeout",
+        "url": "https://docs.rs/tokio/latest/tokio/time/fn.timeout.html"
+      }
+    ]
+  },
+  {
     "id": "SEC-01",
     "title": "Keep secrets out of `Debug`, `Display` and logs",
     "level": "must",
     "chapter": "Secrets and untrusted input",
     "why": "A derived `Debug` prints every field, and sooner or later someone logs the struct. Give each secret its own type with a `Debug` that hides the value, and test that it does.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "#[derive(Debug)]\nstruct Login {\n    user: String,\n    password: String,\n}",
     "avoid_remarks": [
       {
@@ -1875,6 +2120,7 @@
         "remark": "Every log line and panic message goes through here"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -1905,6 +2151,7 @@
     "chapter": "Secrets and untrusted input",
     "why": "Freed memory keeps its contents until something overwrites it, and the compiler may remove a plain \"set to zero\" because nothing reads the result. Use the `zeroize` crate, which is written so the write survives. Don't rely on `Drop` alone for this: it doesn't run on abort, in a reference cycle, or after `mem::forget`. Wipe explicitly at the end of the critical step as well.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "use zeroize::{Zeroize, Zeroizing};\n\nlet mut key = Zeroizing::new([7u8; 32]);\n// … use the key …\nkey.zeroize(); // Now, not whenever `key` goes out of scope.\nassert_eq!(*key, [0u8; 32]);",
@@ -1914,6 +2161,7 @@
         "remark": "Wipes the key on drop, even if you forget"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": "This was rule R23 in ANSSI's 2020 PDF. The current web edition no longer has it. It's kept here at a lower level, because the risk hasn't gone away.",
     "sources": [
@@ -1944,6 +2192,7 @@
     "chapter": "Secrets and untrusted input",
     "why": "Passing a string to `sh -c` lets a file name like `x; rm -rf ~` become a command. `Command` passes each argument separately and starts no shell, so input stays data. Put `--` before user values so that one starting with a dash isn't read as an option.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "fn list(dir: &str) -> std::io::Result<std::process::Output> {\n    Command::new(\"sh\").arg(\"-c\").arg(format!(\"ls {dir}\")).output()\n}",
     "avoid_remarks": [
       {
@@ -1962,9 +2211,16 @@
         "remark": "Passed as one argument, with no shell to interpret it"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
+      {
+        "organisation": "CISA and the FBI",
+        "code": "",
+        "title": "Eliminating OS command injection vulnerabilities",
+        "url": "https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-os-command-injection-vulnerabilities"
+      },
       {
         "organisation": "Safety-Critical Rust Consortium",
         "code": "gui_a3PpM90Fppwh",
@@ -1986,6 +2242,7 @@
     "chapter": "Secrets and untrusted input",
     "why": "A length field from the network is a request for memory. Cap sizes before you allocate, cap nesting depth before you recurse, and treat going over the limit as an ordinary error. Test the case that's one over.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "use std::io::{self, Read};\n\nfn read_frame(mut input: impl Read) -> io::Result<Vec<u8>> {\n    let mut len = [0u8; 4];\n    input.read_exact(&mut len)?;\n    let mut body = vec![0; u32::from_be_bytes(len) as usize]; // Up to 4 GiB.\n    input.read_exact(&mut body)?;\n    Ok(body)\n}",
     "avoid_remarks": [
       {
@@ -2000,6 +2257,7 @@
         "remark": "Checked before any memory is set aside"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2032,6 +2290,7 @@
     "checked_by": [
       "clippy::mem_forget"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "[lints.clippy]\nmem_forget = \"deny\"",
@@ -2041,6 +2300,7 @@
         "remark": "Forgetting a value skips its Drop, and whatever Drop was wiping or closing"
       }
     ],
+    "exceptions": null,
     "note": "Leaking one value for the whole life of a program is common in applications, and ANSSI's rule doesn't allow it. `std::sync::LazyLock` or `OnceLock` usually does the same job without a leak.",
     "sources_differ": null,
     "sources": [
@@ -2075,8 +2335,9 @@
     "title": "Keep the default hasher for untrusted keys",
     "level": "must",
     "chapter": "Secrets and untrusted input",
-    "why": "The standard `HashMap` is seeded randomly so that an attacker can't pick keys that all collide and stall your server. Faster hashers such as `FxHash` drop that protection. Use them only for keys your own program creates, and only after measuring.",
+    "why": "The standard `HashMap` is seeded randomly so that an attacker can't pick keys that all collide and stall your server. Faster hashers such as `FxHash` drop that protection.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "use std::collections::HashMap;\n\n// Header names come from the client: keep the default hasher.\nlet mut headers: HashMap<String, String> = HashMap::new();",
@@ -2086,6 +2347,7 @@
         "remark": "Randomly seeded, so an attacker can't choose keys that collide"
       }
     ],
+    "exceptions": "A faster hasher is fine for keys that only your own program creates, once you've measured that it helps.",
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2104,12 +2366,103 @@
     ]
   },
   {
+    "id": "SEC-07",
+    "title": "Never join a path from input without checking it",
+    "level": "must",
+    "chapter": "Secrets and untrusted input",
+    "why": "`join` doesn't keep you inside the folder you started from. If the second part is absolute it replaces the first, and `..` climbs out. The safest name is one you make up: store the file under a random id and keep the user's name in a database. If you must use their name, accept only plain parts.",
+    "checked_by": [],
+    "optional_checks": [],
+    "avoid": "use std::path::{Path, PathBuf};\n\nfn upload(name: &str) -> PathBuf {\n    Path::new(\"/srv/uploads\").join(name)\n}",
+    "avoid_remarks": [
+      {
+        "code": ".join(name)",
+        "remark": "Given \"/etc/passwd\", this returns /etc/passwd"
+      }
+    ],
+    "prefer": "use std::path::{Component, Path, PathBuf};\n\nfn upload(name: &str) -> Option<PathBuf> {\n    let name = Path::new(name);\n    let plain = name.components().all(|part| matches!(part, Component::Normal(_)));\n    let empty = name.components().next().is_none();\n    (plain && !empty).then(|| Path::new(\"/srv/uploads\").join(name))\n}",
+    "prefer_remarks": [
+      {
+        "code": "Component::Normal(_)",
+        "remark": "Refuses \"..\", an absolute path and a Windows drive"
+      }
+    ],
+    "exceptions": null,
+    "note": "This checks the text of the path, not the disk. A symbolic link inside the folder can still lead out of it, so don't let users create links there.",
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "CISA and the FBI",
+        "code": "",
+        "title": "Eliminating directory traversal vulnerabilities in software",
+        "url": "https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-directory-traversal-vulnerabilities-software"
+      },
+      {
+        "organisation": "Rust standard library",
+        "code": "",
+        "title": "Path::join",
+        "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.join"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PW.5.1",
+        "title": "Follow secure coding practices, starting with validating all inputs",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
+    "id": "SEC-08",
+    "title": "Bind values in SQL, never format them in",
+    "level": "must",
+    "chapter": "Secrets and untrusted input",
+    "why": "A value pasted into a query becomes part of the query. Give the database the SQL and the values separately, and it treats the values as data whatever they contain. Don't try to clean the input instead: CISA and the FBI call that brittle and often possible to bypass. Every common Rust database crate can bind values.",
+    "checked_by": [],
+    "optional_checks": [],
+    "avoid": "use rusqlite::{Connection, Result};\n\nfn count(db: &Connection, name: &str) -> Result<i64> {\n    let sql = format!(\"SELECT COUNT(*) FROM users WHERE name = '{name}'\");\n    db.query_row(&sql, [], |row| row.get(0))\n}",
+    "avoid_remarks": [
+      {
+        "code": "'{name}'",
+        "remark": "Given x' OR '1'='1, this counts every user"
+      }
+    ],
+    "prefer": "use rusqlite::{Connection, Result};\n\nfn count(db: &Connection, name: &str) -> Result<i64> {\n    let sql = \"SELECT COUNT(*) FROM users WHERE name = ?1\";\n    db.query_row(sql, [name], |row| row.get(0))\n}",
+    "prefer_remarks": [
+      {
+        "code": "?1",
+        "remark": "A place for the value, which the query can't be changed through"
+      },
+      {
+        "code": "[name]",
+        "remark": "Sent beside the SQL, not inside it"
+      }
+    ],
+    "exceptions": null,
+    "note": "Table and column names can't be bound. If a user picks one, look it up in a fixed list.",
+    "sources_differ": null,
+    "sources": [
+      {
+        "organisation": "CISA and the FBI",
+        "code": "",
+        "title": "Eliminating SQL injection vulnerabilities in software",
+        "url": "https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-sql-injection-vulnerabilities-software"
+      },
+      {
+        "organisation": "NIST",
+        "code": "PW.5.1",
+        "title": "Follow secure coding practices, starting with validating all inputs",
+        "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+      }
+    ]
+  },
+  {
     "id": "FFI-01",
     "title": "Split bindings from the safe wrapper",
     "level": "should",
     "chapter": "Foreign function interface",
     "why": "Use one layer that mirrors the C header exactly, usually a `foo-sys` crate, and one above it that offers ordinary safe Rust. Business logic lives in neither. Reviewers then know where the unsafe code is, and everyone else never touches it.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "mod sys {\n    use std::ffi::c_int;\n\n    unsafe extern \"C\" {\n        pub safe fn abs(value: c_int) -> c_int;\n    }\n}\n\n/// The absolute value, or `None` if it doesn't fit in an `i32`.\npub fn abs(value: i32) -> Option<i32> {\n    // C leaves `abs(INT_MIN)` undefined, so never pass it on.\n    (value != i32::MIN).then(|| sys::abs(value))\n}",
@@ -2123,6 +2476,7 @@
         "remark": "The wrapper refuses the one input C can't handle"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2162,6 +2516,7 @@
       "improper_ctypes",
       "improper_ctypes_definitions"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "bindgen wrapper.h --output src/bindings.rs\ncbindgen --lang c --output include/mylib.h",
@@ -2175,6 +2530,7 @@
         "remark": "The same in the other direction, for C code that calls yours"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2209,10 +2565,11 @@
     "title": "Pass only C-compatible types",
     "level": "must",
     "chapter": "Foreign function interface",
-    "why": "Rust doesn't promise a layout for ordinary structs, so mark shared ones `#[repr(C)]`. Use `c_int` and `c_long` from `std::ffi` rather than guessing that `long` is 64 bits, because on Windows it isn't. Don't pass a type that implements `Drop` by value.",
+    "why": "Rust doesn't promise a layout for ordinary structs, so mark shared ones `#[repr(C)]`. Use `c_int` and `c_long` from `std::ffi` rather than guessing that `long` is 64 bits, because on Windows it isn't. Don't pass a type that implements `Drop` by value. To let C find a function by its name, mark it `#[unsafe(no_mangle)]`. It's `unsafe` because two functions with the same name would clash, so give yours a prefix.",
     "checked_by": [
       "improper_ctypes_definitions"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "use std::ffi::{c_int, c_long};\n\n#[repr(C)]\n#[derive(Debug, Clone, Copy)]\npub struct Sample {\n    pub channel: c_int,\n    pub value: c_long,\n}",
@@ -2226,6 +2583,7 @@
         "remark": "32 or 64 bits, whichever the platform's C uses"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2262,14 +2620,15 @@
     "chapter": "Foreign function interface",
     "why": "Some bit patterns aren't valid for these types, and merely holding one is undefined behaviour. By the time you check it, it's too late. Accept an integer or a raw pointer, then convert it.",
     "checked_by": [],
-    "avoid": "#[repr(C)]\npub enum Mode { Read = 0, Write = 1 }\n\n// If C passes 7, this is undefined behaviour before the first line runs.\npub extern \"C\" fn open(mode: Mode) {}",
+    "optional_checks": [],
+    "avoid": "#[repr(C)]\npub enum Mode { Read = 0, Write = 1 }\n\n// If C passes 7, this is undefined behaviour before the first line runs.\n#[unsafe(no_mangle)]\npub extern \"C\" fn mylib_open(mode: Mode) {}",
     "avoid_remarks": [
       {
         "code": "mode: Mode",
         "remark": "C can send any number, and only 0 and 1 are valid here"
       }
     ],
-    "prefer": "use std::ffi::c_int;\n\n#[derive(Debug, PartialEq)]\npub enum Mode { Read, Write }\n\nimpl TryFrom<c_int> for Mode {\n    type Error = c_int;\n\n    fn try_from(raw: c_int) -> Result<Self, c_int> {\n        match raw {\n            0 => Ok(Self::Read),\n            1 => Ok(Self::Write),\n            other => Err(other),\n        }\n    }\n}\n\npub extern \"C\" fn open(mode: c_int) -> c_int {\n    match Mode::try_from(mode) {\n        Ok(_mode) => 0,\n        Err(_) => -1,\n    }\n}",
+    "prefer": "use std::ffi::c_int;\n\n#[derive(Debug, PartialEq)]\npub enum Mode { Read, Write }\n\nimpl TryFrom<c_int> for Mode {\n    type Error = c_int;\n\n    fn try_from(raw: c_int) -> Result<Self, c_int> {\n        match raw {\n            0 => Ok(Self::Read),\n            1 => Ok(Self::Write),\n            other => Err(other),\n        }\n    }\n}\n\n#[unsafe(no_mangle)]\npub extern \"C\" fn mylib_open(mode: c_int) -> c_int {\n    match Mode::try_from(mode) {\n        Ok(_mode) => 0,\n        Err(_) => -1,\n    }\n}",
     "prefer_remarks": [
       {
         "code": "mode: c_int",
@@ -2280,8 +2639,9 @@
         "remark": "The 7 ends up here, not in undefined behaviour"
       }
     ],
+    "exceptions": null,
     "note": null,
-    "sources_differ": null,
+    "sources_differ": "ANSSI also accepts these types when the other side gives a strong guarantee that the value is valid. This guide asks you to convert every time, because the check is cheap and the C code can change.",
     "sources": [
       {
         "organisation": "ANSSI",
@@ -2318,9 +2678,10 @@
     "checked_by": [
       "clippy::not_unsafe_ptr_arg_deref"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
-    "prefer": "use std::slice;\n\n/// Adds up `len` bytes at `data`. Returns 0 if `data` is null.\n///\n/// # Safety\n///\n/// If `data` is not null, it must point to `len` initialised bytes that\n/// nothing writes to during the call, and `len` must not exceed `isize::MAX`.\npub unsafe extern \"C\" fn checksum(data: *const u8, len: usize) -> u32 {\n    if data.is_null() {\n        return 0;\n    }\n    // SAFETY: not null, and the caller guarantees the rest.\n    let bytes = unsafe { slice::from_raw_parts(data, len) };\n    bytes.iter().fold(0, |sum, &b| sum.wrapping_add(u32::from(b)))\n}",
+    "prefer": "use std::slice;\n\n/// Adds up `len` bytes at `data`. Returns 0 if `data` is null.\n///\n/// # Safety\n///\n/// If `data` is not null, it must point to `len` initialised bytes that\n/// nothing writes to during the call, and `len` must not exceed `isize::MAX`.\n#[unsafe(no_mangle)]\npub unsafe extern \"C\" fn mylib_checksum(data: *const u8, len: usize) -> u32 {\n    if data.is_null() {\n        return 0;\n    }\n    // SAFETY: not null, and the caller guarantees the rest.\n    let bytes = unsafe { slice::from_raw_parts(data, len) };\n    bytes.iter().fold(0, |sum, &b| sum.wrapping_add(u32::from(b)))\n}",
     "prefer_remarks": [
       {
         "code": "data.is_null()",
@@ -2331,6 +2692,7 @@
         "remark": "Everything you can't check is the caller's to promise"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2361,9 +2723,10 @@
     "chapter": "Foreign function interface",
     "why": "Rust and C may use different allocators, so freeing across the boundary corrupts memory. Every `into_raw` needs exactly one matching `from_raw`, and `from_raw` must only ever see a pointer that came from `into_raw`. Export a `_free` function for what you allocate, and wrap what C allocates in a type whose `Drop` calls C's own free.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
-    "prefer": "pub struct Engine { speed: u32 }\n\npub extern \"C\" fn engine_new() -> *mut Engine {\n    Box::into_raw(Box::new(Engine { speed: 0 }))\n}\n\n/// # Safety\n///\n/// `engine` must be null, or come from `engine_new` and not be freed yet.\npub unsafe extern \"C\" fn engine_free(engine: *mut Engine) {\n    if !engine.is_null() {\n        // SAFETY: by contract it came from `Box::into_raw` and is still live.\n        drop(unsafe { Box::from_raw(engine) });\n    }\n}",
+    "prefer": "pub struct Engine { speed: u32 }\n\n#[unsafe(no_mangle)]\npub extern \"C\" fn engine_new() -> *mut Engine {\n    Box::into_raw(Box::new(Engine { speed: 0 }))\n}\n\n/// # Safety\n///\n/// `engine` must be null, or come from `engine_new` and not be freed yet.\n#[unsafe(no_mangle)]\npub unsafe extern \"C\" fn engine_free(engine: *mut Engine) {\n    if !engine.is_null() {\n        // SAFETY: by contract it came from `Box::into_raw` and is still live.\n        drop(unsafe { Box::from_raw(engine) });\n    }\n}",
     "prefer_remarks": [
       {
         "code": "Box::into_raw(",
@@ -2374,6 +2737,7 @@
         "remark": "Takes it back, so Rust frees what Rust allocated"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2410,15 +2774,17 @@
     "chapter": "Foreign function interface",
     "why": "A panic that reaches the edge of an `extern \"C\"` function aborts the whole process, including the host program. If the host must survive, catch the panic there and return an error code. `catch_unwind` can't help when the crate is built with `panic = \"abort\"`.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
-    "prefer": "use std::ffi::c_int;\nuse std::panic;\n\nfn work(input: c_int) -> c_int {\n    assert!(input >= 0, \"negative input {input}\");\n    input * 2\n}\n\n/// Returns the result, or -1 if the library hit a bug.\npub extern \"C\" fn mylib_work(input: c_int) -> c_int {\n    panic::catch_unwind(|| work(input)).unwrap_or(-1)\n}",
+    "prefer": "use std::ffi::c_int;\nuse std::panic;\n\nfn work(input: c_int) -> c_int {\n    assert!(input >= 0, \"negative input {input}\");\n    input * 2\n}\n\n/// Returns the result, or -1 if the library hit a bug.\n#[unsafe(no_mangle)]\npub extern \"C\" fn mylib_work(input: c_int) -> c_int {\n    panic::catch_unwind(|| work(input)).unwrap_or(-1)\n}",
     "prefer_remarks": [
       {
         "code": "panic::catch_unwind",
         "remark": "Turns a panic into a code that C understands"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI's 2020 PDF describes unwinding into C as undefined behaviour. Since Rust 1.81 it's an abort instead, which is safe but still takes the host down.",
     "sources": [
@@ -2445,10 +2811,12 @@
     "checked_by": [
       "cargo build --locked"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": null,
     "prefer_remarks": [],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2475,6 +2843,7 @@
     "checked_by": [
       "cargo deny check advisories"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "cargo deny check advisories",
@@ -2484,6 +2853,7 @@
         "remark": "Compares your Cargo.lock with the RustSec database"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI and Microsoft name `cargo-audit`. `cargo-deny` reads the same database and can also check licences, sources and duplicate versions, so either one meets the rule.",
     "sources": [
@@ -2516,6 +2886,7 @@
     "checked_by": [
       "cargo vet"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "cargo tree --edges normal --depth 2\ncargo vet",
@@ -2529,6 +2900,7 @@
         "remark": "Fails if a crate has no recorded audit or exemption"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI makes vetting direct dependencies mandatory and recommends it for transitive ones. Treat this rule as a \"must\" when you build something security-critical.",
     "sources": [
@@ -2567,6 +2939,7 @@
     "checked_by": [
       "cargo update --dry-run"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "cargo update --dry-run --verbose\ncargo outdated --root-deps-only",
@@ -2576,6 +2949,7 @@
         "remark": "Shows what would change, and changes nothing"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2602,6 +2976,7 @@
     "checked_by": [
       "cargo hack check --feature-powerset"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "[features]\ndefault = [\"std\"]\nstd = []\n\n[dependencies]\nserde = { version = \"1\", default-features = false, features = [\"derive\"] }",
@@ -2615,6 +2990,7 @@
         "remark": "Adds something when it's on, and never takes anything away"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2645,6 +3021,7 @@
     "chapter": "Dependencies",
     "why": "Several small crates build faster than one large one and can't depend on each other in a circle. Declare versions and lints once at the root, so that splitting a crate doesn't mean keeping the copies in step.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "# Cargo.toml at the root\n[workspace]\nmembers = [\"crates/*\"]\n\n[workspace.dependencies]\nserde = { version = \"1\", default-features = false }\n\n# crates/parser/Cargo.toml\n[dependencies]\nserde.workspace = true\n\n[lints]\nworkspace = true",
@@ -2658,6 +3035,7 @@
         "remark": "Crates don't inherit lints unless they ask"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2688,6 +3066,7 @@
     "chapter": "Toolchain and lints",
     "why": "Nightly features change or vanish without notice. Pin the version in `rust-toolchain.toml` so that every machine and CI run uses the same compiler, and update it on purpose. Tools that need nightly, such as Miri, can run next to it with `cargo +nightly`.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "# rust-toolchain.toml\n[toolchain]\nchannel = \"1.100.0\"\ncomponents = [\"clippy\", \"rustfmt\"]",
@@ -2697,6 +3076,7 @@
         "remark": "The exact version, so everyone builds with the same compiler"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2729,6 +3109,7 @@
     "checked_by": [
       "cargo clippy --all-targets --all-features -- -D warnings"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "[workspace.lints.clippy]\npedantic = { level = \"warn\", priority = -1 }\nundocumented_unsafe_blocks = \"warn\"\nunwrap_used = \"warn\"",
@@ -2738,6 +3119,7 @@
         "remark": "Lets the single lints below override the group"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2764,16 +3146,18 @@
   {
     "id": "TOOL-03",
     "title": "Format with `rustfmt` and stop discussing it",
-    "level": "must",
+    "level": "should",
     "chapter": "Toolchain and lints",
     "why": "Formatted code gives smaller diffs and shorter reviews. Stay close to the defaults. Save `#[rustfmt::skip]` for tables and matrices that are aligned by hand.",
     "checked_by": [
       "cargo fmt --check"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": null,
     "prefer_remarks": [],
+    "exceptions": null,
     "note": null,
     "sources_differ": "Google sets `max_width = 100`, which is also rustfmt's default. The Linux kernel uses the defaults unchanged.",
     "sources": [
@@ -2808,11 +3192,12 @@
     "title": "Silence a lint with `#[expect]` and a reason",
     "level": "should",
     "chapter": "Toolchain and lints",
-    "why": "`#[allow]` stays behind long after the problem has gone. `#[expect]` warns when the lint no longer fires, so it removes itself from your code. Keep `#[allow]` for macros and for code that only some targets compile.",
+    "why": "`#[allow]` stays behind long after the problem has gone. `#[expect]` warns when the lint no longer fires, so it removes itself from your code.",
     "checked_by": [
       "clippy::allow_attributes",
       "clippy::allow_attributes_without_reason"
     ],
+    "optional_checks": [],
     "avoid": "#[allow(clippy::too_many_arguments)]\nfn draw(a: u8, b: u8, c: u8, d: u8, e: u8, f: u8, g: u8, h: u8) {}",
     "avoid_remarks": [
       {
@@ -2831,6 +3216,7 @@
         "remark": "Saves the next reader from guessing"
       }
     ],
+    "exceptions": "Keep `#[allow]` for macros and for code that only some targets compile, where the lint doesn't always fire.",
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2855,10 +3241,12 @@
     "chapter": "Toolchain and lints",
     "why": "A `RUSTFLAGS` set in someone's shell gives a build that nobody else can reproduce. Keep `RUSTC`, `RUSTC_WRAPPER` and `RUSTFLAGS` unset, and put options in `Cargo.toml` or `.cargo/config.toml`, where they're reviewed.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": null,
     "prefer_remarks": [],
+    "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI requires these variables to be left alone. Compiler caches such as `sccache` work by setting `RUSTC_WRAPPER`, so a strict reading rules them out. Don't use one for the builds you release.",
     "sources": [
@@ -2883,6 +3271,7 @@
     "chapter": "Toolchain and lints",
     "why": "`cargo fix` and `cargo clippy --fix` can change what a program does, and so can an AI agent. Run them on a clean working tree, read the diff, and run the tests.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "git diff --quiet && cargo clippy --fix\ngit diff\ncargo test",
@@ -2892,6 +3281,7 @@
         "remark": "Stops if you have unstaged edits, so the diff shows only the fixes"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2916,6 +3306,7 @@
     "chapter": "Toolchain and lints",
     "why": "The 2024 edition requires `unsafe extern` and `#[unsafe(no_mangle)]`, and it warns about unsafe operations inside an `unsafe fn` that have no block of their own. Declare the oldest compiler you support with `rust-version`, and test against it.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "[package]\nname = \"parser\"\nedition = \"2024\"\nrust-version = \"1.90\"",
@@ -2929,6 +3320,7 @@
         "remark": "An older compiler gives a clear error instead of a strange one"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": "ANSSI recommends no particular edition, as long as you follow the rules for the one you choose.",
     "sources": [
@@ -2951,8 +3343,9 @@
     "title": "Test through the public API",
     "level": "should",
     "chapter": "Testing",
-    "why": "Tests in `tests/` can only see what your users see, so they survive refactoring. When a test could be written as either a unit or an integration test, choose the integration test. Keep unit tests for private logic that's hard to reach from outside.",
+    "why": "Tests in `tests/` can only see what your users see, so they survive refactoring. When a test could be written as either a unit or an integration test, choose the integration test.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "// tests/round_trip.rs\nuse parser::{parse, print};\n\n#[test]\nfn printing_then_parsing_gives_the_same_value() {\n    let original = parse(\"a = 1\").unwrap();\n    assert_eq!(parse(&print(&original)).unwrap(), original);\n}",
@@ -2962,6 +3355,7 @@
         "remark": "Sees only what your users see"
       }
     ],
+    "exceptions": "Keep unit tests for private logic that's hard to reach from outside.",
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -2984,8 +3378,9 @@
     "title": "Test properties, not copies of the code",
     "level": "should",
     "chapter": "Testing",
-    "why": "A test that repeats a constant, or recomputes the answer the same way, passes when both are wrong. Check something that must hold whatever the implementation: a round trip, an order, a total. This is the most common fault in generated tests.",
+    "why": "A test that repeats a constant, or recomputes the answer the same way, passes when both are wrong. Check something that must hold whatever the implementation: a round trip, an order, a total. The `proptest` crate tries such a property on many random values, and shrinks a failing one to its simplest form. Agents often write tests that only repeat the code, so look for them in review.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "const RETRY_MS: [u64; 4] = [100, 200, 400, 800];\n\nassert_eq!(RETRY_MS, [100, 200, 400, 800]);",
     "avoid_remarks": [
       {
@@ -3000,6 +3395,7 @@
         "remark": "What has to stay true, whatever the numbers are"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3016,8 +3412,9 @@
     "title": "Make time, files and the network replaceable",
     "level": "should",
     "chapter": "Testing",
-    "why": "You can't test a timeout by waiting for it. Take `impl Read` rather than a path, and an instant rather than calling `now()` inside. The logic becomes a plain function, and the I/O sits at the edge.",
-    "checked_by": [
+    "why": "You can't test a timeout by waiting for it. Take `impl Read` rather than a path, and an instant rather than calling `now()` inside. The logic becomes a plain function, and the I/O sits at the edge. The lint works from a list you write in `clippy.toml`. The Setup page has a first entry.",
+    "checked_by": [],
+    "optional_checks": [
       "clippy::disallowed_methods"
     ],
     "avoid": "use std::fs;\n\nfn count_errors() -> usize {\n    let log = fs::read_to_string(\"/var/log/app.log\").unwrap_or_default();\n    log.lines().filter(|l| l.contains(\"ERROR\")).count()\n}",
@@ -3038,6 +3435,7 @@
         "remark": "A file in production, a few bytes in a test"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3064,6 +3462,7 @@
     "checked_by": [
       "cargo +nightly fuzz run parse"
     ],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "// fuzz/fuzz_targets/parse.rs\n#![no_main]\nuse libfuzzer_sys::fuzz_target;\n\nfuzz_target!(|data: &[u8]| {\n    // Any result is fine. A panic is a bug.\n    let _ = parser::parse_bytes(data);\n});",
@@ -3073,6 +3472,7 @@
         "remark": "The fuzzer changes the bytes until this panics"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3097,6 +3497,7 @@
     "chapter": "Testing",
     "why": "Mocks and \"skip the check\" switches mustn't be reachable in a release. Put them behind one feature named `test-util` that only `[dev-dependencies]` turn on.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "[features]\ntest-util = []\n\n[dev-dependencies]\nbank = { path = \".\", features = [\"test-util\"] }",
@@ -3106,6 +3507,7 @@
         "remark": "On for your own tests, and off for everyone who uses the crate"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3120,13 +3522,14 @@
   {
     "id": "DOC-01",
     "title": "Follow Rust's naming conventions exactly",
-    "level": "must",
+    "level": "should",
     "chapter": "Names and documentation",
     "why": "Names carry meaning here. `as_` is free, `to_` costs something, and `into_` consumes the value. Getters have no `get_` prefix. Readers rely on this without checking, so a name that breaks the pattern misleads them.",
     "checked_by": [
       "nonstandard_style",
       "clippy::wrong_self_convention"
     ],
+    "optional_checks": [],
     "avoid": "impl User {\n    fn get_name(&self) -> &str { &self.name }\n    fn to_name(self) -> String { self.name }\n}",
     "avoid_remarks": [
       {
@@ -3145,6 +3548,7 @@
         "remark": "\"into_\" says the value is used up"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3185,16 +3589,36 @@
     "title": "Choose names that say something",
     "level": "should",
     "chapter": "Names and documentation",
-    "why": "`Manager`, `Service` and `Factory` add length without meaning. Name the thing for what it is, such as `Bookings`. Let the module path do its share: `booking::Id`, not `booking::BookingId`. Avoid abbreviations an outsider wouldn't know.",
-    "checked_by": [
+    "why": "`Manager`, `Service` and `Factory` add length without meaning. Name the thing for what it is, such as `Bookings`. Let the module path do its share: `booking::Id`, not `booking::BookingId`. Abbreviate only what any Rust developer would recognise, such as `Fn` or `Addr`.",
+    "checked_by": [],
+    "optional_checks": [
       "clippy::module_name_repetitions"
     ],
-    "avoid": null,
-    "avoid_remarks": [],
-    "prefer": null,
-    "prefer_remarks": [],
+    "avoid": "pub mod booking {\n    pub struct BookingManager;\n    pub struct BookingId(u64);\n}",
+    "avoid_remarks": [
+      {
+        "code": "BookingManager",
+        "remark": "Manages them how? The name doesn't say"
+      },
+      {
+        "code": "BookingId(u64)",
+        "remark": "Callers read booking::BookingId"
+      }
+    ],
+    "prefer": "pub mod booking {\n    pub struct Calendar;\n    pub struct Id(u64);\n}",
+    "prefer_remarks": [
+      {
+        "code": "Calendar",
+        "remark": "Says what it is"
+      },
+      {
+        "code": "Id(u64)",
+        "remark": "Callers read booking::Id"
+      }
+    ],
+    "exceptions": null,
     "note": null,
-    "sources_differ": null,
+    "sources_differ": "Microsoft prefers abbreviations, such as `CallbackFn` over `CallbackFunction`. Google says not to abbreviate unless the short form is widely known. This guide follows Google.",
     "sources": [
       {
         "organisation": "Microsoft",
@@ -3223,9 +3647,11 @@
     "chapter": "Names and documentation",
     "why": "Start with one short sentence, because it's the one shown in lists. Then add `# Examples`, `# Errors`, `# Panics` and `# Safety` where they apply. Editors, docs.rs and language models all look for those headings.",
     "checked_by": [
-      "missing_docs",
       "clippy::missing_errors_doc",
       "clippy::missing_panics_doc"
+    ],
+    "optional_checks": [
+      "missing_docs"
     ],
     "avoid": null,
     "avoid_remarks": [],
@@ -3240,6 +3666,7 @@
         "remark": "cargo test runs this, so it can't go out of date"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3282,6 +3709,7 @@
     "chapter": "Names and documentation",
     "why": "The code already says what it does. Write down what it can't say: why this number, what breaks if it changes, which outside system depends on it. A comment that repeats the name of a function is noise.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "// Set the timeout to 86400.\nlet timeout = 86_400;",
     "avoid_remarks": [
       {
@@ -3289,13 +3717,14 @@
         "remark": "Repeats the line below and adds nothing"
       }
     ],
-    "prefer": "use std::time::Duration;\n\n/// How long we wait for the upstream batch job.\n///\n/// The job can take 20 hours at month end. Below 24 hours we'd give up on\n/// requests that were going to succeed.\nconst UPSTREAM_TIMEOUT: Duration = Duration::from_secs(60 * 60 * 24);",
+    "prefer": "use std::time::Duration;\n\n/// How long we wait for the upstream batch job.\n///\n/// The job can take 20 hours at month end. Below 24 hours we'd give up on\n/// requests that were going to succeed.\nconst UPSTREAM_TIMEOUT: Duration = Duration::from_hours(24);",
     "prefer_remarks": [
       {
         "code": "The job can take 20 hours at month end.",
         "remark": "Now a reader knows what breaks if they lower it"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3320,6 +3749,7 @@
     "chapter": "Names and documentation",
     "why": "If `db::Connection` is also `Connection`, readers have to work out whether they're the same type. Keep modules private and re-export each item once, by name. Don't offer a prelude or a glob re-export, because what they export changes without anyone deciding it.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "pub mod db {\n    pub struct Connection;\n}\npub use db::*;",
     "avoid_remarks": [
       {
@@ -3334,6 +3764,7 @@
         "remark": "One path, and you can move the file without breaking it"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3350,6 +3781,12 @@
         "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-NO-GLOB-REEXPORTS"
       },
       {
+        "organisation": "Microsoft",
+        "code": "M-NO-PRELUDE",
+        "title": "Don't define preludes",
+        "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-NO-PRELUDE"
+      },
+      {
         "organisation": "Google",
         "code": "",
         "title": "Don’t use glob imports",
@@ -3364,10 +3801,12 @@
     "chapter": "Names and documentation",
     "why": "Try a function, then a generic function or a trait, then `macro_rules!`, and only then a procedural macro. Macros slow the build down, confuse editors and hide what code really runs.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": null,
     "prefer_remarks": [],
+    "exceptions": null,
     "note": null,
     "sources_differ": "Drafts from the Safety-Critical Rust Consortium go further and propose avoiding procedural and declarative macros in safety-critical code.",
     "sources": [
@@ -3388,16 +3827,29 @@
         "code": "M-EXAMPLE-OVER-PROC",
         "title": "Prefer 'macros by example' over proc macros",
         "url": "https://microsoft.github.io/rust-guidelines/guidelines/macros/index.html#M-EXAMPLE-OVER-PROC"
+      },
+      {
+        "organisation": "Safety-Critical Rust Consortium",
+        "code": "gui_h0uG1C9ZjryA",
+        "title": "Shall not use Declarative Macros",
+        "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/macros/index.html"
+      },
+      {
+        "organisation": "Safety-Critical Rust Consortium",
+        "code": "gui_66FSqzD55VRZ",
+        "title": "Procedural macros should not be used",
+        "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/macros/index.html"
       }
     ]
   },
   {
     "id": "PERF-01",
     "title": "Measure before you optimise",
-    "level": "must",
+    "level": "should",
     "chapter": "Performance",
     "why": "Guesses about speed are often wrong, and optimised code is harder to read. Find the hot path with a profiler, write a benchmark for it, then change it. This matters most before you write `unsafe` for speed, because then you're trading safety for a number you need to have seen.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "cargo bench\ncargo flamegraph --bench parse",
@@ -3411,6 +3863,7 @@
         "remark": "Where does the time go?"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3434,9 +3887,8 @@
     "level": "should",
     "chapter": "Performance",
     "why": "A growing `Vec` reallocates and copies itself several times. `collect()` uses the iterator's size hint and reserves for you. Otherwise use `with_capacity`. In a loop, clear and reuse one buffer rather than creating a new one each time.",
-    "checked_by": [
-      "clippy::vec_init_then_push"
-    ],
+    "checked_by": [],
+    "optional_checks": [],
     "avoid": "let mut squares = Vec::new();\nfor n in 0..1_000u64 {\n    squares.push(n * n);\n}",
     "avoid_remarks": [
       {
@@ -3451,6 +3903,7 @@
         "remark": "Asks the range for its length and reserves once"
       }
     ],
+    "exceptions": null,
     "note": "Never reserve an amount that comes straight from untrusted input (see SEC-04).",
     "sources_differ": null,
     "sources": [
@@ -3474,10 +3927,8 @@
     "level": "should",
     "chapter": "Performance",
     "why": "Iterator chains and loops compile to much the same code, so choose whichever reads better. A short `filter` and `map` is clear. Once a chain needs `fold` with a tuple, or several nested closures, write the loop.",
-    "checked_by": [
-      "clippy::needless_range_loop",
-      "clippy::needless_collect"
-    ],
+    "checked_by": [],
+    "optional_checks": [],
     "avoid": "let (min, max) = [3, 1, 2].iter().fold((i32::MAX, i32::MIN), |(lo, hi), &n| (lo.min(n), hi.max(n)));",
     "avoid_remarks": [
       {
@@ -3492,6 +3943,7 @@
         "remark": "Reads in the order it runs"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3510,10 +3962,28 @@
     "chapter": "Performance",
     "why": "Formatting a message costs something even when nobody reads it. Log once per request or batch rather than once per item, pass values as fields rather than building a string, and don't leave `println!` in a library.",
     "checked_by": [],
-    "avoid": null,
-    "avoid_remarks": [],
-    "prefer": null,
-    "prefer_remarks": [],
+    "optional_checks": [
+      "clippy::print_stdout"
+    ],
+    "avoid": "fn send_all(messages: &[String]) {\n    for message in messages {\n        println!(\"{}\", format!(\"sending {message}\"));\n    }\n}",
+    "avoid_remarks": [
+      {
+        "code": "println!",
+        "remark": "One line per message, whether or not anyone wants it"
+      },
+      {
+        "code": "format!(\"sending {message}\")",
+        "remark": "Allocates a string on every turn"
+      }
+    ],
+    "prefer": "fn send_all(messages: &[String]) {\n    tracing::info!(count = messages.len(), \"sending batch\");\n    for message in messages {\n        // … send it …\n    }\n}",
+    "prefer_remarks": [
+      {
+        "code": "count = messages.len()",
+        "remark": "A field you can search on, and one event per batch"
+      }
+    ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3544,10 +4014,12 @@
     "chapter": "Working with AI agents",
     "why": "An agent knows common patterns well and your project not at all. Idiomatic APIs, documented modules, examples that run and strong types all close that gap. The compiler then rejects many wrong guesses straight away, with an error the agent can read.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": null,
     "prefer_remarks": [],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3564,8 +4036,9 @@
     "title": "Give the agent the checks, not only the rules",
     "level": "must",
     "chapter": "Working with AI agents",
-    "why": "Put the exact commands in `AGENTS.md`, and require them to pass before work counts as finished. A rule with a lint behind it is followed. A rule in prose is followed most of the time.",
+    "why": "Put the exact commands in `AGENTS.md`, and require them to pass before work counts as finished. A lint can't be forgotten. A rule in prose can.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": "cargo fmt --check\ncargo clippy --all-targets --all-features -- -D warnings\ncargo test --locked\ncargo deny check",
@@ -3579,6 +4052,7 @@
         "remark": "Fails if Cargo.lock would have to change"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3609,10 +4083,12 @@
     "chapter": "Working with AI agents",
     "why": "Look hardest where the compiler can't help: `unsafe` and its `SAFETY:` comments, new dependencies, `unwrap` on outside data, silenced lints, and tests that only restate the code. A confident `SAFETY:` comment is a claim, not evidence. Run Miri.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": null,
     "prefer_remarks": [],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3643,6 +4119,7 @@
     "chapter": "Working with AI agents",
     "why": "Ported code tends to keep its old shape: class hierarchies as traits, `Rc<RefCell<…>>` everywhere, exceptions as panics. Keep the domain logic and rebuild the structure around ownership, enums and `Result`.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": "use std::{cell::RefCell, rc::Rc};\n\nstruct Account { balance: i64 }\ntype AccountRef = Rc<RefCell<Account>>;\n\nfn withdraw(account: AccountRef, amount: i64) {\n    if account.borrow().balance < amount {\n        panic!(\"InsufficientFundsException\");\n    }\n    account.borrow_mut().balance -= amount;\n}",
     "avoid_remarks": [
       {
@@ -3665,6 +4142,7 @@
         "remark": "The caller can show how much is missing"
       }
     ],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [
@@ -3683,10 +4161,12 @@
     "chapter": "Working with AI agents",
     "why": "Documentation describes what the code is now. Design diaries, tables of rules that were applied and \"I chose X because\" belong in the pull request. Left in the crate, they go stale and waste the next reader's attention.",
     "checked_by": [],
+    "optional_checks": [],
     "avoid": null,
     "avoid_remarks": [],
     "prefer": null,
     "prefer_remarks": [],
+    "exceptions": null,
     "note": null,
     "sources_differ": null,
     "sources": [

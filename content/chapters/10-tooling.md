@@ -35,7 +35,7 @@ unwrap_used = "warn"
 > `priority = -1` Lets the single lints below override the group
 
 ## TOOL-03 Format with `rustfmt` and stop discussing it
-level: must
+level: should
 enforce: cargo fmt --check
 sources: anssi:DENV-FORMAT, google:use-the-appropriate-formatting-tool, linux:coding-guidelines, microsoft:M-STATIC-VERIFICATION
 
@@ -49,7 +49,7 @@ level: should
 enforce: clippy::allow_attributes, clippy::allow_attributes_without_reason
 sources: microsoft:M-LINT-OVERRIDE-EXPECT, linux:coding-guidelines
 
-`#[allow]` stays behind long after the problem has gone. `#[expect]` warns when the lint no longer fires, so it removes itself from your code. Keep `#[allow]` for macros and for code that only some targets compile.
+`#[allow]` stays behind long after the problem has gone. `#[expect]` warns when the lint no longer fires, so it removes itself from your code.
 
 ### Avoid
 ```rust
@@ -65,6 +65,9 @@ fn draw(a: u8, b: u8, c: u8, d: u8, e: u8, f: u8, g: u8, h: u8) {}
 ```
 > `#[expect(` Warns you once it's no longer needed
 > `reason =` Saves the next reader from guessing
+
+### Except
+Keep `#[allow]` for macros and for code that only some targets compile, where the lint doesn't always fire.
 
 ## TOOL-05 Keep build settings in files, not in the environment
 level: should

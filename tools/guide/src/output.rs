@@ -89,8 +89,10 @@ struct RuleView {
     level: Level,
     why: String,
     enforce: Vec<String>,
+    optional: Vec<String>,
     avoid: Option<CodeView>,
     prefer: Option<CodeView>,
+    except: String,
     note: String,
     differs: String,
     sources: Vec<CitationView>,
@@ -131,6 +133,13 @@ impl Guide {
             for key in &rule.sources {
                 self.citation(key)
                     .with_context(|| format!("in rule {}", rule.id))?;
+            }
+            for lint in &rule.optional {
+                ensure!(
+                    !self.setup_has(lint),
+                    "{lint} is in the setup file, so rule {} can list it under `enforce:`",
+                    rule.id
+                );
             }
         }
         for key in self.citations.keys() {
@@ -183,6 +192,16 @@ impl Guide {
         Ok(files)
     }
 
+    /// Whether the setup file turns `lint` on. A line that starts with `#` doesn't.
+    fn setup_has(&self, lint: &str) -> bool {
+        let name = lint.rsplit("::").next().unwrap_or(lint);
+        self.setup
+            .iter()
+            .filter(|f| f.name == "lints.toml")
+            .flat_map(|f| f.code.lines())
+            .any(|l| l.split(' ').next() == Some(name))
+    }
+
     fn rules(&self) -> impl Iterator<Item = &Rule> {
         self.chapters.iter().flat_map(|c| &c.rules)
     }
@@ -230,8 +249,10 @@ impl Guide {
             level: rule.level,
             why: self.link(&rule.why),
             enforce: rule.enforce.clone(),
+            optional: rule.optional.clone(),
             avoid: rule.avoid.as_ref().map(code_view),
             prefer: rule.prefer.as_ref().map(code_view),
+            except: self.link(rule.except.as_deref().unwrap_or_default()),
             note: self.link(rule.note.as_deref().unwrap_or_default()),
             differs: self.link(rule.differs.as_deref().unwrap_or_default()),
             sources: sources.collect::<Result<_>>()?,
@@ -265,6 +286,8 @@ impl Guide {
                 }
                 find.push(' ');
                 find.push_str(&rule.enforce.join(" "));
+                find.push(' ');
+                find.push_str(&rule.optional.join(" "));
                 index.push(IndexEntry {
                     id: rule.id.clone(),
                     spans: spans(&rule.title),
@@ -301,6 +324,10 @@ impl Guide {
         if !rule.enforce.is_empty() {
             writeln!(out, "Checked by: {}", ticks(&rule.enforce))?;
         }
+        if !rule.optional.is_empty() {
+            let lints = ticks(&rule.optional);
+            writeln!(out, "Can be checked by, but off in the setup file: {lints}")?;
+        }
         writeln!(out, "\n{}", rule.why)?;
         for (name, sample) in [("Avoid", &rule.avoid), ("Prefer", &rule.prefer)] {
             if let Some(sample) = sample {
@@ -315,6 +342,7 @@ impl Guide {
             }
         }
         for (name, text) in [
+            ("Exceptions", &rule.except),
             ("Note", &rule.note),
             ("Where sources differ", &rule.differs),
         ] {
@@ -364,7 +392,7 @@ impl Guide {
     fn compact(&self) -> Result<String> {
         Ok(format!(
             "# Better Rust: the rules in brief\n\n{LEVELS}\nEach rule names the lint or command \
-             that checks it, if there is one.\n{}",
+             that checks it, if there is one. The full rule lists its exceptions.\n{}",
             self.one_liners()?
         ))
     }
@@ -416,10 +444,12 @@ impl Guide {
             chapter: &'a str,
             why: &'a str,
             checked_by: &'a [String],
+            optional_checks: &'a [String],
             avoid: Option<&'a str>,
             avoid_remarks: Vec<PublicRemark<'a>>,
             prefer: Option<&'a str>,
             prefer_remarks: Vec<PublicRemark<'a>>,
+            exceptions: Option<&'a str>,
             note: Option<&'a str>,
             sources_differ: Option<&'a str>,
             sources: Vec<PublicSource<'a>>,
@@ -466,10 +496,12 @@ impl Guide {
                     chapter: &chapter.title,
                     why: &rule.why,
                     checked_by: &rule.enforce,
+                    optional_checks: &rule.optional,
                     avoid: rule.avoid.as_ref().map(|s| s.code.as_str()),
                     avoid_remarks: remarks(rule.avoid.as_ref()),
                     prefer: rule.prefer.as_ref().map(|s| s.code.as_str()),
                     prefer_remarks: remarks(rule.prefer.as_ref()),
+                    exceptions: rule.except.as_deref(),
                     note: rule.note.as_deref(),
                     sources_differ: rule.differs.as_deref(),
                     sources: sources.collect::<Result<_>>()?,
@@ -481,8 +513,9 @@ impl Guide {
 }
 
 const LEVELS: &str = "Levels: MUST means breaking the rule risks undefined behaviour, a security \
-hole, an outage or a build nobody can reproduce. SHOULD means follow it unless you can say why \
-not. CONSIDER means weigh it up.\n";
+hole, an outage, lost data or a build nobody can reproduce. SHOULD means follow it unless you can say why \
+not. CONSIDER means weigh it up.\n\nWhen two rules pull \
+apart, the first of these wins: sound, correct, secure, clear, fast.\n";
 
 const INTRO: &str = "# Better Rust\n\n> Rules for writing Rust, each one linked to the government \
 or company guideline it comes from. The levels are this guide's own judgement.\n\n";

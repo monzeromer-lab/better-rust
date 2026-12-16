@@ -408,6 +408,16 @@
     "title": "How open source projects are using Kani",
     "url": "https://aws.amazon.com/blogs/opensource/how-open-source-projects-are-using-kani-to-write-better-software-in-rust/"
   },
+  "aws:timeouts": {
+    "code": "",
+    "title": "Timeouts, retries, and backoff with jitter",
+    "url": "https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter"
+  },
+  "cert:CON35-C": {
+    "code": "CON35-C",
+    "title": "Avoid deadlock by locking in a predefined order",
+    "url": "https://cmu-sei.github.io/secure-coding-standards/sei-cert-c-coding-standard/rules/concurrency-con/con35-c"
+  },
   "chromium:api-design": {
     "code": "",
     "title": "Rust API design principles",
@@ -422,6 +432,21 @@
     "code": "",
     "title": "Using unsafe code in first-party Chromium code",
     "url": "https://chromium.googlesource.com/chromium/src.git/+/main/docs/rust/unsafe.md"
+  },
+  "cisa:command-injection": {
+    "code": "",
+    "title": "Eliminating OS command injection vulnerabilities",
+    "url": "https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-os-command-injection-vulnerabilities"
+  },
+  "cisa:directory-traversal": {
+    "code": "",
+    "title": "Eliminating directory traversal vulnerabilities in software",
+    "url": "https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-directory-traversal-vulnerabilities-software"
+  },
+  "cisa:sql-injection": {
+    "code": "",
+    "title": "Eliminating SQL injection vulnerabilities in software",
+    "url": "https://www.cisa.gov/resources-tools/resources/secure-design-alert-eliminating-sql-injection-vulnerabilities-software"
   },
   "clippy:await_holding_lock": {
     "code": "await_holding_lock",
@@ -763,6 +788,11 @@
     "title": "Avoid meta design documentation",
     "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-NO-META-DESIGN-DOCUMENTATION"
   },
+  "microsoft:M-NO-PRELUDE": {
+    "code": "M-NO-PRELUDE",
+    "title": "Don't define preludes",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-NO-PRELUDE"
+  },
   "microsoft:M-PANIC-CONTINUATION": {
     "code": "M-PANIC-CONTINUATION",
     "title": "Panic continuation is last resort",
@@ -797,6 +827,11 @@
     "code": "M-RUST-SHAPED",
     "title": "Rust code solves Rust problems",
     "url": "https://microsoft.github.io/rust-guidelines/guidelines/ai/index.html#M-RUST-SHAPED"
+  },
+  "microsoft:M-SERVICES-CLONE": {
+    "code": "M-SERVICES-CLONE",
+    "title": "Services are Clone",
+    "url": "https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-SERVICES-CLONE"
   },
   "microsoft:M-SHORT-NAMES": {
     "code": "M-SHORT-NAMES",
@@ -908,6 +943,16 @@
     "title": "Scope, design and perform the testing, and record the results",
     "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
   },
+  "oxide:rfd-400": {
+    "code": "RFD 400",
+    "title": "Dealing with cancel safety in async Rust",
+    "url": "https://rfd.shared.oxide.computer/rfd/400"
+  },
+  "scrc:gui_66FSqzD55VRZ": {
+    "code": "gui_66FSqzD55VRZ",
+    "title": "Procedural macros should not be used",
+    "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/macros/index.html"
+  },
   "scrc:gui_ADHABsmK9FXz": {
     "code": "gui_ADHABsmK9FXz",
     "title": "The 'as' operator should not be used with numeric operands",
@@ -923,6 +968,11 @@
     "title": "Ensure that integer operations do not result in arithmetic overflow",
     "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/expressions/gui_dCquvqE1csI3.html"
   },
+  "scrc:gui_h0uG1C9ZjryA": {
+    "code": "gui_h0uG1C9ZjryA",
+    "title": "Shall not use Declarative Macros",
+    "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/macros/index.html"
+  },
   "scrc:gui_kMbiWbn8Z6g5": {
     "code": "gui_kMbiWbn8Z6g5",
     "title": "Do not divide by 0",
@@ -933,10 +983,25 @@
     "title": "Use strong types to differentiate between logically distinct values",
     "url": "https://coding-guidelines.arewesafetycriticalyet.org/coding-guidelines/types-and-traits/gui_xztNdXA2oFNC.html"
   },
+  "serde:try_from": {
+    "code": "try_from",
+    "title": "Container attributes",
+    "url": "https://serde.rs/container-attrs.html#try_from"
+  },
   "std:hashmap": {
     "code": "",
     "title": "HashMap: resistance against HashDoS attacks",
     "url": "https://doc.rust-lang.org/std/collections/struct.HashMap.html"
+  },
+  "std:mutex-poisoning": {
+    "code": "",
+    "title": "Mutex: poisoning",
+    "url": "https://doc.rust-lang.org/std/sync/struct.Mutex.html#poisoning"
+  },
+  "std:path-join": {
+    "code": "",
+    "title": "Path::join",
+    "url": "https://doc.rust-lang.org/std/path/struct.Path.html#method.join"
   },
   "tokio:channels": {
     "code": "",
@@ -948,10 +1013,20 @@
     "title": "Which kind of mutex should you use?",
     "url": "https://docs.rs/tokio/latest/tokio/sync/struct.Mutex.html"
   },
+  "tokio:select": {
+    "code": "",
+    "title": "select!: cancellation safety",
+    "url": "https://docs.rs/tokio/latest/tokio/macro.select.html#cancellation-safety"
+  },
   "tokio:spawn_blocking": {
     "code": "",
     "title": "spawn_blocking",
     "url": "https://docs.rs/tokio/latest/tokio/task/fn.spawn_blocking.html"
+  },
+  "tokio:timeout": {
+    "code": "",
+    "title": "timeout",
+    "url": "https://docs.rs/tokio/latest/tokio/time/fn.timeout.html"
   },
   "zeroize:docs": {
     "code": "",

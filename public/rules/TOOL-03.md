@@ -1,6 +1,6 @@
 # TOOL-03 Format with `rustfmt` and stop discussing it
 
-Level: Must
+Level: Should
 Checked by: `cargo fmt --check`
 
 Formatted code gives smaller diffs and shorter reviews. Stay close to the defaults. Save `#[rustfmt::skip]` for tables and matrices that are aligned by hand.

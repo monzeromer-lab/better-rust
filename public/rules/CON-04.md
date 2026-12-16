@@ -1,7 +1,7 @@
 # CON-04 Make public types and futures `Send`
 
 Level: Should
-Checked by: `clippy::future_not_send`
+Can be checked by, but off in the setup file: `clippy::future_not_send`
 
 Multi-threaded runtimes move tasks between threads, so one `!Send` type makes a whole call chain unusable there. It's easy to lose `Send` by accident, for example by holding an `Rc` across an `.await`. A one-line check at compile time catches it.
 

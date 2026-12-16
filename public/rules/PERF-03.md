@@ -1,7 +1,6 @@
 # PERF-03 Choose clear iteration over clever chains
 
 Level: Should
-Checked by: `clippy::needless_range_loop`, `clippy::needless_collect`
 
 Iterator chains and loops compile to much the same code, so choose whichever reads better. A short `filter` and `map` is clear. Once a chain needs `fold` with a tuple, or several nested closures, write the loop.
 

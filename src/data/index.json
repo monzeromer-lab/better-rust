@@ -24,7 +24,7 @@
       "ANSSI",
       "Linux kernel"
     ],
-    "find": "err-01 return result for anything that can fail at runtime i/o, parsing, network replies and anything a user typed can fail while your code is correct. those failures belong in the return type, where the caller has to deal with them. use option when the only useful answer is \"there isn't one\". microsoft m-panic-on-bug  google   anssi lang-limit-panic r14 linux kernel   clippy::unwrap_used clippy::panic_in_result_fn",
+    "find": "err-01 return result for anything that can fail at runtime i/o, parsing, network replies and anything a user typed can fail while your code is correct. those failures belong in the return type, where the caller has to deal with them. use option when the only useful answer is \"there isn't one\". microsoft m-panic-on-bug  google   anssi lang-limit-panic r14 linux kernel   clippy::unwrap_used ",
     "differs": ""
   },
   {
@@ -51,7 +51,7 @@
       "ANSSI",
       "Microsoft"
     ],
-    "find": "err-02 never unwrap data that came from outside the process config files, database rows and feature files count as outside data even when your own systems write them. on 18 november 2025 a generated file at cloudflare exceeded a hard-coded limit, an unwrap() on the resulting err panicked, and a large part of its network returned 5xx errors. decide what the program does with bad input: reject it and keep the last good value, or fail with a message. cloudflare   anssi lang-limit-panic-src  microsoft m-panic-is-stop  clippy::unwrap_used",
+    "find": "err-02 never unwrap data that came from outside the process config files, database rows and feature files count as outside data even when your own systems write them. on 18 november 2025 a generated file at cloudflare exceeded a hard-coded limit, an unwrap() on the resulting err panicked, and a large part of its network returned 5xx errors. decide what the program does with bad input: reject it and keep the last good value, or fail with a message. cloudflare   anssi lang-limit-panic-src  microsoft m-panic-is-stop  clippy::unwrap_used ",
     "differs": ""
   },
   {
@@ -70,8 +70,8 @@
       "Google",
       "ANSSI"
     ],
-    "find": "err-03 panic on bugs, not on bad input a broken invariant inside your own code is a bug. returning an error for it hands the caller something they can't act on, so stop instead. better still, choose types that make the bad state impossible to build. document every panic a caller can trigger under # panics. microsoft m-panic-on-bug  microsoft m-panic-is-stop  google   anssi lang-limit-panic r14 clippy::missing_panics_doc",
-    "differs": "ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here."
+    "find": "err-03 panic on bugs, not on bad input a broken invariant inside your own code is a bug. returning an error for it hands the caller something they can't act on, so stop instead. better still, choose types that make the bad state impossible to build. document every panic a caller can trigger under # panics. microsoft m-panic-on-bug  microsoft m-panic-is-stop  google   anssi lang-limit-panic r14 clippy::missing_panics_doc ",
+    "differs": "ANSSI's 2020 PDF banned every function that can panic (R14). Its current edition allows a panic when the function's usage conditions have been violated, which is the position taken here. It still says that a library should never use anything that can panic. In high-assurance code, follow that stricter advice and return an error."
   },
   {
     "id": "ERR-04",
@@ -96,7 +96,7 @@
       "Google",
       "Microsoft"
     ],
-    "find": "err-04 say why with expect, and put values in assertions when a panic really can't happen, write down why. the message is for whoever reads the crash log after it happened anyway. state the reason or the actual values. don't repeat the condition. google   google   microsoft m-panic-message  clippy::unwrap_used",
+    "find": "err-04 say why with expect, and put values in assertions when a panic really can't happen, write down why. the message is for whoever reads the crash log after it happened anyway. state the reason or the actual values. don't repeat the condition. google   google   microsoft m-panic-message  clippy::unwrap_used ",
     "differs": ""
   },
   {
@@ -115,8 +115,8 @@
       "ANSSI",
       "Rust project"
     ],
-    "find": "err-05 give a library its own error types a library's error is part of its api. implement std::error::error and display, keep the type send + sync + 'static, and expose the cause through source(). prefer one error per situation over a single enum for the whole crate, so a function's signature says what can actually go wrong in it. microsoft m-errors-canonical-structs  anssi lang-errwrap r12 rust project c-good-err  ",
-    "differs": "Microsoft asks for situation-specific structs that also capture a backtrace. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows."
+    "find": "err-05 give a library its own error types a library's error is part of its api. implement std::error::error and display, keep the type send + sync + 'static, and expose the cause through source(). prefer one error per situation over a single enum for the whole crate, so a function's signature says what can actually go wrong in it. microsoft m-errors-canonical-structs  anssi lang-errwrap r12 rust project c-good-err   ",
+    "differs": "Microsoft asks for situation-specific structs that also capture a backtrace, and accepts a single error type in a simple crate. ANSSI recommends one `Error` type per crate that wraps every possible error. Either is sound. Structs scale better as a crate grows."
   },
   {
     "id": "ERR-06",
@@ -141,7 +141,7 @@
       "Microsoft",
       "ANSSI"
     ],
-    "find": "err-06 use anyhow in applications, not in libraries an application mostly reports errors, so one catch-all type with context is enough. a library's callers need to tell failures apart, and a catch-all type takes that away. pick one application-level error crate and stay with it. microsoft m-app-error  anssi lang-errwrap r12 ",
+    "find": "err-06 use anyhow in applications, not in libraries an application mostly reports errors, so one catch-all type with context is enough. a library's callers need to tell failures apart, and a catch-all type takes that away. pick one application-level error crate and stay with it. microsoft m-app-error  anssi lang-errwrap r12  ",
     "differs": "ANSSI advises against catch-all error wrappers in complex systems as well as in libraries. Microsoft allows them in applications. For a security-critical application, follow ANSSI."
   },
   {
@@ -168,7 +168,7 @@
       "Google",
       "ANSSI"
     ],
-    "find": "err-07 don't use catch_unwind as error handling a caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with panic = \"abort\". there are two legitimate uses: stopping a panic at an extern \"c\" boundary, and letting a server finish its other requests before it restarts. microsoft m-panic-continuation  google   anssi ffi-nopanic r49 ",
+    "find": "err-07 don't use catch_unwind as error handling a caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with panic = \"abort\". microsoft m-panic-continuation  google   anssi ffi-nopanic r49  ",
     "differs": ""
   },
   {
@@ -194,7 +194,7 @@
       "ANSSI",
       "Google"
     ],
-    "find": "err-08 never discard a result silently an ignored error becomes a mystery later. propagate it, handle it, or log it. if it truly doesn't matter, say why in a comment. mark your own functions #[must_use] when dropping the return value is always a mistake. anssi   google   unused_must_use clippy::let_underscore_must_use clippy::map_err_ignore",
+    "find": "err-08 never discard a result silently an ignored error becomes a mystery later. propagate it, handle it, or log it. mark your own functions #[must_use] when dropping the return value is always a mistake. anssi   google   unused_must_use clippy::let_underscore_must_use clippy::map_err_ignore ",
     "differs": ""
   },
   {
@@ -216,7 +216,7 @@
       "Fuchsia (Google)",
       "Android (Google)"
     ],
-    "find": "uns-01 forbid unsafe code unless the crate needs it there are three good reasons to write unsafe: calling foreign code or hardware, building an abstraction that doesn't exist yet, and a performance problem you have measured. shortening code, dodging a lifetime, or forcing a type to be send are not among them. turn the lint on by default, so that needing unsafe becomes a visible decision. anssi lang-unsafe r10 google   microsoft m-unsafe  chromium (google)   fuchsia (google)   android (google)   unsafe_code = \"forbid\"",
+    "find": "uns-01 forbid unsafe code unless the crate needs it there are three good reasons to write unsafe: calling foreign code or hardware, building an abstraction that doesn't exist yet, and a performance problem you have measured. shortening code, dodging a lifetime, or forcing a type to be send are not among them. turn the lint on by default, so that needing unsafe becomes a visible decision. anssi lang-unsafe r10 google   microsoft m-unsafe  chromium (google)   fuchsia (google)   android (google)   unsafe_code = \"forbid\" ",
     "differs": "Chromium needs no extra approval for unsafe code and leaves it to ordinary review. Fuchsia sends every unsafe change to a dedicated reviewer. Google's Android team reports that about 4% of its Rust is inside `unsafe` blocks and says a total ban isn't workable for an operating system."
   },
   {
@@ -244,7 +244,7 @@
       "Google",
       "Fuchsia (Google)"
     ],
-    "find": "uns-02 put a safety: comment on every unsafe block the comment says how this code meets each requirement of the operation it calls. writing it is often how you find out that it doesn't. keep it complete and precise, and assume the reader knows rust. chromium (google)   linux kernel   google   fuchsia (google)   clippy::undocumented_unsafe_blocks",
+    "find": "uns-02 put a safety: comment on every unsafe block the comment says how this code meets each requirement of the operation it calls. writing it is often how you find out that it doesn't. keep it complete and precise, and assume the reader knows rust. chromium (google)   linux kernel   google   fuchsia (google)   clippy::undocumented_unsafe_blocks ",
     "differs": ""
   },
   {
@@ -268,7 +268,7 @@
       "Linux kernel",
       "ANSSI"
     ],
-    "find": "uns-03 document the contract of every unsafe fn unsafe on a function hands a duty to the caller. the # safety section lists that duty in full. if a condition isn't written there, the caller can't be expected to meet it, and you can't rely on it. rust project c-failure  microsoft m-canonical-docs  linux kernel   anssi lang-unsafe-encp  clippy::missing_safety_doc unsafe_op_in_unsafe_fn",
+    "find": "uns-03 document the contract of every unsafe fn unsafe on a function hands a duty to the caller. the # safety section lists that duty in full. if a condition isn't written there, the caller can't be expected to meet it, and you can't rely on it. rust project c-failure  microsoft m-canonical-docs  linux kernel   anssi lang-unsafe-encp  clippy::missing_safety_doc unsafe_op_in_unsafe_fn ",
     "differs": ""
   },
   {
@@ -288,7 +288,7 @@
       "Google",
       "Fuchsia (Google)"
     ],
-    "find": "uns-04 wrap unsafe code in a safe api that can't be misused if any sequence of safe calls can reach undefined behaviour, the api is unsound, however unlikely the sequence. keep the fields that uphold the invariant private, and remember that every function in the module can break it. when you can't make the api safe, mark it unsafe and document why. anssi lang-unsafe-encp  microsoft m-unsound  google   fuchsia (google)   ",
+    "find": "uns-04 wrap unsafe code in a safe api that can't be misused if any sequence of safe calls can reach undefined behaviour, the api is unsound, however unlikely the sequence. keep the fields that uphold the invariant private, and remember that every function in the module can break it. when you can't make the api safe, mark it unsafe and document why. anssi lang-unsafe-encp  microsoft m-unsound  google   fuchsia (google)    ",
     "differs": ""
   },
   {
@@ -306,7 +306,7 @@
       "Chromium (Google)",
       "ANSSI"
     ],
-    "find": "uns-05 keep unsafe blocks small put only the operation that needs it inside the block. a long block hides which line carries the risk, and it lets new unsafe operations slip in unnoticed. chromium (google)   anssi lang-unsafe r10 clippy::multiple_unsafe_ops_per_block",
+    "find": "uns-05 keep unsafe blocks small put only the operation that needs it inside the block. a long block hides which line carries the risk, and it lets new unsafe operations slip in unnoticed. chromium (google)   anssi lang-unsafe r10 clippy::multiple_unsafe_ops_per_block ",
     "differs": ""
   },
   {
@@ -325,7 +325,7 @@
       "Amazon Web Services",
       "ANSSI"
     ],
-    "find": "uns-06 run miri on all unsafe code undefined behaviour can pass every ordinary test and break with the next compiler. miri runs your tests in an interpreter that detects many kinds of it. it only sees the paths your tests take, so test the edges too, including closures that panic and badly behaved trait implementations. for critical code, aws uses the kani model checker to prove properties across all inputs within a bound. microsoft m-unsafe  amazon web services   anssi unsafe-noub  cargo +nightly miri test",
+    "find": "uns-06 run miri on all unsafe code undefined behaviour can pass every ordinary test and break with the next compiler. miri runs your tests in an interpreter that detects many kinds of it. it only sees the paths your tests take, so test the edges too, including closures that panic and badly behaved trait implementations. for critical code, aws uses the kani model checker to prove properties across all inputs within a bound. microsoft m-unsafe  amazon web services   anssi unsafe-noub  cargo +nightly miri test ",
     "differs": ""
   },
   {
@@ -359,7 +359,7 @@
       "ANSSI",
       "Microsoft"
     ],
-    "find": "uns-07 don't implement send or sync by hand the compiler works these out from a type's fields. a manual implementation turns the data-race check off for that type and for everything that contains it. if you're building a real synchronisation primitive, justify the implementation in writing. anssi lang-sync-traits r28 microsoft m-unsafe  clippy::non_send_fields_in_send_ty",
+    "find": "uns-07 don't implement send or sync by hand the compiler works these out from a type's fields. a manual implementation turns the data-race check off for that type and for everything that contains it. anssi lang-sync-traits r28 microsoft m-unsafe   clippy::non_send_fields_in_send_ty",
     "differs": ""
   },
   {
@@ -376,7 +376,7 @@
     "orgs": [
       "ANSSI"
     ],
-    "find": "uns-08 never create uninitialised values mem::uninitialized is deprecated and can't be used correctly for most types. maybeuninit is the sound replacement, and each use needs its own justification. most code needs neither, because an initialised buffer is usually fast enough. anssi mem-uninit r22 clippy::uninit_assumed_init clippy::uninit_vec",
+    "find": "uns-08 never create uninitialised values mem::uninitialized is deprecated and can't be used correctly for most types. maybeuninit is the sound replacement, and each use needs its own justification. most code needs neither, because an initialised buffer is usually fast enough. anssi mem-uninit r22 clippy::uninit_assumed_init clippy::uninit_vec ",
     "differs": ""
   },
   {
@@ -401,7 +401,7 @@
     "orgs": [
       "Microsoft"
     ],
-    "find": "uns-09 use unsafe only to mean undefined behaviour deleting a database is dangerous, but it's not undefined behaviour. if unsafe also means \"be careful\", reviewers stop reading it as a memory-safety warning. use a clear name or a confirmation type for operations that are merely destructive. microsoft m-unsafe-implies-ub  ",
+    "find": "uns-09 use unsafe only to mean undefined behaviour deleting a database is dangerous, but it's not undefined behaviour. if unsafe also means \"be careful\", reviewers stop reading it as a memory-safety warning. use a clear name or a confirmation type for operations that are merely destructive. microsoft m-unsafe-implies-ub   ",
     "differs": ""
   },
   {
@@ -420,7 +420,7 @@
       "Safety-Critical Rust Consortium",
       "Google"
     ],
-    "find": "num-01 say what happens on overflow by default + panics in a debug build and wraps silently in a release build, so your tests and your users see different programs. where a value can reach the limit, pick the behaviour by name: checked_, saturating_, wrapping_ or overflowing_. anssi lang-arith r11 safety-critical rust consortium gui_dcquvqe1csi3  google   clippy::arithmetic_side_effects",
+    "find": "num-01 say what happens on overflow by default + panics in a debug build and wraps silently in a release build, so your tests and your users see different programs. where a value can reach the limit, pick the behaviour by name: checked_, saturating_, wrapping_ or overflowing_. anssi lang-arith r11 safety-critical rust consortium gui_dcquvqe1csi3  google    clippy::arithmetic_side_effects",
     "differs": ""
   },
   {
@@ -437,7 +437,7 @@
     "orgs": [
       "ANSSI"
     ],
-    "find": "num-02 turn overflow checks on in release builds this catches the overflows nobody thought about: the program stops rather than carrying on with a wrong number. leave overflow-checks and debug-assertions at their defaults in the dev and test profiles. if a hot loop pays too much for the check, use wrapping_ there. anssi lang-arith r11 anssi denv-cargo-opts r2 ",
+    "find": "num-02 turn overflow checks on in release builds this catches the overflows nobody thought about: the program stops rather than carrying on with a wrong number. leave overflow-checks and debug-assertions at their defaults in the dev and test profiles. if a hot loop pays too much for the check, use wrapping_ there. anssi lang-arith r11 anssi denv-cargo-opts r2  ",
     "differs": ""
   },
   {
@@ -475,7 +475,7 @@
       "Safety-Critical Rust Consortium",
       "Rust project"
     ],
-    "find": "num-03 convert with from and tryfrom, not as as never fails. it truncates, changes sign or rounds without a word. from compiles only when no value can be lost, and tryfrom makes you handle the case where one can. safety-critical rust consortium gui_adhabsmk9fxz  rust project c-conv-traits  clippy::cast_possible_truncation clippy::cast_sign_loss clippy::cast_lossless",
+    "find": "num-03 convert with from and tryfrom, not as as never fails. it truncates, changes sign or rounds without a word. from compiles only when no value can be lost, and tryfrom makes you handle the case where one can. safety-critical rust consortium gui_adhabsmk9fxz  rust project c-conv-traits  clippy::cast_possible_truncation clippy::cast_sign_loss clippy::cast_lossless ",
     "differs": ""
   },
   {
@@ -500,14 +500,14 @@
     "orgs": [
       "ANSSI"
     ],
-    "find": "num-04 use get or iterators instead of unchecked indexing v[i] panics when i is out of range, and slicing a str panics inside a multi-byte character. if the index comes from input, use get and handle none. if you're walking the whole collection, iterate. plain indexing is fine when the bound has just been checked. anssi lang-arrindexing r15 clippy::indexing_slicing clippy::string_slice",
+    "find": "num-04 use get or iterators instead of unchecked indexing v[i] panics when i is out of range, and slicing a str panics inside a multi-byte character. if the index comes from input, use get and handle none. if you're walking the whole collection, iterate. anssi lang-arrindexing r15  clippy::indexing_slicing clippy::string_slice",
     "differs": ""
   },
   {
     "id": "NUM-05",
     "spans": [
       {
-        "text": "Rule out division by zero before you divide",
+        "text": "Rule out a bad divisor before you divide",
         "code": false
       }
     ],
@@ -519,7 +519,7 @@
       "ANSSI",
       "Microsoft"
     ],
-    "find": "num-05 rule out division by zero before you divide integer / and % panic on a zero divisor. use checked_div, or take a nonzero type so the check happens once, where the value enters the program. safety-critical rust consortium gui_kmbiwbn8z6g5  anssi lang-limit-panic r14 microsoft m-strong-types  clippy::arithmetic_side_effects",
+    "find": "num-05 rule out a bad divisor before you divide integer / and % panic on a zero divisor. with signed numbers, dividing the smallest value by -1 panics too, even in a release build, because the answer doesn't fit. checked_div handles both. for unsigned numbers you can take a nonzero type instead, so the check happens once, where the value enters the program. safety-critical rust consortium gui_kmbiwbn8z6g5  anssi lang-limit-panic r14 microsoft m-strong-types   clippy::arithmetic_side_effects",
     "differs": "Microsoft prefers plain numbers at public API boundaries and advises against `NonZero` there. Keep `NonZero` for internal code, and use `checked_div` in a public API."
   },
   {
@@ -538,7 +538,7 @@
       "Google",
       "Safety-Critical Rust Consortium"
     ],
-    "find": "api-01 give distinct things distinct types two u64 ids are interchangeable to the compiler, so it can't catch a swapped argument. a newtype costs nothing at runtime. a type alias gives you no protection, because it's the same type under another name. rust project c-newtype  google   safety-critical rust consortium gui_xztndxa2ofnc  ",
+    "find": "api-01 give distinct things distinct types two u64 ids are interchangeable to the compiler, so it can't catch a swapped argument. a newtype costs nothing at runtime. a type alias gives you no protection, because it's the same type under another name. rust project c-newtype  google   safety-critical rust consortium gui_xztndxa2ofnc   ",
     "differs": ""
   },
   {
@@ -555,9 +555,10 @@
     "orgs": [
       "Microsoft",
       "Rust project",
+      "Serde",
       "NIST"
     ],
-    "find": "api-02 check once, in the constructor when a type has a rule, enforce it where the value is made and keep the field private. everything after that point can trust the type and needn't check again. offer tryfrom or fromstr, never an infallible from that could build an invalid value. microsoft m-strong-types-guard  rust project c-validate  rust project c-struct-private  nist pw.5.1  ",
+    "find": "api-02 check once, in the constructor when a type has a rule, enforce it where the value is made and keep the field private. everything after that point can trust the type and needn't check again. offer tryfrom or fromstr, never an infallible from that could build an invalid value. deserialising is a constructor too: a plain #[derive(deserialize)] fills in the private field and skips your check. microsoft m-strong-types-guard  rust project c-validate  rust project c-struct-private  serde try_from  nist pw.5.1   ",
     "differs": ""
   },
   {
@@ -583,7 +584,7 @@
       "Google",
       "Rust project"
     ],
-    "find": "api-03 use an enum where a bool would be unclear open(path, true, false) can't be read without looking it up. an enum names the choice where the call is made and leaves room for a third option. google   rust project c-custom-type  clippy::fn_params_excessive_bools clippy::struct_excessive_bools",
+    "find": "api-03 use an enum where a bool would be unclear open(path, true, false) can't be read without looking it up. an enum names the choice where the call is made and leaves room for a third option. clippy's lints only speak up above three bools, so look out for the first one yourself. google   rust project c-custom-type  clippy::fn_params_excessive_bools clippy::struct_excessive_bools ",
     "differs": ""
   },
   {
@@ -602,8 +603,8 @@
       "Microsoft",
       "Rust project"
     ],
-    "find": "api-04 borrow the most general type you can take &str rather than &string, &[t] rather than &vec<t>, and option<&t> rather than &option<t>. callers holding something else then don't have to allocate to call you. if you need to own the value, take it by value and let the caller decide whether to clone. google   microsoft m-impl-asref  rust project c-caller-control  clippy::ptr_arg clippy::borrowed_box",
-    "differs": ""
+    "find": "api-04 borrow the most general type you can take &str rather than &string, &[t] rather than &vec<t>, and option<&t> rather than &option<t>. callers holding something else then don't have to allocate to call you. if you need to own the value, take it by value and let the caller decide whether to clone. google   microsoft m-impl-asref  rust project c-caller-control  clippy::ptr_arg clippy::borrowed_box ",
+    "differs": "Microsoft goes a step further and recommends `impl AsRef<str>` over `&str`. This guide follows Google and keeps the plain reference: it reads more easily, and the function is compiled once rather than once per type."
   },
   {
     "id": "API-05",
@@ -621,7 +622,7 @@
       "Microsoft",
       "Google"
     ],
-    "find": "api-05 implement the common traits users of your crate can't add debug, clone, partialeq or hash to your type, because of the orphan rule. derive the ones that make sense before you publish. every public type should have debug, written by hand if the type holds a secret (see sec-01). rust project c-common-traits  microsoft m-public-debug  google   missing_debug_implementations",
+    "find": "api-05 implement the common traits users of your crate can't add debug, clone, partialeq or hash to your type, because of the orphan rule. derive the ones that make sense before you publish. every public type should have debug, written by hand if the type holds a secret (see sec-01). rust project c-common-traits  microsoft m-public-debug  google   missing_debug_implementations ",
     "differs": "Google's guide separates library code, which should anticipate these needs, from application code, which adds traits when something needs them."
   },
   {
@@ -639,7 +640,7 @@
       "Microsoft",
       "Rust project"
     ],
-    "find": "api-06 use a builder once optional settings pile up for one or two options, constructors such as new and with_timeout are simpler. beyond that, a builder reads better and can grow without breaking callers. keep the setters infallible and validate everything in build(), where rules that span several fields can be checked. microsoft m-init-builder  microsoft m-build-result  rust project c-builder  clippy::too_many_arguments",
+    "find": "api-06 use a builder once optional settings pile up for one or two options, constructors such as new and with_timeout are simpler. beyond that, a builder reads better and can grow without breaking callers. keep the setters infallible and validate everything in build(), where rules that span several fields can be checked. microsoft m-init-builder  microsoft m-build-result  rust project c-builder  clippy::too_many_arguments ",
     "differs": ""
   },
   {
@@ -661,7 +662,7 @@
       "Microsoft",
       "Google"
     ],
-    "find": "api-07 reach for concrete types, then generics, then dyn don't write a trait for a type that has one implementation. interfaces \"just in case\" are a habit from other languages, and here they cost readability and compile-time checks. add a trait when you have generic code to write, and dyn when the set of types is only known at runtime. microsoft m-di-hierarchy  google   google   ",
+    "find": "api-07 reach for concrete types, then generics, then dyn don't write a trait for a type that has one implementation. interfaces \"just in case\" are a habit from other languages, and here they cost readability and compile-time checks. add a trait when you have generic code to write, and dyn when the set of types is only known at runtime. microsoft m-di-hierarchy  google   google    ",
     "differs": ""
   },
   {
@@ -680,7 +681,7 @@
       "Rust project",
       "Microsoft"
     ],
-    "find": "api-08 leave room for public types to grow adding a variant to a public enum, or a field to a public struct, breaks every caller that matched or built it. use #[non_exhaustive] or private fields where you expect growth. keep third-party types out of your public api for the same reason: their breaking release becomes yours. google   rust project c-struct-private  microsoft m-dont-leak-types  clippy::exhaustive_enums",
+    "find": "api-08 leave room for public types to grow adding a variant to a public enum, or a field to a public struct, breaks every caller that matched or built it. use #[non_exhaustive] or private fields where you expect growth. keep third-party types out of your public api for the same reason: their breaking release becomes yours. google   rust project c-struct-private  microsoft m-dont-leak-types   clippy::exhaustive_enums",
     "differs": ""
   },
   {
@@ -697,7 +698,7 @@
     "orgs": [
       "Google"
     ],
-    "find": "api-09 match every variant of your own enums a _ arm hides the next variant someone adds. list them all and the compiler will point to every place that needs a decision. when you care about only one variant, if let or let … else says so. google   google   clippy::wildcard_enum_match_arm",
+    "find": "api-09 match every variant of your own enums a _ arm hides the next variant someone adds. list them all and the compiler will point to every place that needs a decision. when you care about only one variant, if let or let … else says so. google   google   clippy::wildcard_enum_match_arm ",
     "differs": ""
   },
   {
@@ -727,7 +728,7 @@
       "Google",
       "Microsoft"
     ],
-    "find": "own-01 prefer one owner to rc and arc shared ownership is often a sign that the design hasn't decided who owns what. try passing a reference, moving the value, or storing an index into a collection first. use arc when threads really do share something, and keep it out of public signatures. google   microsoft m-avoid-wrappers  ",
+    "find": "own-01 prefer one owner to rc and arc shared ownership is often a sign that the design hasn't decided who owns what. try passing a reference, moving the value, or storing an index into a collection first. google   microsoft m-avoid-wrappers  microsoft m-services-clone   ",
     "differs": "Microsoft recommends that long-lived service types, such as a database client, be cheap to `Clone` through an internal `Arc`. The `Arc` stays hidden inside the type, so the two rules agree."
   },
   {
@@ -745,7 +746,7 @@
       "Google",
       "Rust project"
     ],
-    "find": "own-02 don't clone to quiet the borrow checker a clone you don't need costs time, and it also creates a second copy that can drift from the first. borrow for a shorter time, or split the struct. clone when you need an independent copy, or when the borrowed version would be much harder to read. google   rust project c-caller-control  clippy::redundant_clone clippy::needless_pass_by_value",
+    "find": "own-02 don't clone to quiet the borrow checker a clone you don't need costs time, and it also creates a second copy that can drift from the first. borrow for a shorter time, or split the struct. no lint catches this reliably, so look for it in review. google   rust project c-caller-control   ",
     "differs": ""
   },
   {
@@ -763,7 +764,7 @@
       "ANSSI",
       "Google"
     ],
-    "find": "own-03 derive comparison traits sorting, maps and schedulers assume that your ordering is consistent, and the compiler doesn't check that it is. deriving gets it right. if you must write ord yourself, define only cmp, and have partial_cmp call it. anssi lang-cmp-derive r31 anssi lang-cmp-inv r29 anssi lang-cmp-defaults r30 google   clippy::derive_ord_xor_partial_ord clippy::derived_hash_with_manual_eq",
+    "find": "own-03 derive comparison traits sorting, maps and schedulers assume that your ordering is consistent, and the compiler doesn't check that it is. deriving gets it right. if you must write ord yourself, define only cmp, and have partial_cmp call it. anssi lang-cmp-derive r31 anssi lang-cmp-inv r29 anssi lang-cmp-defaults r30 google   clippy::derive_ord_xor_partial_ord clippy::derived_hash_with_manual_eq ",
     "differs": ""
   },
   {
@@ -785,7 +786,7 @@
       "ANSSI",
       "Rust project"
     ],
-    "find": "own-04 never panic in drop a panic in drop while another panic is unwinding aborts the process, and whatever was left to clean up stays as it was. if cleanup can fail, offer an explicit close() that returns a result, and have drop do its best as a fallback. anssi lang-drop-no-panic r25 rust project c-dtor-fail  anssi lang-drop r24 ",
+    "find": "own-04 never panic in drop a panic in drop while another panic is unwinding aborts the process, and whatever was left to clean up stays as it was. if cleanup can fail, offer an explicit close() that returns a result, and have drop do its best as a fallback. anssi lang-drop-no-panic r25 rust project c-dtor-fail  anssi lang-drop r24  ",
     "differs": ""
   },
   {
@@ -806,7 +807,7 @@
     "orgs": [
       "ANSSI"
     ],
-    "find": "own-05 break reference cycles with weak two rcs that point at each other are never freed and their destructors never run. rust counts that as safe, but a long-running service still runs out of memory. own in one direction and use weak for the way back, or store nodes in a vec and link them by index. anssi mem-mut-rec-rc  anssi lang-drop-no-cycle r26 anssi mem-no-leak  ",
+    "find": "own-05 break reference cycles with weak two rcs that point at each other are never freed and their destructors never run. rust counts that as safe, but a long-running service still runs out of memory. own in one direction and use weak for the way back, or store nodes in a vec and link them by index. anssi mem-mut-rec-rc  anssi lang-drop-no-cycle r26 anssi mem-no-leak   ",
     "differs": "ANSSI goes further and rules out combining reference-counted recursion with interior mutability at all, which forbids this rule's example. In high-assurance code, use indices into a `Vec`."
   },
   {
@@ -825,26 +826,27 @@
       "Rust project",
       "Microsoft"
     ],
-    "find": "own-06 implement the standard trait, not a look-alike method impl fromstr makes \"…\".parse() work, impl from makes ? and .into() work, and impl display gives you to_string(). a custom from_string gives you none of that. google   rust project c-conv-traits  microsoft m-from-error  clippy::should_implement_trait clippy::wrong_self_convention",
+    "find": "own-06 implement the standard trait, not a look-alike method impl fromstr makes \"…\".parse() work, impl from makes ? and .into() work, and impl display gives you to_string(). a custom from_string gives you none of that. google   rust project c-conv-traits  microsoft m-from-error  clippy::should_implement_trait clippy::wrong_self_convention ",
     "differs": ""
   },
   {
     "id": "CON-01",
     "spans": [
       {
-        "text": "Never use data behind a poisoned lock",
+        "text": "Don't carry on with data behind a poisoned lock",
         "code": false
       }
     ],
-    "level": "must",
+    "level": "should",
     "slug": "concurrency",
     "group": "design",
     "orgs": [
       "Google",
-      "Microsoft"
+      "Microsoft",
+      "Rust standard library"
     ],
-    "find": "con-01 never use data behind a poisoned lock a poisoned mutex means a thread panicked while holding it, so the data may be half-written. don't recover it with into_inner(). calling expect on the lock is the right response: one thread has already hit a bug, and this spreads the stop. google   microsoft m-panic-is-stop  ",
-    "differs": ""
+    "find": "con-01 don't carry on with data behind a poisoned lock a poisoned mutex means a thread panicked while holding it, so the data may be half-written. don't recover it with into_inner(). calling expect on the lock is the right response: one thread has already hit a bug, and this spreads the stop. google   microsoft m-panic-is-stop  rust standard library    ",
+    "differs": "Google says never to reach inside a poisoned lock. The standard library documents recovery for data you have replaced or checked, and that's the exception allowed here."
   },
   {
     "id": "CON-02",
@@ -863,10 +865,11 @@
     "group": "design",
     "orgs": [
       "Clippy",
-      "Tokio"
+      "Tokio",
+      "Oxide"
     ],
-    "find": "con-02 don't hold a lock across .await a task can be paused at .await for a long time. if it's holding a std::sync::mutex, other tasks block their threads waiting for it, and the runtime can deadlock. take what you need, release the lock, then await. clippy await_holding_lock  tokio   clippy::await_holding_lock clippy::await_holding_refcell_ref",
-    "differs": ""
+    "find": "con-02 don't hold a lock across .await a task can be paused at .await for a long time. if it's holding a std::sync::mutex, other tasks block their threads waiting for it, and the runtime can deadlock. take what you need, release the lock, then await. clippy await_holding_lock  tokio   oxide rfd 400  clippy::await_holding_lock clippy::await_holding_refcell_ref ",
+    "differs": "Oxide advises against Tokio's mutex altogether, because a task cancelled while it holds the lock can leave the data half changed. If you use one, read [CON-08](/rules/CON-08)."
   },
   {
     "id": "CON-03",
@@ -883,7 +886,7 @@
       "Tokio",
       "Microsoft"
     ],
-    "find": "con-03 keep blocking work off the async runtime an async runtime runs many tasks on a few threads. one long computation or blocking call stalls everything else on that thread. send blocking i/o to spawn_blocking, and have long cpu loops yield. microsoft suggests a yield point about every 10 to 100 microseconds of cpu work. tokio   microsoft m-yield-points  ",
+    "find": "con-03 keep blocking work off the async runtime an async runtime runs many tasks on a few threads. one long computation or blocking call stalls everything else on that thread. send blocking i/o to spawn_blocking, and have long cpu loops yield. microsoft suggests a yield point about every 10 to 100 microseconds of cpu work. tokio   microsoft m-yield-points   ",
     "differs": ""
   },
   {
@@ -905,7 +908,7 @@
       "Microsoft",
       "Rust project"
     ],
-    "find": "con-04 make public types and futures send multi-threaded runtimes move tasks between threads, so one !send type makes a whole call chain unusable there. it's easy to lose send by accident, for example by holding an rc across an .await. a one-line check at compile time catches it. microsoft m-types-send  rust project c-send-sync  clippy::future_not_send",
+    "find": "con-04 make public types and futures send multi-threaded runtimes move tasks between threads, so one !send type makes a whole call chain unusable there. it's easy to lose send by accident, for example by holding an rc across an .await. a one-line check at compile time catches it. microsoft m-types-send  rust project c-send-sync   clippy::future_not_send",
     "differs": ""
   },
   {
@@ -923,7 +926,7 @@
       "Tokio",
       "NIST"
     ],
-    "find": "con-05 bound every queue an unbounded channel turns a slow consumer into an out-of-memory crash. a bounded one makes the producer wait or shed load, and you choose which. pick the size on purpose and write down why. tokio   nist pw.5.1  ",
+    "find": "con-05 bound every queue an unbounded channel turns a slow consumer into an out-of-memory crash. a bounded one makes the producer wait or shed load, and you choose which. pick the size on purpose and write down why. tokio   nist pw.5.1   ",
     "differs": ""
   },
   {
@@ -941,7 +944,60 @@
       "Google",
       "Microsoft"
     ],
-    "find": "con-06 let the application own threads and global state a library that starts its own threads or keeps its own globals takes decisions that belong to the program. globals also surprise you when two versions of a crate end up in one build, because each version gets its own copy. pass state in, and let the caller choose where the work runs. google   microsoft m-avoid-statics  ",
+    "find": "con-06 let the application own threads and global state a library that starts its own threads or keeps its own globals takes decisions that belong to the program. globals also surprise you when two versions of a crate end up in one build, because each version gets its own copy. pass state in, and let the caller choose where the work runs. google   microsoft m-avoid-statics   ",
+    "differs": "The thread rule cited here is for Chromium, which uses its own task system. Applying it to every library is this guide's judgement."
+  },
+  {
+    "id": "CON-07",
+    "spans": [
+      {
+        "text": "Take locks in one fixed order",
+        "code": false
+      }
+    ],
+    "level": "should",
+    "slug": "concurrency",
+    "group": "design",
+    "orgs": [
+      "CERT"
+    ],
+    "find": "con-07 take locks in one fixed order if one thread holds a and wants b while another holds b and wants a, both wait forever. nothing panics and nothing is logged. pick an order, such as the lowest id first, and take every pair of locks that way. better still, hold one lock at a time, or put the data that changes together behind a single lock. cert con35-c   ",
+    "differs": ""
+  },
+  {
+    "id": "CON-08",
+    "spans": [
+      {
+        "text": "Know what's lost when a future is dropped",
+        "code": false
+      }
+    ],
+    "level": "must",
+    "slug": "concurrency",
+    "group": "design",
+    "orgs": [
+      "Tokio",
+      "Oxide"
+    ],
+    "find": "con-08 know what's lost when a future is dropped dropping a future stops it at its last .await, with the work half done. select! drops the branches that lose, and timeout drops what it was waiting for. some calls can be dropped and started again without loss, such as recv on a tokio channel. others can't: read_exact and write_all forget how far they got. look for \"cancel safety\" in the documentation, or create the future once and keep polling it. tokio   oxide rfd 400   ",
+    "differs": ""
+  },
+  {
+    "id": "CON-09",
+    "spans": [
+      {
+        "text": "Put a time limit on every wait for the outside world",
+        "code": false
+      }
+    ],
+    "level": "should",
+    "slug": "concurrency",
+    "group": "design",
+    "orgs": [
+      "Amazon Web Services",
+      "Tokio"
+    ],
+    "find": "con-09 put a time limit on every wait for the outside world a server that accepts your connection and then says nothing can hold a task, its memory and its connection forever. enough of those and your service stops too. choose the limit from how long the other side normally takes, and treat running out of time as an ordinary error. before you retry, check that doing the work twice does no harm. amazon web services   tokio    ",
     "differs": ""
   },
   {
@@ -974,7 +1030,7 @@
     "orgs": [
       "Microsoft"
     ],
-    "find": "sec-01 keep secrets out of debug, display and logs a derived debug prints every field, and sooner or later someone logs the struct. give each secret its own type with a debug that hides the value, and test that it does. microsoft m-public-debug  microsoft m-public-display  microsoft m-log-structured  ",
+    "find": "sec-01 keep secrets out of debug, display and logs a derived debug prints every field, and sooner or later someone logs the struct. give each secret its own type with a debug that hides the value, and test that it does. microsoft m-public-debug  microsoft m-public-display  microsoft m-log-structured   ",
     "differs": ""
   },
   {
@@ -993,7 +1049,7 @@
       "ANSSI",
       "zeroize"
     ],
-    "find": "sec-02 wipe secrets from memory when you're done freed memory keeps its contents until something overwrites it, and the compiler may remove a plain \"set to zero\" because nothing reads the result. use the zeroize crate, which is written so the write survives. don't rely on drop alone for this: it doesn't run on abort, in a reference cycle, or after mem::forget. wipe explicitly at the end of the critical step as well. anssi (2020 pdf) r23  anssi lang-drop-sec r27 zeroize   ",
+    "find": "sec-02 wipe secrets from memory when you're done freed memory keeps its contents until something overwrites it, and the compiler may remove a plain \"set to zero\" because nothing reads the result. use the zeroize crate, which is written so the write survives. don't rely on drop alone for this: it doesn't run on abort, in a reference cycle, or after mem::forget. wipe explicitly at the end of the critical step as well. anssi (2020 pdf) r23  anssi lang-drop-sec r27 zeroize    ",
     "differs": "This was rule R23 in ANSSI's 2020 PDF. The current web edition no longer has it. It's kept here at a lower level, because the risk hasn't gone away."
   },
   {
@@ -1008,10 +1064,11 @@
     "slug": "security",
     "group": "safe",
     "orgs": [
+      "CISA and the FBI",
       "Safety-Critical Rust Consortium",
       "NIST"
     ],
-    "find": "sec-03 never build a shell command from input passing a string to sh -c lets a file name like x; rm -rf ~ become a command. command passes each argument separately and starts no shell, so input stays data. put -- before user values so that one starting with a dash isn't read as an option. safety-critical rust consortium gui_a3ppm90fppwh  nist pw.5.1  ",
+    "find": "sec-03 never build a shell command from input passing a string to sh -c lets a file name like x; rm -rf ~ become a command. command passes each argument separately and starts no shell, so input stays data. put -- before user values so that one starting with a dash isn't read as an option. cisa and the fbi   safety-critical rust consortium gui_a3ppm90fppwh  nist pw.5.1   ",
     "differs": ""
   },
   {
@@ -1030,7 +1087,7 @@
       "ANSSI",
       "Cloudflare"
     ],
-    "find": "sec-04 put a limit on everything you read a length field from the network is a request for memory. cap sizes before you allocate, cap nesting depth before you recurse, and treat going over the limit as an ordinary error. test the case that's one over. nist pw.5.1  anssi lang-limit-panic r14 cloudflare   ",
+    "find": "sec-04 put a limit on everything you read a length field from the network is a request for memory. cap sizes before you allocate, cap nesting depth before you recurse, and treat going over the limit as an ordinary error. test the case that's one over. nist pw.5.1  anssi lang-limit-panic r14 cloudflare    ",
     "differs": ""
   },
   {
@@ -1047,7 +1104,7 @@
     "orgs": [
       "ANSSI"
     ],
-    "find": "sec-05 don't leak on purpose mem::forget skips the destructor, so locks stay held, files stay open and secrets stay in memory. box::leak and manuallydrop carry the same risk more visibly. if you use manuallydrop, release the value yourself on every path. anssi mem-forget r17 anssi mem-leak r19 anssi mem-forget-lint r18 anssi mem-manuallydrop r20 clippy::mem_forget",
+    "find": "sec-05 don't leak on purpose mem::forget skips the destructor, so locks stay held, files stay open and secrets stay in memory. box::leak and manuallydrop carry the same risk more visibly. if you use manuallydrop, release the value yourself on every path. anssi mem-forget r17 anssi mem-leak r19 anssi mem-forget-lint r18 anssi mem-manuallydrop r20 clippy::mem_forget ",
     "differs": ""
   },
   {
@@ -1065,7 +1122,44 @@
       "Microsoft",
       "Rust standard library"
     ],
-    "find": "sec-06 keep the default hasher for untrusted keys the standard hashmap is seeded randomly so that an attacker can't pick keys that all collide and stall your server. faster hashers such as fxhash drop that protection. use them only for keys your own program creates, and only after measuring. microsoft m-fast-hasher  rust standard library   ",
+    "find": "sec-06 keep the default hasher for untrusted keys the standard hashmap is seeded randomly so that an attacker can't pick keys that all collide and stall your server. faster hashers such as fxhash drop that protection. microsoft m-fast-hasher  rust standard library    ",
+    "differs": ""
+  },
+  {
+    "id": "SEC-07",
+    "spans": [
+      {
+        "text": "Never join a path from input without checking it",
+        "code": false
+      }
+    ],
+    "level": "must",
+    "slug": "security",
+    "group": "safe",
+    "orgs": [
+      "CISA and the FBI",
+      "Rust standard library",
+      "NIST"
+    ],
+    "find": "sec-07 never join a path from input without checking it join doesn't keep you inside the folder you started from. if the second part is absolute it replaces the first, and .. climbs out. the safest name is one you make up: store the file under a random id and keep the user's name in a database. if you must use their name, accept only plain parts. cisa and the fbi   rust standard library   nist pw.5.1   ",
+    "differs": ""
+  },
+  {
+    "id": "SEC-08",
+    "spans": [
+      {
+        "text": "Bind values in SQL, never format them in",
+        "code": false
+      }
+    ],
+    "level": "must",
+    "slug": "security",
+    "group": "safe",
+    "orgs": [
+      "CISA and the FBI",
+      "NIST"
+    ],
+    "find": "sec-08 bind values in sql, never format them in a value pasted into a query becomes part of the query. give the database the sql and the values separately, and it treats the values as data whatever they contain. don't try to clean the input instead: cisa and the fbi call that brittle and often possible to bypass. every common rust database crate can bind values. cisa and the fbi   nist pw.5.1   ",
     "differs": ""
   },
   {
@@ -1084,7 +1178,7 @@
       "Microsoft",
       "Chromium (Google)"
     ],
-    "find": "ffi-01 split bindings from the safe wrapper use one layer that mirrors the c header exactly, usually a foo-sys crate, and one above it that offers ordinary safe rust. business logic lives in neither. reviewers then know where the unsafe code is, and everyone else never touches it. anssi ffi-safewrapping r50 microsoft m-ffi-naming  microsoft m-ffi-translates  chromium (google)   ",
+    "find": "ffi-01 split bindings from the safe wrapper use one layer that mirrors the c header exactly, usually a foo-sys crate, and one above it that offers ordinary safe rust. business logic lives in neither. reviewers then know where the unsafe code is, and everyone else never touches it. anssi ffi-safewrapping r50 microsoft m-ffi-naming  microsoft m-ffi-translates  chromium (google)    ",
     "differs": ""
   },
   {
@@ -1103,7 +1197,7 @@
       "Chromium (Google)",
       "Microsoft"
     ],
-    "find": "ffi-02 generate the bindings a hand-written signature that disagrees with the header is undefined behaviour, and no compiler will tell you. use bindgen for c, cxx for c++, and cbindgen to export a header for your own library. regenerate in ci so the two can't drift apart. anssi ffi-automate r34 anssi ffi-tcons r33 chromium (google)   microsoft m-unsafe  improper_ctypes improper_ctypes_definitions",
+    "find": "ffi-02 generate the bindings a hand-written signature that disagrees with the header is undefined behaviour, and no compiler will tell you. use bindgen for c, cxx for c++, and cbindgen to export a header for your own library. regenerate in ci so the two can't drift apart. anssi ffi-automate r34 anssi ffi-tcons r33 chromium (google)   microsoft m-unsafe  improper_ctypes improper_ctypes_definitions ",
     "differs": ""
   },
   {
@@ -1121,7 +1215,7 @@
       "ANSSI",
       "Linux kernel"
     ],
-    "find": "ffi-03 pass only c-compatible types rust doesn't promise a layout for ordinary structs, so mark shared ones #[repr(c)]. use c_int and c_long from std::ffi rather than guessing that long is 64 bits, because on windows it isn't. don't pass a type that implements drop by value. anssi ffi-ctype r32 anssi ffi-pftype r35 linux kernel   anssi ffi-mem-nodrop r46 improper_ctypes_definitions",
+    "find": "ffi-03 pass only c-compatible types rust doesn't promise a layout for ordinary structs, so mark shared ones #[repr(c)]. use c_int and c_long from std::ffi rather than guessing that long is 64 bits, because on windows it isn't. don't pass a type that implements drop by value. to let c find a function by its name, mark it #[unsafe(no_mangle)]. it's unsafe because two functions with the same name would clash, so give yours a prefix. anssi ffi-ctype r32 anssi ffi-pftype r35 linux kernel   anssi ffi-mem-nodrop r46 improper_ctypes_definitions ",
     "differs": ""
   },
   {
@@ -1154,8 +1248,8 @@
     "orgs": [
       "ANSSI"
     ],
-    "find": "ffi-04 never take a rust enum, bool or reference from c some bit patterns aren't valid for these types, and merely holding one is undefined behaviour. by the time you check it, it's too late. accept an integer or a raw pointer, then convert it. anssi ffi-noenum r43 anssi ffi-cknonrobust r36 anssi ffi-input-ptr r38 anssi ffi-ckinrust r37 ",
-    "differs": ""
+    "find": "ffi-04 never take a rust enum, bool or reference from c some bit patterns aren't valid for these types, and merely holding one is undefined behaviour. by the time you check it, it's too late. accept an integer or a raw pointer, then convert it. anssi ffi-noenum r43 anssi ffi-cknonrobust r36 anssi ffi-input-ptr r38 anssi ffi-ckinrust r37  ",
+    "differs": "ANSSI also accepts these types when the other side gives a strong guarantee that the value is valid. This guide asks you to convert every time, because the check is cheap and the C code can change."
   },
   {
     "id": "FFI-05",
@@ -1171,7 +1265,7 @@
     "orgs": [
       "ANSSI"
     ],
-    "find": "ffi-05 check every foreign pointer before you use it test for null first. your documentation has to state what you can't test, such as the length and who may write to the memory. a function pointer from c should be option<unsafe extern \"c\" fn(…)>, so that null becomes none. anssi ffi-ck-ptr-valid r40 anssi ffi-ckfunptr r42 anssi ffi-markedfunptr r41 clippy::not_unsafe_ptr_arg_deref",
+    "find": "ffi-05 check every foreign pointer before you use it test for null first. your documentation has to state what you can't test, such as the length and who may write to the memory. a function pointer from c should be option<unsafe extern \"c\" fn(…)>, so that null becomes none. anssi ffi-ck-ptr-valid r40 anssi ffi-ckfunptr r42 anssi ffi-markedfunptr r41 clippy::not_unsafe_ptr_arg_deref ",
     "differs": ""
   },
   {
@@ -1188,7 +1282,7 @@
     "orgs": [
       "ANSSI"
     ],
-    "find": "ffi-06 free memory on the side that allocated it rust and c may use different allocators, so freeing across the boundary corrupts memory. every into_raw needs exactly one matching from_raw, and from_raw must only ever see a pointer that came from into_raw. export a _free function for what you allocate, and wrap what c allocates in a type whose drop calls c's own free. anssi ffi-mem-owner r47 anssi mem-intofromrawalways r21 anssi mem-intofromrawonly  anssi ffi-mem-wrapping r48 ",
+    "find": "ffi-06 free memory on the side that allocated it rust and c may use different allocators, so freeing across the boundary corrupts memory. every into_raw needs exactly one matching from_raw, and from_raw must only ever see a pointer that came from into_raw. export a _free function for what you allocate, and wrap what c allocates in a type whose drop calls c's own free. anssi ffi-mem-owner r47 anssi mem-intofromrawalways r21 anssi mem-intofromrawonly  anssi ffi-mem-wrapping r48  ",
     "differs": ""
   },
   {
@@ -1206,7 +1300,7 @@
       "ANSSI",
       "Microsoft"
     ],
-    "find": "ffi-07 stop panics at the boundary a panic that reaches the edge of an extern \"c\" function aborts the whole process, including the host program. if the host must survive, catch the panic there and return an error code. catch_unwind can't help when the crate is built with panic = \"abort\". anssi ffi-nopanic r49 microsoft m-panic-continuation  ",
+    "find": "ffi-07 stop panics at the boundary a panic that reaches the edge of an extern \"c\" function aborts the whole process, including the host program. if the host must survive, catch the panic there and return an error code. catch_unwind can't help when the crate is built with panic = \"abort\". anssi ffi-nopanic r49 microsoft m-panic-continuation   ",
     "differs": "ANSSI's 2020 PDF describes unwinding into C as undefined behaviour. Since Rust 1.81 it's an abort instead, which is safe but still takes the host down."
   },
   {
@@ -1228,7 +1322,7 @@
       "ANSSI",
       "NIST"
     ],
-    "find": "dep-01 commit cargo.lock the lock file records the exact version and checksum of every dependency. without it, two builds of the same commit can contain different code. commit it for libraries as well as applications, and pass --locked in ci so that a stale file fails the build. anssi denv-cargo-lock  nist ps.1.1  cargo build --locked",
+    "find": "dep-01 commit cargo.lock the lock file records the exact version and checksum of every dependency. without it, two builds of the same commit can contain different code. commit it for libraries as well as applications, and pass --locked in ci so that a stale file fails the build. anssi denv-cargo-lock  nist ps.1.1  cargo build --locked ",
     "differs": ""
   },
   {
@@ -1247,7 +1341,7 @@
       "Microsoft",
       "NIST"
     ],
-    "find": "dep-02 check for known vulnerabilities on every build cargo audit and cargo deny compare your lock file with the rustsec advisory database. run one in ci and also on a daily schedule, since an advisory can appear when your code hasn't changed. anssi libs-audit r8 microsoft m-static-verification  nist pw.4.4  cargo deny check advisories",
+    "find": "dep-02 check for known vulnerabilities on every build cargo audit and cargo deny compare your lock file with the rustsec advisory database. run one in ci and also on a daily schedule, since an advisory can appear when your code hasn't changed. anssi libs-audit r8 microsoft m-static-verification  nist pw.4.4  cargo deny check advisories ",
     "differs": "ANSSI and Microsoft name `cargo-audit`. `cargo-deny` reads the same database and can also check licences, sources and duplicate versions, so either one meets the rule."
   },
   {
@@ -1266,7 +1360,7 @@
       "Mozilla",
       "Chromium (Google)"
     ],
-    "find": "dep-03 vet a crate before you add it, and record that you did ask whether you need it, who maintains it, how much unsafe it contains, and what its build script does. keep the answer in the repository. mozilla's cargo vet tracks audits and lets you import those of other organisations. chromium sends every new crate through a third-party review. anssi libs-vetting-direct  anssi libs-vetting-transitive  mozilla   chromium (google)   cargo vet",
+    "find": "dep-03 vet a crate before you add it, and record that you did ask whether you need it, who maintains it, how much unsafe it contains, and what its build script does. keep the answer in the repository. mozilla's cargo vet tracks audits and lets you import those of other organisations. chromium sends every new crate through a third-party review. anssi libs-vetting-direct  anssi libs-vetting-transitive  mozilla   chromium (google)   cargo vet ",
     "differs": "ANSSI makes vetting direct dependencies mandatory and recommends it for transitive ones. Treat this rule as a \"must\" when you build something security-critical."
   },
   {
@@ -1284,7 +1378,7 @@
       "ANSSI",
       "NIST"
     ],
-    "find": "dep-04 update on a schedule small, regular updates are easy to review. one large jump forced by a security fix isn't. either update an outdated dependency or write down why you're staying on the old version. anssi libs-outdated r7 nist pw.4.4  cargo update --dry-run",
+    "find": "dep-04 update on a schedule small, regular updates are easy to review. one large jump forced by a security fix isn't. either update an outdated dependency or write down why you're staying on the old version. anssi libs-outdated r7 nist pw.4.4  cargo update --dry-run ",
     "differs": ""
   },
   {
@@ -1302,7 +1396,7 @@
       "Microsoft",
       "Rust project"
     ],
-    "find": "dep-05 make features additive, and turn on only what you use cargo merges the features that every crate in the build asks for, so a feature that removes something breaks an unrelated crate. offer std, never no-std. when you depend on others, consider default-features = false: less code to compile is also less code to trust. microsoft m-features-additive  rust project c-feature  microsoft m-cargo-workspace  cargo hack check --feature-powerset",
+    "find": "dep-05 make features additive, and turn on only what you use cargo merges the features that every crate in the build asks for, so a feature that removes something breaks an unrelated crate. offer std, never no-std. when you depend on others, consider default-features = false: less code to compile is also less code to trust. microsoft m-features-additive  rust project c-feature  microsoft m-cargo-workspace  cargo hack check --feature-powerset ",
     "differs": ""
   },
   {
@@ -1319,7 +1413,7 @@
     "orgs": [
       "Microsoft"
     ],
-    "find": "dep-06 share versions and lints across the workspace several small crates build faster than one large one and can't depend on each other in a circle. declare versions and lints once at the root, so that splitting a crate doesn't mean keeping the copies in step. microsoft m-cargo-workspace  microsoft m-crates-in-workspace  microsoft m-smaller-crates  ",
+    "find": "dep-06 share versions and lints across the workspace several small crates build faster than one large one and can't depend on each other in a circle. declare versions and lints once at the root, so that splitting a crate doesn't mean keeping the copies in step. microsoft m-cargo-workspace  microsoft m-crates-in-workspace  microsoft m-smaller-crates   ",
     "differs": ""
   },
   {
@@ -1338,7 +1432,7 @@
       "Google",
       "NIST"
     ],
-    "find": "tool-01 build releases with a pinned stable toolchain nightly features change or vanish without notice. pin the version in rust-toolchain.toml so that every machine and ci run uses the same compiler, and update it on purpose. tools that need nightly, such as miri, can run next to it with cargo +nightly. anssi denv-stable r1 google   nist pw.6.1  ",
+    "find": "tool-01 build releases with a pinned stable toolchain nightly features change or vanish without notice. pin the version in rust-toolchain.toml so that every machine and ci run uses the same compiler, and update it on purpose. tools that need nightly, such as miri, can run next to it with cargo +nightly. anssi denv-stable r1 google   nist pw.6.1   ",
     "differs": ""
   },
   {
@@ -1357,7 +1451,7 @@
       "Microsoft",
       "NIST"
     ],
-    "find": "tool-02 run clippy on every change and fail on warnings most of the rules in this guide have a lint behind them. set the lints in cargo.toml, where everyone gets them, and deny warnings only in ci, so a new compiler doesn't break someone's local build. the setup page has a complete file. anssi denv-linter r4 microsoft m-static-verification  nist pw.7.2  cargo clippy --all-targets --all-features -- -d warnings",
+    "find": "tool-02 run clippy on every change and fail on warnings most of the rules in this guide have a lint behind them. set the lints in cargo.toml, where everyone gets them, and deny warnings only in ci, so a new compiler doesn't break someone's local build. the setup page has a complete file. anssi denv-linter r4 microsoft m-static-verification  nist pw.7.2  cargo clippy --all-targets --all-features -- -d warnings ",
     "differs": ""
   },
   {
@@ -1376,7 +1470,7 @@
         "code": false
       }
     ],
-    "level": "must",
+    "level": "should",
     "slug": "tooling",
     "group": "healthy",
     "orgs": [
@@ -1385,7 +1479,7 @@
       "Linux kernel",
       "Microsoft"
     ],
-    "find": "tool-03 format with rustfmt and stop discussing it formatted code gives smaller diffs and shorter reviews. stay close to the defaults. save #[rustfmt::skip] for tables and matrices that are aligned by hand. anssi denv-format r5 google   linux kernel   microsoft m-static-verification  cargo fmt --check",
+    "find": "tool-03 format with rustfmt and stop discussing it formatted code gives smaller diffs and shorter reviews. stay close to the defaults. save #[rustfmt::skip] for tables and matrices that are aligned by hand. anssi denv-format r5 google   linux kernel   microsoft m-static-verification  cargo fmt --check ",
     "differs": "Google sets `max_width = 100`, which is also rustfmt's default. The Linux kernel uses the defaults unchanged."
   },
   {
@@ -1411,7 +1505,7 @@
       "Microsoft",
       "Linux kernel"
     ],
-    "find": "tool-04 silence a lint with #[expect] and a reason #[allow] stays behind long after the problem has gone. #[expect] warns when the lint no longer fires, so it removes itself from your code. keep #[allow] for macros and for code that only some targets compile. microsoft m-lint-override-expect  linux kernel   clippy::allow_attributes clippy::allow_attributes_without_reason",
+    "find": "tool-04 silence a lint with #[expect] and a reason #[allow] stays behind long after the problem has gone. #[expect] warns when the lint no longer fires, so it removes itself from your code. microsoft m-lint-override-expect  linux kernel   clippy::allow_attributes clippy::allow_attributes_without_reason ",
     "differs": ""
   },
   {
@@ -1429,7 +1523,7 @@
       "ANSSI",
       "NIST"
     ],
-    "find": "tool-05 keep build settings in files, not in the environment a rustflags set in someone's shell gives a build that nobody else can reproduce. keep rustc, rustc_wrapper and rustflags unset, and put options in cargo.toml or .cargo/config.toml, where they're reviewed. anssi denv-cargo-envvars r3 nist pw.6.2  ",
+    "find": "tool-05 keep build settings in files, not in the environment a rustflags set in someone's shell gives a build that nobody else can reproduce. keep rustc, rustc_wrapper and rustflags unset, and put options in cargo.toml or .cargo/config.toml, where they're reviewed. anssi denv-cargo-envvars r3 nist pw.6.2   ",
     "differs": "ANSSI requires these variables to be left alone. Compiler caches such as `sccache` work by setting `RUSTC_WRAPPER`, so a strict reading rules them out. Don't use one for the builds you release."
   },
   {
@@ -1447,7 +1541,7 @@
       "ANSSI",
       "Microsoft"
     ],
-    "find": "tool-06 read automatic fixes before you commit them cargo fix and cargo clippy --fix can change what a program does, and so can an ai agent. run them on a clean working tree, read the diff, and run the tests. anssi denv-autofix r6 microsoft m-design-for-ai  ",
+    "find": "tool-06 read automatic fixes before you commit them cargo fix and cargo clippy --fix can change what a program does, and so can an ai agent. run them on a clean working tree, read the diff, and run the tests. anssi denv-autofix r6 microsoft m-design-for-ai   ",
     "differs": ""
   },
   {
@@ -1464,7 +1558,7 @@
     "orgs": [
       "Microsoft"
     ],
-    "find": "tool-07 start new crates on the latest edition the 2024 edition requires unsafe extern and #[unsafe(no_mangle)], and it warns about unsafe operations inside an unsafe fn that have no block of their own. declare the oldest compiler you support with rust-version, and test against it. microsoft m-latest-edition  microsoft m-msrv  ",
+    "find": "tool-07 start new crates on the latest edition the 2024 edition requires unsafe extern and #[unsafe(no_mangle)], and it warns about unsafe operations inside an unsafe fn that have no block of their own. declare the oldest compiler you support with rust-version, and test against it. microsoft m-latest-edition  microsoft m-msrv   ",
     "differs": "ANSSI recommends no particular edition, as long as you follow the rules for the one you choose."
   },
   {
@@ -1482,7 +1576,7 @@
       "Microsoft",
       "NIST"
     ],
-    "find": "test-01 test through the public api tests in tests/ can only see what your users see, so they survive refactoring. when a test could be written as either a unit or an integration test, choose the integration test. keep unit tests for private logic that's hard to reach from outside. microsoft m-integration-tests  nist pw.8.2  ",
+    "find": "test-01 test through the public api tests in tests/ can only see what your users see, so they survive refactoring. when a test could be written as either a unit or an integration test, choose the integration test. microsoft m-integration-tests  nist pw.8.2   ",
     "differs": ""
   },
   {
@@ -1499,7 +1593,7 @@
     "orgs": [
       "Microsoft"
     ],
-    "find": "test-02 test properties, not copies of the code a test that repeats a constant, or recomputes the answer the same way, passes when both are wrong. check something that must hold whatever the implementation: a round trip, an order, a total. this is the most common fault in generated tests. microsoft m-tautological-tests  ",
+    "find": "test-02 test properties, not copies of the code a test that repeats a constant, or recomputes the answer the same way, passes when both are wrong. check something that must hold whatever the implementation: a round trip, an order, a total. the proptest crate tries such a property on many random values, and shrinks a failing one to its simplest form. agents often write tests that only repeat the code, so look for them in review. microsoft m-tautological-tests   ",
     "differs": ""
   },
   {
@@ -1516,7 +1610,7 @@
     "orgs": [
       "Microsoft"
     ],
-    "find": "test-03 make time, files and the network replaceable you can't test a timeout by waiting for it. take impl read rather than a path, and an instant rather than calling now() inside. the logic becomes a plain function, and the i/o sits at the edge. microsoft m-mockable-syscalls  microsoft m-impl-io  clippy::disallowed_methods",
+    "find": "test-03 make time, files and the network replaceable you can't test a timeout by waiting for it. take impl read rather than a path, and an instant rather than calling now() inside. the logic becomes a plain function, and the i/o sits at the edge. the lint works from a list you write in clippy.toml. the setup page has a first entry. microsoft m-mockable-syscalls  microsoft m-impl-io   clippy::disallowed_methods",
     "differs": ""
   },
   {
@@ -1534,7 +1628,7 @@
       "NIST",
       "Amazon Web Services"
     ],
-    "find": "test-04 fuzz anything that parses untrusted bytes nobody thinks of every malformed input, and a fuzzer doesn't need to. in safe rust it finds panics, hangs and runaway memory. keep each input that crashed as a regression test. for a small, critical function, a kani proof can cover every input up to a bound: in firecracker it found five bugs in the rate limiter and one in the virtio code. nist pw.8.2  amazon web services   cargo +nightly fuzz run parse",
+    "find": "test-04 fuzz anything that parses untrusted bytes nobody thinks of every malformed input, and a fuzzer doesn't need to. in safe rust it finds panics, hangs and runaway memory. keep each input that crashed as a regression test. for a small, critical function, a kani proof can cover every input up to a bound: in firecracker it found five bugs in the rate limiter and one in the virtio code. nist pw.8.2  amazon web services   cargo +nightly fuzz run parse ",
     "differs": ""
   },
   {
@@ -1551,7 +1645,7 @@
     "orgs": [
       "Microsoft"
     ],
-    "find": "test-05 keep test helpers out of production builds mocks and \"skip the check\" switches mustn't be reachable in a release. put them behind one feature named test-util that only [dev-dependencies] turn on. microsoft m-test-util  ",
+    "find": "test-05 keep test helpers out of production builds mocks and \"skip the check\" switches mustn't be reachable in a release. put them behind one feature named test-util that only [dev-dependencies] turn on. microsoft m-test-util   ",
     "differs": ""
   },
   {
@@ -1562,7 +1656,7 @@
         "code": false
       }
     ],
-    "level": "must",
+    "level": "should",
     "slug": "docs",
     "group": "healthy",
     "orgs": [
@@ -1570,7 +1664,7 @@
       "Rust project",
       "Google"
     ],
-    "find": "doc-01 follow rust's naming conventions exactly names carry meaning here. as_ is free, to_ costs something, and into_ consumes the value. getters have no get_ prefix. readers rely on this without checking, so a name that breaks the pattern misleads them. anssi lang-naming r9 rust project c-case  rust project c-conv  rust project c-getter  google   nonstandard_style clippy::wrong_self_convention",
+    "find": "doc-01 follow rust's naming conventions exactly names carry meaning here. as_ is free, to_ costs something, and into_ consumes the value. getters have no get_ prefix. readers rely on this without checking, so a name that breaks the pattern misleads them. anssi lang-naming r9 rust project c-case  rust project c-conv  rust project c-getter  google   nonstandard_style clippy::wrong_self_convention ",
     "differs": ""
   },
   {
@@ -1588,8 +1682,8 @@
       "Microsoft",
       "Google"
     ],
-    "find": "doc-02 choose names that say something manager, service and factory add length without meaning. name the thing for what it is, such as bookings. let the module path do its share: booking::id, not booking::bookingid. avoid abbreviations an outsider wouldn't know. microsoft m-weasel-words  microsoft m-short-names  google   clippy::module_name_repetitions",
-    "differs": ""
+    "find": "doc-02 choose names that say something manager, service and factory add length without meaning. name the thing for what it is, such as bookings. let the module path do its share: booking::id, not booking::bookingid. abbreviate only what any rust developer would recognise, such as fn or addr. microsoft m-weasel-words  microsoft m-short-names  google    clippy::module_name_repetitions",
+    "differs": "Microsoft prefers abbreviations, such as `CallbackFn` over `CallbackFunction`. Google says not to abbreviate unless the short form is widely known. This guide follows Google."
   },
   {
     "id": "DOC-03",
@@ -1608,7 +1702,7 @@
       "Linux kernel",
       "Google"
     ],
-    "find": "doc-03 document every public item in the standard layout start with one short sentence, because it's the one shown in lists. then add # examples, # errors, # panics and # safety where they apply. editors, docs.rs and language models all look for those headings. microsoft m-canonical-docs  microsoft m-first-doc-sentence  rust project c-failure  linux kernel   google   missing_docs clippy::missing_errors_doc clippy::missing_panics_doc",
+    "find": "doc-03 document every public item in the standard layout start with one short sentence, because it's the one shown in lists. then add # examples, # errors, # panics and # safety where they apply. editors, docs.rs and language models all look for those headings. microsoft m-canonical-docs  microsoft m-first-doc-sentence  rust project c-failure  linux kernel   google   clippy::missing_errors_doc clippy::missing_panics_doc missing_docs",
     "differs": ""
   },
   {
@@ -1626,7 +1720,7 @@
       "Microsoft",
       "Google"
     ],
-    "find": "doc-04 comment the reason, not the code the code already says what it does. write down what it can't say: why this number, what breaks if it changes, which outside system depends on it. a comment that repeats the name of a function is noise. microsoft m-documented-magic  google   ",
+    "find": "doc-04 comment the reason, not the code the code already says what it does. write down what it can't say: why this number, what breaks if it changes, which outside system depends on it. a comment that repeats the name of a function is noise. microsoft m-documented-magic  google    ",
     "differs": ""
   },
   {
@@ -1644,7 +1738,7 @@
       "Microsoft",
       "Google"
     ],
-    "find": "doc-05 give each public item one path if db::connection is also connection, readers have to work out whether they're the same type. keep modules private and re-export each item once, by name. don't offer a prelude or a glob re-export, because what they export changes without anyone deciding it. microsoft m-single-item-path  microsoft m-no-glob-reexports  google   ",
+    "find": "doc-05 give each public item one path if db::connection is also connection, readers have to work out whether they're the same type. keep modules private and re-export each item once, by name. don't offer a prelude or a glob re-export, because what they export changes without anyone deciding it. microsoft m-single-item-path  microsoft m-no-glob-reexports  microsoft m-no-prelude  google    ",
     "differs": ""
   },
   {
@@ -1660,9 +1754,10 @@
     "group": "healthy",
     "orgs": [
       "Microsoft",
-      "Google"
+      "Google",
+      "Safety-Critical Rust Consortium"
     ],
-    "find": "doc-06 use macros last try a function, then a generic function or a trait, then macro_rules!, and only then a procedural macro. macros slow the build down, confuse editors and hide what code really runs. microsoft m-macro-last-resort  google   microsoft m-example-over-proc  ",
+    "find": "doc-06 use macros last try a function, then a generic function or a trait, then macro_rules!, and only then a procedural macro. macros slow the build down, confuse editors and hide what code really runs. microsoft m-macro-last-resort  google   microsoft m-example-over-proc  safety-critical rust consortium gui_h0ug1c9zjrya  safety-critical rust consortium gui_66fsqzd55vrz   ",
     "differs": "Drafts from the Safety-Critical Rust Consortium go further and propose avoiding procedural and declarative macros in safety-critical code."
   },
   {
@@ -1673,13 +1768,13 @@
         "code": false
       }
     ],
-    "level": "must",
+    "level": "should",
     "slug": "performance",
     "group": "healthy",
     "orgs": [
       "Microsoft"
     ],
-    "find": "perf-01 measure before you optimise guesses about speed are often wrong, and optimised code is harder to read. find the hot path with a profiler, write a benchmark for it, then change it. this matters most before you write unsafe for speed, because then you're trading safety for a number you need to have seen. microsoft m-hotpath  microsoft m-unsafe  ",
+    "find": "perf-01 measure before you optimise guesses about speed are often wrong, and optimised code is harder to read. find the hot path with a profiler, write a benchmark for it, then change it. this matters most before you write unsafe for speed, because then you're trading safety for a number you need to have seen. microsoft m-hotpath  microsoft m-unsafe   ",
     "differs": ""
   },
   {
@@ -1696,7 +1791,7 @@
     "orgs": [
       "Microsoft"
     ],
-    "find": "perf-02 reserve space when you know the size a growing vec reallocates and copies itself several times. collect() uses the iterator's size hint and reserves for you. otherwise use with_capacity. in a loop, clear and reuse one buffer rather than creating a new one each time. microsoft m-initial-capacity  microsoft m-mem-reuse  clippy::vec_init_then_push",
+    "find": "perf-02 reserve space when you know the size a growing vec reallocates and copies itself several times. collect() uses the iterator's size hint and reserves for you. otherwise use with_capacity. in a loop, clear and reuse one buffer rather than creating a new one each time. microsoft m-initial-capacity  microsoft m-mem-reuse   ",
     "differs": ""
   },
   {
@@ -1713,7 +1808,7 @@
     "orgs": [
       "Google"
     ],
-    "find": "perf-03 choose clear iteration over clever chains iterator chains and loops compile to much the same code, so choose whichever reads better. a short filter and map is clear. once a chain needs fold with a tuple, or several nested closures, write the loop. google   clippy::needless_range_loop clippy::needless_collect",
+    "find": "perf-03 choose clear iteration over clever chains iterator chains and loops compile to much the same code, so choose whichever reads better. a short filter and map is clear. once a chain needs fold with a tuple, or several nested closures, write the loop. google    ",
     "differs": ""
   },
   {
@@ -1730,7 +1825,7 @@
     "orgs": [
       "Microsoft"
     ],
-    "find": "perf-04 keep logging out of hot loops formatting a message costs something even when nobody reads it. log once per request or batch rather than once per item, pass values as fields rather than building a string, and don't leave println! in a library. microsoft m-log-overhead  microsoft m-log-structured  microsoft m-log-not-print  ",
+    "find": "perf-04 keep logging out of hot loops formatting a message costs something even when nobody reads it. log once per request or batch rather than once per item, pass values as fields rather than building a string, and don't leave println! in a library. microsoft m-log-overhead  microsoft m-log-structured  microsoft m-log-not-print   clippy::print_stdout",
     "differs": ""
   },
   {
@@ -1747,7 +1842,7 @@
     "orgs": [
       "Microsoft"
     ],
-    "find": "ai-01 make the codebase easy to get right an agent knows common patterns well and your project not at all. idiomatic apis, documented modules, examples that run and strong types all close that gap. the compiler then rejects many wrong guesses straight away, with an error the agent can read. microsoft m-design-for-ai  ",
+    "find": "ai-01 make the codebase easy to get right an agent knows common patterns well and your project not at all. idiomatic apis, documented modules, examples that run and strong types all close that gap. the compiler then rejects many wrong guesses straight away, with an error the agent can read. microsoft m-design-for-ai   ",
     "differs": ""
   },
   {
@@ -1765,7 +1860,7 @@
       "Microsoft",
       "NIST"
     ],
-    "find": "ai-02 give the agent the checks, not only the rules put the exact commands in agents.md, and require them to pass before work counts as finished. a rule with a lint behind it is followed. a rule in prose is followed most of the time. microsoft m-static-verification  microsoft m-design-for-ai  nist pw.7.2  ",
+    "find": "ai-02 give the agent the checks, not only the rules put the exact commands in agents.md, and require them to pass before work counts as finished. a lint can't be forgotten. a rule in prose can. microsoft m-static-verification  microsoft m-design-for-ai  nist pw.7.2   ",
     "differs": ""
   },
   {
@@ -1784,7 +1879,7 @@
       "ANSSI",
       "Chromium (Google)"
     ],
-    "find": "ai-03 review generated code as if a stranger sent it look hardest where the compiler can't help: unsafe and its safety: comments, new dependencies, unwrap on outside data, silenced lints, and tests that only restate the code. a confident safety: comment is a claim, not evidence. run miri. nist pw.7.2  anssi denv-autofix r6 chromium (google)   ",
+    "find": "ai-03 review generated code as if a stranger sent it look hardest where the compiler can't help: unsafe and its safety: comments, new dependencies, unwrap on outside data, silenced lints, and tests that only restate the code. a confident safety: comment is a claim, not evidence. run miri. nist pw.7.2  anssi denv-autofix r6 chromium (google)    ",
     "differs": ""
   },
   {
@@ -1801,7 +1896,7 @@
     "orgs": [
       "Microsoft"
     ],
-    "find": "ai-04 ask for rust, not a translation into rust ported code tends to keep its old shape: class hierarchies as traits, rc<refcell<…>> everywhere, exceptions as panics. keep the domain logic and rebuild the structure around ownership, enums and result. microsoft m-rust-shaped  ",
+    "find": "ai-04 ask for rust, not a translation into rust ported code tends to keep its old shape: class hierarchies as traits, rc<refcell<…>> everywhere, exceptions as panics. keep the domain logic and rebuild the structure around ownership, enums and result. microsoft m-rust-shaped   ",
     "differs": ""
   },
   {
@@ -1818,7 +1913,7 @@
     "orgs": [
       "Microsoft"
     ],
-    "find": "ai-05 keep the agent's notes out of the docs documentation describes what the code is now. design diaries, tables of rules that were applied and \"i chose x because\" belong in the pull request. left in the crate, they go stale and waste the next reader's attention. microsoft m-no-meta-design-documentation  ",
+    "find": "ai-05 keep the agent's notes out of the docs documentation describes what the code is now. design diaries, tables of rules that were applied and \"i chose x because\" belong in the pull request. left in the crate, they go stale and waste the next reader's attention. microsoft m-no-meta-design-documentation   ",
     "differs": ""
   }
 ]

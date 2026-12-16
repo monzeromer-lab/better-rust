@@ -32,17 +32,26 @@ fn transfer(from: AccountId, to: AccountId, amount: Cents) {}
 
 ## API-02 Check once, in the constructor
 level: should
-sources: microsoft:M-STRONG-TYPES-GUARD, api:C-VALIDATE, api:C-STRUCT-PRIVATE, nist:PW.5.1
+sources: microsoft:M-STRONG-TYPES-GUARD, api:C-VALIDATE, api:C-STRUCT-PRIVATE, serde:try_from, nist:PW.5.1
 
-When a type has a rule, enforce it where the value is made and keep the field private. Everything after that point can trust the type and needn't check again. Offer `TryFrom` or `FromStr`, never an infallible `From` that could build an invalid value.
+When a type has a rule, enforce it where the value is made and keep the field private. Everything after that point can trust the type and needn't check again. Offer `TryFrom` or `FromStr`, never an infallible `From` that could build an invalid value. Deserialising is a constructor too: a plain `#[derive(Deserialize)]` fills in the private field and skips your check.
 
 ### Prefer
 ```rust
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use serde::Deserialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "u8")]
 pub struct Month(u8);
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct InvalidMonth(pub u8);
+
+impl std::fmt::Display for InvalidMonth {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} is not a month from 1 to 12", self.0)
+    }
+}
 
 impl TryFrom<u8> for Month {
     type Error = InvalidMonth;
@@ -56,7 +65,10 @@ impl TryFrom<u8> for Month {
 }
 # assert!(Month::try_from(12).is_ok());
 # assert_eq!(Month::try_from(13), Err(InvalidMonth(13)));
+# assert_eq!(serde_json::from_str::<Month>("12").unwrap(), Month(12));
+# assert!(serde_json::from_str::<Month>("13").is_err());
 ```
+> `#[serde(try_from = "u8")]` Sends JSON through the same check
 > `pub struct Month(u8);` The field is private, so try_from is the only way in
 > `1..=12 =>` Checked here and nowhere else
 
@@ -65,7 +77,7 @@ level: should
 enforce: clippy::fn_params_excessive_bools, clippy::struct_excessive_bools
 sources: google:prefer-enum-over-bool-in-apis, api:C-CUSTOM-TYPE
 
-`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option.
+`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option. Clippy's lints only speak up above three `bool`s, so look out for the first one yourself.
 
 ### Avoid
 ```rust
@@ -120,6 +132,9 @@ fn longest(words: &[String]) -> usize {
 ```
 > `&[String]` Takes a Vec, an array or part of either
 
+### Differs
+Microsoft goes a step further and recommends `impl AsRef<str>` over `&str`. This guide follows Google and keeps the plain reference: it reads more easily, and the function is compiled once rather than once per type.
+
 ## API-05 Implement the common traits
 level: should
 enforce: missing_debug_implementations
@@ -155,6 +170,18 @@ pub struct Pool {
     max: u32,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct MinAboveMax {
+    pub min: u32,
+    pub max: u32,
+}
+# impl std::fmt::Display for MinAboveMax {
+#     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+#         write!(f, "min {} is greater than max {}", self.min, self.max)
+#     }
+# }
+# impl std::error::Error for MinAboveMax {}
+
 #[derive(Debug, Default)]
 pub struct PoolBuilder {
     min: u32,
@@ -178,10 +205,10 @@ impl PoolBuilder {
         self
     }
 
-    pub fn build(self) -> Result<Pool, String> {
+    pub fn build(self) -> Result<Pool, MinAboveMax> {
         let max = self.max.unwrap_or(10);
         if self.min > max {
-            return Err(format!("min {} is greater than max {max}", self.min));
+            return Err(MinAboveMax { min: self.min, max });
         }
         Ok(Pool { min: self.min, max })
     }
@@ -191,6 +218,7 @@ impl PoolBuilder {
 ```
 > `mut self, min: u32` Takes and returns self, so calls chain
 > `if self.min > max` Settings are checked together, once, at the end
+> `Result<Pool, MinAboveMax>` An error of its own, which also needs Display and Error (ERR-05)
 
 ## API-07 Reach for concrete types, then generics, then `dyn`
 level: should
@@ -228,7 +256,7 @@ impl Report {
 
 ## API-08 Leave room for public types to grow
 level: consider
-enforce: clippy::exhaustive_enums
+optional: clippy::exhaustive_enums
 sources: google:apply-non_exhaustive-to-publicly-exposed-enums, api:C-STRUCT-PRIVATE, microsoft:M-DONT-LEAK-TYPES
 
 Adding a variant to a public enum, or a field to a public struct, breaks every caller that matched or built it. Use `#[non_exhaustive]` or private fields where you expect growth. Keep third-party types out of your public API for the same reason: their breaking release becomes yours.
@@ -244,7 +272,7 @@ pub enum Compression {
 ```
 > `#[non_exhaustive]` Other crates need a wildcard arm, so a new variant won't break them
 
-### Note
+### Except
 Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.
 
 ## API-09 Match every variant of your own enums

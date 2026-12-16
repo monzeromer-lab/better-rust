@@ -1,3 +1,8 @@
 # clippy.toml
 allow-unwrap-in-tests = true
 allow-panic-in-tests = true
+
+# TEST-03: make the clock a parameter. Remove the # signs to use this.
+# disallowed-methods = [
+#     { path = "std::time::SystemTime::now", reason = "take the time as an argument" },
+# ]

@@ -1,6 +1,6 @@
 # DOC-01 Follow Rust's naming conventions exactly
 
-Level: Must
+Level: Should
 Checked by: `nonstandard_style`, `clippy::wrong_self_convention`
 
 Names carry meaning here. `as_` is free, `to_` costs something, and `into_` consumes the value. Getters have no `get_` prefix. Readers rely on this without checking, so a name that breaks the pattern misleads them.

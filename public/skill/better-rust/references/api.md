@@ -40,16 +40,25 @@ Sources:
 
 Level: Should
 
-When a type has a rule, enforce it where the value is made and keep the field private. Everything after that point can trust the type and needn't check again. Offer `TryFrom` or `FromStr`, never an infallible `From` that could build an invalid value.
+When a type has a rule, enforce it where the value is made and keep the field private. Everything after that point can trust the type and needn't check again. Offer `TryFrom` or `FromStr`, never an infallible `From` that could build an invalid value. Deserialising is a constructor too: a plain `#[derive(Deserialize)]` fills in the private field and skips your check.
 
 Prefer:
 
 ```rust
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use serde::Deserialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "u8")]
 pub struct Month(u8);
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct InvalidMonth(pub u8);
+
+impl std::fmt::Display for InvalidMonth {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} is not a month from 1 to 12", self.0)
+    }
+}
 
 impl TryFrom<u8> for Month {
     type Error = InvalidMonth;
@@ -63,6 +72,7 @@ impl TryFrom<u8> for Month {
 }
 ```
 
+- `#[serde(try_from = "u8")]`: Sends JSON through the same check
 - `pub struct Month(u8);`: The field is private, so try_from is the only way in
 - `1..=12 =>`: Checked here and nowhere else
 
@@ -70,6 +80,7 @@ Sources:
 - Microsoft M-STRONG-TYPES-GUARD: [Newtypes guard their invariants](https://microsoft.github.io/rust-guidelines/guidelines/libs/resilience/index.html#M-STRONG-TYPES-GUARD)
 - Rust project C-VALIDATE: [Functions validate their arguments](https://rust-lang.github.io/api-guidelines/dependability.html#functions-validate-their-arguments-c-validate)
 - Rust project C-STRUCT-PRIVATE: [Structs have private fields](https://rust-lang.github.io/api-guidelines/future-proofing.html#structs-have-private-fields-c-struct-private)
+- Serde try_from: [Container attributes](https://serde.rs/container-attrs.html#try_from)
 - NIST PW.5.1: [Follow secure coding practices, starting with validating all inputs](https://csrc.nist.gov/pubs/sp/800/218/final)
 
 ## API-03 Use an enum where a `bool` would be unclear
@@ -77,7 +88,7 @@ Sources:
 Level: Should
 Checked by: `clippy::fn_params_excessive_bools`, `clippy::struct_excessive_bools`
 
-`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option.
+`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option. Clippy's lints only speak up above three `bool`s, so look out for the first one yourself.
 
 Avoid:
 
@@ -138,6 +149,8 @@ fn longest(words: &[String]) -> usize {
 
 - `&[String]`: Takes a Vec, an array or part of either
 
+Where sources differ: Microsoft goes a step further and recommends `impl AsRef<str>` over `&str`. This guide follows Google and keeps the plain reference: it reads more easily, and the function is compiled once rather than once per type.
+
 Sources:
 - Google: [Accept flexible references for immutable data](https://google.github.io/styleguide/rustguide.html#accept-flexible-references-for-immutable-data)
 - Microsoft M-IMPL-ASREF: [Accept `impl AsRef<>` where feasible](https://microsoft.github.io/rust-guidelines/guidelines/libs/interop/index.html#M-IMPL-ASREF)
@@ -185,6 +198,12 @@ pub struct Pool {
     max: u32,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub struct MinAboveMax {
+    pub min: u32,
+    pub max: u32,
+}
+
 #[derive(Debug, Default)]
 pub struct PoolBuilder {
     min: u32,
@@ -208,10 +227,10 @@ impl PoolBuilder {
         self
     }
 
-    pub fn build(self) -> Result<Pool, String> {
+    pub fn build(self) -> Result<Pool, MinAboveMax> {
         let max = self.max.unwrap_or(10);
         if self.min > max {
-            return Err(format!("min {} is greater than max {max}", self.min));
+            return Err(MinAboveMax { min: self.min, max });
         }
         Ok(Pool { min: self.min, max })
     }
@@ -220,6 +239,7 @@ impl PoolBuilder {
 
 - `mut self, min: u32`: Takes and returns self, so calls chain
 - `if self.min > max`: Settings are checked together, once, at the end
+- `Result<Pool, MinAboveMax>`: An error of its own, which also needs Display and Error (ERR-05)
 
 Sources:
 - Microsoft M-INIT-BUILDER: [Complex type construction has builders](https://microsoft.github.io/rust-guidelines/guidelines/libs/ux/index.html#M-INIT-BUILDER)
@@ -271,7 +291,7 @@ Sources:
 ## API-08 Leave room for public types to grow
 
 Level: Consider
-Checked by: `clippy::exhaustive_enums`
+Can be checked by, but off in the setup file: `clippy::exhaustive_enums`
 
 Adding a variant to a public enum, or a field to a public struct, breaks every caller that matched or built it. Use `#[non_exhaustive]` or private fields where you expect growth. Keep third-party types out of your public API for the same reason: their breaking release becomes yours.
 
@@ -288,7 +308,7 @@ pub enum Compression {
 
 - `#[non_exhaustive]`: Other crates need a wildcard arm, so a new variant won't break them
 
-Note: Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.
+Exceptions: Skip it for sets that really are closed, such as the days of the week. There, an exhaustive `match` is a benefit to the caller.
 
 Sources:
 - Google: [Apply #[non_exhaustive] to publicly-exposed enums](https://google.github.io/styleguide/rustguide.html#apply-non_exhaustive-to-publicly-exposed-enums)

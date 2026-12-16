@@ -1,9 +1,8 @@
 # OWN-02 Don't clone to quiet the borrow checker
 
 Level: Should
-Checked by: `clippy::redundant_clone`, `clippy::needless_pass_by_value`
 
-A clone you don't need costs time, and it also creates a second copy that can drift from the first. Borrow for a shorter time, or split the struct. Clone when you need an independent copy, or when the borrowed version would be much harder to read.
+A clone you don't need costs time, and it also creates a second copy that can drift from the first. Borrow for a shorter time, or split the struct. No lint catches this reliably, so look for it in review.
 
 Avoid:
 
@@ -29,6 +28,8 @@ fn refresh(order: &mut Order) {
 ```
 
 - `order.lines.iter()`: Two different fields, so the borrow checker is happy
+
+Exceptions: Clone when you need an independent copy, or when the borrowed version would be much harder to read.
 
 Sources:
 - Google: [Prefer borrows over deep copies](https://google.github.io/styleguide/rustguide.html#prefer-borrows-over-deep-copies)

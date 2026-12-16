@@ -1,6 +1,6 @@
 # Secrets and untrusted input
 slug: security
-lead: Memory safety doesn't stop leaked keys, injected commands or exhausted memory.
+lead: Memory safety doesn't stop leaked keys, injected commands, stolen files or exhausted memory.
 group: safe
 
 ## SEC-01 Keep secrets out of `Debug`, `Display` and logs
@@ -64,7 +64,7 @@ This was rule R23 in ANSSI's 2020 PDF. The current web edition no longer has it.
 
 ## SEC-03 Never build a shell command from input
 level: must
-sources: scrc:gui_a3PpM90Fppwh, nist:PW.5.1
+sources: cisa:command-injection, scrc:gui_a3PpM90Fppwh, nist:PW.5.1
 
 Passing a string to `sh -c` lets a file name like `x; rm -rf ~` become a command. `Command` passes each argument separately and starts no shell, so input stays data. Put `--` before user values so that one starting with a dash isn't read as an option.
 
@@ -154,7 +154,7 @@ Leaking one value for the whole life of a program is common in applications, and
 level: must
 sources: microsoft:M-FAST-HASHER, std:hashmap
 
-The standard `HashMap` is seeded randomly so that an attacker can't pick keys that all collide and stall your server. Faster hashers such as `FxHash` drop that protection. Use them only for keys your own program creates, and only after measuring.
+The standard `HashMap` is seeded randomly so that an attacker can't pick keys that all collide and stall your server. Faster hashers such as `FxHash` drop that protection.
 
 ### Prefer
 ```rust
@@ -165,3 +165,80 @@ let mut headers: HashMap<String, String> = HashMap::new();
 # headers.insert("host".into(), "a".into());
 ```
 > `HashMap::new()` Randomly seeded, so an attacker can't choose keys that collide
+
+### Except
+A faster hasher is fine for keys that only your own program creates, once you've measured that it helps.
+
+## SEC-07 Never join a path from input without checking it
+level: must
+sources: cisa:directory-traversal, std:path-join, nist:PW.5.1
+
+`join` doesn't keep you inside the folder you started from. If the second part is absolute it replaces the first, and `..` climbs out. The safest name is one you make up: store the file under a random id and keep the user's name in a database. If you must use their name, accept only plain parts.
+
+### Avoid
+```rust
+use std::path::{Path, PathBuf};
+
+fn upload(name: &str) -> PathBuf {
+    Path::new("/srv/uploads").join(name)
+}
+# assert_eq!(upload("/etc/passwd"), Path::new("/etc/passwd"));
+```
+> `.join(name)` Given "/etc/passwd", this returns /etc/passwd
+
+### Prefer
+```rust
+use std::path::{Component, Path, PathBuf};
+
+fn upload(name: &str) -> Option<PathBuf> {
+    let name = Path::new(name);
+    let plain = name.components().all(|part| matches!(part, Component::Normal(_)));
+    let empty = name.components().next().is_none();
+    (plain && !empty).then(|| Path::new("/srv/uploads").join(name))
+}
+# assert_eq!(upload("a/b.txt").unwrap(), Path::new("/srv/uploads/a/b.txt"));
+# for bad in ["/etc/passwd", "../etc", "a/../../x", ""] { assert_eq!(upload(bad), None); }
+```
+> `Component::Normal(_)` Refuses "..", an absolute path and a Windows drive
+
+### Note
+This checks the text of the path, not the disk. A symbolic link inside the folder can still lead out of it, so don't let users create links there.
+
+## SEC-08 Bind values in SQL, never format them in
+level: must
+sources: cisa:sql-injection, nist:PW.5.1
+
+A value pasted into a query becomes part of the query. Give the database the SQL and the values separately, and it treats the values as data whatever they contain. Don't try to clean the input instead: CISA and the FBI call that brittle and often possible to bypass. Every common Rust database crate can bind values.
+
+### Avoid
+```rust
+use rusqlite::{Connection, Result};
+
+fn count(db: &Connection, name: &str) -> Result<i64> {
+    let sql = format!("SELECT COUNT(*) FROM users WHERE name = '{name}'");
+    db.query_row(&sql, [], |row| row.get(0))
+}
+# let db = Connection::open_in_memory().unwrap();
+# db.execute_batch("CREATE TABLE users (name TEXT); INSERT INTO users VALUES ('ada'), ('bob');").unwrap();
+# assert_eq!(count(&db, "x' OR '1'='1").unwrap(), 2);
+```
+> `'{name}'` Given x' OR '1'='1, this counts every user
+
+### Prefer
+```rust
+use rusqlite::{Connection, Result};
+
+fn count(db: &Connection, name: &str) -> Result<i64> {
+    let sql = "SELECT COUNT(*) FROM users WHERE name = ?1";
+    db.query_row(sql, [name], |row| row.get(0))
+}
+# let db = Connection::open_in_memory().unwrap();
+# db.execute_batch("CREATE TABLE users (name TEXT); INSERT INTO users VALUES ('ada'), ('bob');").unwrap();
+# assert_eq!(count(&db, "x' OR '1'='1").unwrap(), 0);
+# assert_eq!(count(&db, "ada").unwrap(), 1);
+```
+> `?1` A place for the value, which the query can't be changed through
+> `[name]` Sent beside the SQL, not inside it
+
+### Note
+Table and column names can't be bound. If a user picks one, look it up in a fixed list.

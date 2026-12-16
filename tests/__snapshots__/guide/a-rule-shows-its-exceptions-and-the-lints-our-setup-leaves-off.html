@@ -1,0 +1,98 @@
+    <section class="wf-section band band--correct">
+        <div class="wf-row rule-nav" role="navigation" aria-label="Rules in this chapter">
+            <a class="wf-link rule-nav__chapter" href="/guide/numbers">Numbers and indexing</a>
+            <div class="wf-row rule-nav__numbers">
+                <a class="wf-link number" href="/rules/NUM-01" aria-label="NUM-01">1</a>
+                <a class="wf-link number" href="/rules/NUM-02" aria-label="NUM-02">2</a>
+                <a class="wf-link number" href="/rules/NUM-03" aria-label="NUM-03">3</a>
+                <a class="wf-link number" href="/rules/NUM-04" aria-label="NUM-04">4</a>
+                <a class="wf-link number" href="/rules/NUM-05" aria-label="NUM-05">5</a>
+            </div>
+        </div>
+        <h1 class="wf-heading">
+            <p class="wf-text">Use </p>
+            <code class="wf-code">get</code>
+            <p class="wf-text"> or iterators instead of unchecked indexing</p>
+        </h1>
+        <div class="wf-row rule-facts">
+            <p class="wf-text level level--should">Should</p>
+            <p class="wf-text">NUM-04</p>
+        </div>
+    </section>
+    <div class="wf-row with-tabs">
+        <div class="wf-stack main-column">
+            <div class="wf-markdown why">
+<p><code>v[i]</code> panics when <code>i</code> is out of range, and slicing a <code>str</code> panics inside a multi-byte character. If the index comes from input, use <code>get</code> and handle <code>None</code>. If you're walking the whole collection, iterate.</p>
+            </div>
+            <section class="wf-section sample sample--avoid" data-verdict="avoid">
+                <div class="wf-row wf-align--center wf-justify--between sample__bar">
+                    <h2 class="wf-heading">Avoid</h2>
+                </div>
+                <div class="wf-html"><pre tabindex="0"><code><span class="line"><span class="tok-keyword">fn</span> <span class="tok-call">field</span>(row: &amp;[&amp;str], column: usize) -&gt; <span class="tok-type">String</span> {
+</span><span class="line line--on">    row[column].<span class="tok-call">to_owned</span>()
+</span><span class="remark"><span class="remark__at" aria-hidden="true">    ^^^^^^^^^^^</span><span class="remark__text"><span class="remark__pad" aria-hidden="true">    </span><span>Panics on a short row</span></span></span><span class="line">}
+</span></code></pre></div>
+            </section>
+            <section class="wf-section sample sample--prefer" data-verdict="prefer">
+                <div class="wf-row wf-align--center wf-justify--between sample__bar">
+                    <h2 class="wf-heading">Prefer</h2>
+                    <button class="wf-btn wf-copy-button button" type="button">Copy</button>
+                </div>
+                <div class="wf-html"><pre tabindex="0"><code><span class="line"><span class="tok-keyword">fn</span> field&lt;<span class="tok-type">'a</span>&gt;(row: &amp;[&amp;<span class="tok-type">'a</span> str], column: usize) -&gt; <span class="tok-type">Option</span>&lt;&amp;<span class="tok-type">'a</span> str&gt; {
+</span><span class="line line--on">    row.<span class="tok-call">get</span>(column).<span class="tok-call">copied</span>()
+</span><span class="remark"><span class="remark__at" aria-hidden="true">    ^^^^^^^^^^^^^^^</span><span class="remark__text"><span class="remark__pad" aria-hidden="true">    </span><span>A short row gives None</span></span></span><span class="line">}
+</span></code></pre></div>
+            </section>
+            <section class="wf-section aside">
+                <h2 class="wf-heading">Exceptions</h2>
+                <div class="wf-markdown">
+<p>Plain indexing is fine when the bound has just been checked, in the same function.</p>
+                </div>
+            </section>
+            <section class="wf-section aside">
+                <h2 class="wf-heading">Sources</h2>
+                <ul class="wf-list citations">
+                    <li class="wf-list__item">
+                        <p class="wf-text citations__org">ANSSI</p>
+                        <a class="wf-link" href="https://anssi-fr.github.io/rust-guide/errors.html#LANG-ARRINDEXING">Test properly array indexing or use the get method</a>
+                        <code class="wf-code">LANG-ARRINDEXING</code>
+                        <p class="wf-text">R15 in the 2020 PDF</p>
+                    </li>
+                </ul>
+            </section>
+            <section class="wf-section aside">
+                <h2 class="wf-heading">Optional checks</h2>
+                <p class="wf-text">Our setup file leaves these off. Turn them on if they suit your project.</p>
+                <div class="wf-row checks">
+                    <code class="wf-code">clippy::indexing_slicing</code>
+                    <code class="wf-code">clippy::string_slice</code>
+                </div>
+            </section>
+            <nav class="wf-prev-next" aria-label="More rules">
+                <a class="wf-link" href="/rules/NUM-03" rel="prev" data-dir="prev">
+                    <p class="wf-text wf-text--small wf-text--muted">Previous</p>
+                    <p class="wf-text wf-text--bold">NUM-03 Convert with From and TryFrom, not as</p>
+                </a>
+                <a class="wf-link" href="/rules/NUM-05" rel="next" data-dir="next">
+                    <p class="wf-text wf-text--small wf-text--muted">Next</p>
+                    <p class="wf-text wf-text--bold">NUM-05 Rule out a bad divisor before you divide</p>
+                </a>
+            </nav>
+        </div>
+        <div class="wf-stack tabs" role="navigation" aria-label="Chapters">
+            <a class="wf-link tab tab--correct" href="/guide/errors">Errors and panics</a>
+            <a class="wf-link tab tab--correct" href="/guide/unsafe">Unsafe code</a>
+            <a class="wf-link tab tab--correct is-here" href="/guide/numbers">Numbers and indexing</a>
+            <a class="wf-link tab tab--design" href="/guide/api">Types and API design</a>
+            <a class="wf-link tab tab--design" href="/guide/ownership">Ownership and traits</a>
+            <a class="wf-link tab tab--design" href="/guide/concurrency">Concurrency and async</a>
+            <a class="wf-link tab tab--safe" href="/guide/security">Secrets and untrusted input</a>
+            <a class="wf-link tab tab--safe" href="/guide/ffi">Foreign function interface</a>
+            <a class="wf-link tab tab--safe" href="/guide/dependencies">Dependencies</a>
+            <a class="wf-link tab tab--healthy" href="/guide/tooling">Toolchain and lints</a>
+            <a class="wf-link tab tab--healthy" href="/guide/testing">Testing</a>
+            <a class="wf-link tab tab--healthy" href="/guide/docs">Names and documentation</a>
+            <a class="wf-link tab tab--healthy" href="/guide/performance">Performance</a>
+            <a class="wf-link tab tab--agents" href="/guide/agents-code">Working with AI agents</a>
+        </div>
+    </div>

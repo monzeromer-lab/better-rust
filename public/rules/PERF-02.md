@@ -1,7 +1,6 @@
 # PERF-02 Reserve space when you know the size
 
 Level: Should
-Checked by: `clippy::vec_init_then_push`
 
 A growing `Vec` reallocates and copies itself several times. `collect()` uses the iterator's size hint and reserves for you. Otherwise use `with_capacity`. In a loop, clear and reuse one buffer rather than creating a new one each time.
 

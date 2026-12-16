@@ -3,7 +3,7 @@
 Level: Should
 Checked by: `clippy::fn_params_excessive_bools`, `clippy::struct_excessive_bools`
 
-`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option.
+`open(path, true, false)` can't be read without looking it up. An enum names the choice where the call is made and leaves room for a third option. Clippy's lints only speak up above three `bool`s, so look out for the first one yourself.
 
 Avoid:
 

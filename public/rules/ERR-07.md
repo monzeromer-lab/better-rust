@@ -2,7 +2,7 @@
 
 Level: Must
 
-A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = "abort"`. There are two legitimate uses: stopping a panic at an `extern "C"` boundary, and letting a server finish its other requests before it restarts.
+A caught panic can leave half-updated state behind, and it isn't caught at all when the program is built with `panic = "abort"`.
 
 Avoid:
 
@@ -20,6 +20,8 @@ let value = "x".parse::<u8>().unwrap_or(0);
 ```
 
 - `.unwrap_or(0)`: The same answer without a panic
+
+Exceptions: There are two legitimate uses: stopping a panic at an `extern "C"` boundary (see FFI-07), and letting a server finish its other requests before it restarts.
 
 Sources:
 - Microsoft M-PANIC-CONTINUATION: [Panic continuation is last resort](https://microsoft.github.io/rust-guidelines/guidelines/correctness/index.html#M-PANIC-CONTINUATION)

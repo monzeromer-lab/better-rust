@@ -3,7 +3,7 @@
 Level: Should
 Checked by: `clippy::allow_attributes`, `clippy::allow_attributes_without_reason`
 
-`#[allow]` stays behind long after the problem has gone. `#[expect]` warns when the lint no longer fires, so it removes itself from your code. Keep `#[allow]` for macros and for code that only some targets compile.
+`#[allow]` stays behind long after the problem has gone. `#[expect]` warns when the lint no longer fires, so it removes itself from your code.
 
 Avoid:
 
@@ -23,6 +23,8 @@ fn draw(a: u8, b: u8, c: u8, d: u8, e: u8, f: u8, g: u8, h: u8) {}
 
 - `#[expect(`: Warns you once it's no longer needed
 - `reason =`: Saves the next reader from guessing
+
+Exceptions: Keep `#[allow]` for macros and for code that only some targets compile, where the lint doesn't always fire.
 
 Sources:
 - Microsoft M-LINT-OVERRIDE-EXPECT: [Lint overrides should use `#[expect]`](https://microsoft.github.io/rust-guidelines/guidelines/universal/index.html#M-LINT-OVERRIDE-EXPECT)

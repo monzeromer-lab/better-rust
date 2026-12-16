@@ -36,12 +36,12 @@ page Agents(path: "/agents", title: "For AI agents · Better Rust", description:
                 Table.Row {
                     Table.Cell { Link("/llms-full.txt", to: "/llms-full.txt", target: "_blank") }
                     Table.Cell("Every rule, example and source.")
-                    Table.Cell("105 kB")
+                    Table.Cell("120 kB")
                 }
                 Table.Row {
                     Table.Cell { Link("/rules.json", to: "/rules.json", target: "_blank") }
                     Table.Cell("The same as data, for tools and bots.")
-                    Table.Cell("155 kB")
+                    Table.Cell("178 kB")
                 }
             }
         }

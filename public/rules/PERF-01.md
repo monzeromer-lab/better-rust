@@ -1,6 +1,6 @@
 # PERF-01 Measure before you optimise
 
-Level: Must
+Level: Should
 
 Guesses about speed are often wrong, and optimised code is harder to read. Find the hot path with a profiler, write a benchmark for it, then change it. This matters most before you write `unsafe` for speed, because then you're trading safety for a number you need to have seen.
 

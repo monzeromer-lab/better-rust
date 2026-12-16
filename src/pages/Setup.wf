@@ -10,7 +10,7 @@ page Setup(path: "/setup", title: "Project setup · Better Rust", description: "
         Text("Copy these files into a project, and Cargo, Clippy and CI will check many of the rules for you. This guide's own tools are built with the same lints.", class: "lead")
     }
     Part("Lints") {
-        Text("Each lint names the rule it checks. A new project can take them all. In an existing one, start with the unsafe and async lints, then add the rest one at a time.")
+        Text("Each lint names the rule it checks. A new project can take them all, and a library should also turn on the ones at the end. In an existing one, start with the unsafe and async lints, then add the rest one at a time.")
         SetupSample("lints.toml", label: "Cargo.toml")
         Text("Tests may unwrap and panic, so tell Clippy to allow it there.")
         SetupSample("clippy.toml", label: "clippy.toml")
@@ -24,7 +24,7 @@ page Setup(path: "/setup", title: "Project setup · Better Rust", description: "
         SetupSample("rust-toolchain.toml", label: "rust-toolchain.toml")
     }
     Part("Dependencies") {
-        Text("Used by cargo-deny, which checks for known vulnerabilities, licences and where crates come from. Set the licence list to what your project accepts.")
+        Text("Used by cargo-deny, which checks for known vulnerabilities, licences and where crates come from. Set the licence list to what your project accepts, and add publish = false to the Cargo.toml of crates you keep to yourself.")
         SetupSample("deny.toml", label: "deny.toml")
     }
     Part("One command that checks everything") {

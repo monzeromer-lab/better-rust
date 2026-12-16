@@ -1,7 +1,7 @@
 # NUM-01 Say what happens on overflow
 
 Level: Must
-Checked by: `clippy::arithmetic_side_effects`
+Can be checked by, but off in the setup file: `clippy::arithmetic_side_effects`
 
 By default `+` panics in a debug build and wraps silently in a release build, so your tests and your users see different programs. Where a value can reach the limit, pick the behaviour by name: `checked_`, `saturating_`, `wrapping_` or `overflowing_`.
 

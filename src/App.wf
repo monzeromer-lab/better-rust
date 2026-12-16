@@ -11,7 +11,7 @@ app {
     }
     Router
     Section(class: "site-footer", role: "contentinfo") {
-        Text("The rules are our own wording, drawn from the sources and checked against them in December 2026. Every Rust example is compiled, and run where it can be, each time the guide is tested.")
+        Text("The rules are our own wording, drawn from the sources and checked against them in December 2026. All but two of the Rust examples are compiled, and run where they can be, each time the guide is tested.")
         Row(gap: .lg, class: "site-footer__links") {
             Link("Where sources differ", to: "/differences")
             Link("llms.txt", to: "/llms.txt", target: "_blank")

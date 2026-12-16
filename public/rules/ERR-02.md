@@ -46,6 +46,8 @@ impl Features {
 - `return Err(format!("{} features, limit is {MAX_FEATURES}", names.len()));`: The caller hears what was wrong
 - `self.active = names;`: Replaced only once the new set has passed
 
+Note: The error is a `String` to keep the example short. ERR-05 shows what a library should return.
+
 Sources:
 - Cloudflare: [Cloudflare outage on November 18, 2025](https://blog.cloudflare.com/18-november-2025-outage/)
 - ANSSI LANG-LIMIT-PANIC-SRC: [Limit use of panic-ing functions](https://anssi-fr.github.io/rust-guide/errors.html#LANG-LIMIT-PANIC-SRC)

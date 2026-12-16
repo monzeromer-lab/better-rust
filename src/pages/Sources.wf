@@ -22,7 +22,7 @@ page Sources(path: "/sources", title: "Sources · Better Rust", description: "Ev
     }
     SourceGroup("Governments", kind: "government")
     SourceGroup("Companies", kind: "company")
-    SourceGroup("Open source projects", kind: "project")
+    SourceGroup("Open source projects and institutes", kind: "project")
 
     Part("Not used for rules") {
         Markdown("CISA and the NSA published [a joint guide on memory-safe languages](https://www.cisa.gov/resources-tools/resources/memory-safe-languages-reducing-vulnerabilities-modern-software-development) in June 2025. It's about choosing a memory-safe language, not about writing Rust, so no rule cites it.")

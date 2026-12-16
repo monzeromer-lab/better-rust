@@ -50,7 +50,7 @@ level: must
 enforce: improper_ctypes_definitions
 sources: anssi:FFI-CTYPE, anssi:FFI-PFTYPE, linux:coding-guidelines, anssi:FFI-MEM-NODROP
 
-Rust doesn't promise a layout for ordinary structs, so mark shared ones `#[repr(C)]`. Use `c_int` and `c_long` from `std::ffi` rather than guessing that `long` is 64 bits, because on Windows it isn't. Don't pass a type that implements `Drop` by value.
+Rust doesn't promise a layout for ordinary structs, so mark shared ones `#[repr(C)]`. Use `c_int` and `c_long` from `std::ffi` rather than guessing that `long` is 64 bits, because on Windows it isn't. Don't pass a type that implements `Drop` by value. To let C find a function by its name, mark it `#[unsafe(no_mangle)]`. It's `unsafe` because two functions with the same name would clash, so give yours a prefix.
 
 ### Prefer
 ```rust
@@ -78,7 +78,8 @@ Some bit patterns aren't valid for these types, and merely holding one is undefi
 pub enum Mode { Read = 0, Write = 1 }
 
 // If C passes 7, this is undefined behaviour before the first line runs.
-pub extern "C" fn open(mode: Mode) {}
+#[unsafe(no_mangle)]
+pub extern "C" fn mylib_open(mode: Mode) {}
 ```
 > `mode: Mode` C can send any number, and only 0 and 1 are valid here
 
@@ -101,17 +102,21 @@ impl TryFrom<c_int> for Mode {
     }
 }
 
-pub extern "C" fn open(mode: c_int) -> c_int {
+#[unsafe(no_mangle)]
+pub extern "C" fn mylib_open(mode: c_int) -> c_int {
     match Mode::try_from(mode) {
         Ok(_mode) => 0,
         Err(_) => -1,
     }
 }
-# assert_eq!(open(7), -1);
-# assert_eq!(open(1), 0);
+# assert_eq!(mylib_open(7), -1);
+# assert_eq!(mylib_open(1), 0);
 ```
 > `mode: c_int` Any number is a valid c_int
 > `other => Err(other),` The 7 ends up here, not in undefined behaviour
+
+### Differs
+ANSSI also accepts these types when the other side gives a strong guarantee that the value is valid. This guide asks you to convert every time, because the check is cheap and the C code can change.
 
 ## FFI-05 Check every foreign pointer before you use it
 level: must
@@ -130,7 +135,8 @@ use std::slice;
 ///
 /// If `data` is not null, it must point to `len` initialised bytes that
 /// nothing writes to during the call, and `len` must not exceed `isize::MAX`.
-pub unsafe extern "C" fn checksum(data: *const u8, len: usize) -> u32 {
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn mylib_checksum(data: *const u8, len: usize) -> u32 {
     if data.is_null() {
         return 0;
     }
@@ -140,8 +146,8 @@ pub unsafe extern "C" fn checksum(data: *const u8, len: usize) -> u32 {
 }
 # // SAFETY: the array outlives the call; null is allowed.
 # unsafe {
-#     assert_eq!(checksum([1, 2, 3].as_ptr(), 3), 6);
-#     assert_eq!(checksum(std::ptr::null(), 3), 0);
+#     assert_eq!(mylib_checksum([1, 2, 3].as_ptr(), 3), 6);
+#     assert_eq!(mylib_checksum(std::ptr::null(), 3), 0);
 # }
 ```
 > `data.is_null()` The one thing you can check from this side
@@ -157,6 +163,7 @@ Rust and C may use different allocators, so freeing across the boundary corrupts
 ```rust
 pub struct Engine { speed: u32 }
 
+#[unsafe(no_mangle)]
 pub extern "C" fn engine_new() -> *mut Engine {
     Box::into_raw(Box::new(Engine { speed: 0 }))
 }
@@ -164,6 +171,7 @@ pub extern "C" fn engine_new() -> *mut Engine {
 /// # Safety
 ///
 /// `engine` must be null, or come from `engine_new` and not be freed yet.
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn engine_free(engine: *mut Engine) {
     if !engine.is_null() {
         // SAFETY: by contract it came from `Box::into_raw` and is still live.
@@ -193,6 +201,7 @@ fn work(input: c_int) -> c_int {
 }
 
 /// Returns the result, or -1 if the library hit a bug.
+#[unsafe(no_mangle)]
 pub extern "C" fn mylib_work(input: c_int) -> c_int {
     panic::catch_unwind(|| work(input)).unwrap_or(-1)
 }
