@@ -8,11 +8,14 @@
     "output_type": "static",
     "minify": true,
     "ssg": true,
-    "csp": true
+    "csp": true,
+    "base_path": "/better-rust",
+    "clean_urls": "file"
   },
   "dev": { "port": 3000 },
   "meta": {
     "title": "Better Rust",
+    "site_url": "https://monzeromer.dev/better-rust",
     "description": "Rules for writing Rust, each one linked to the government or company guideline it comes from.",
     "lang": "en"
   }

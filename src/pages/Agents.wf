@@ -1,5 +1,5 @@
 const COPY_SKILL = "mkdir -p ~/.claude/skills && cp -r public/skill/better-rust ~/.claude/skills/"
-const COPY_BRIEF = "mkdir -p docs && cp path/to/better-rust-code/public/better-rust.md docs/"
+const COPY_BRIEF = "curl -fsSL --create-dirs -o docs/better-rust.md https://monzeromer.dev/better-rust/better-rust.md"
 
 page Agents(path: "/agents", title: "For AI agents · Better Rust", description: "The guide as plain text, JSON and a skill, and how to point an agent at it.") {
     derived instructions = SETUP.find(f => f.name == "agents.md")
@@ -19,27 +19,27 @@ page Agents(path: "/agents", title: "For AI agents · Better Rust", description:
             }
             Table.Body {
                 Table.Row {
-                    Table.Cell { Link("/llms.txt", to: "/llms.txt", target: "_blank") }
+                    Table.Cell { Link("llms.txt", to: "/llms.txt", target: "_blank") }
                     Table.Cell("An index with a link to each rule. Start here.")
-                    Table.Cell("7 kB")
+                    Table.Cell("10 kB")
                 }
                 Table.Row {
-                    Table.Cell { Link("/better-rust.md", to: "/better-rust.md", target: "_blank") }
+                    Table.Cell { Link("better-rust.md", to: "/better-rust.md", target: "_blank") }
                     Table.Cell("Every rule on one line, with the lint that checks it.")
                     Table.Cell("8 kB")
                 }
                 Table.Row {
-                    Table.Cell { Link("/rules/ERR-01.md", to: "/rules/ERR-01.md", target: "_blank") }
+                    Table.Cell { Link("rules/ERR-01.md", to: "/rules/ERR-01.md", target: "_blank") }
                     Table.Cell("One rule in full. Put any rule's id in the address.")
                     Table.Cell("1 kB")
                 }
                 Table.Row {
-                    Table.Cell { Link("/llms-full.txt", to: "/llms-full.txt", target: "_blank") }
+                    Table.Cell { Link("llms-full.txt", to: "/llms-full.txt", target: "_blank") }
                     Table.Cell("Every rule, example and source.")
                     Table.Cell("128 kB")
                 }
                 Table.Row {
-                    Table.Cell { Link("/rules.json", to: "/rules.json", target: "_blank") }
+                    Table.Cell { Link("rules.json", to: "/rules.json", target: "_blank") }
                     Table.Cell("The same as data, for tools and bots.")
                     Table.Cell("185 kB")
                 }

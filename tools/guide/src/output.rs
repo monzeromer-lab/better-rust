@@ -51,6 +51,9 @@ pub struct Guide {
     pub citations: BTreeMap<String, Citation>,
     pub sources: Vec<Source>,
     pub setup: Vec<SetupFile>,
+    /// The site's address, with no slash at the end. An agent reads the index
+    /// on its own, so the links in it need the whole address.
+    pub site: String,
 }
 
 /// Generated files: path from the project root, and contents.
@@ -426,14 +429,17 @@ impl Guide {
     }
 
     fn llms_txt(&self) -> Result<String> {
-        let mut out = format!("{INTRO}## Start here\n\n");
-        out.push_str("- [The rules in brief](/better-rust.md): one line a rule\n");
-        out.push_str("- [The full guide](/llms-full.txt): every rule, example and source\n");
-        out.push_str("- [All rules as JSON](/rules.json): for tools\n\n## Rules\n\n");
-        out.push_str("Each rule has a page of its own. Fetch only the ones you need.\n\n");
+        let site = &self.site;
+        let mut out = format!(
+            "{INTRO}## Start here\n\n\
+             - [The rules in brief]({site}/better-rust.md): one line a rule\n\
+             - [The full guide]({site}/llms-full.txt): every rule, example and source\n\
+             - [All rules as JSON]({site}/rules.json): for tools\n\n## Rules\n\n\
+             Each rule has a page of its own. Fetch only the ones you need.\n\n"
+        );
         for rule in self.rules() {
             let Rule { id, title, .. } = rule;
-            writeln!(out, "- [{id}](/rules/{id}.md): {title}")?;
+            writeln!(out, "- [{id}]({site}/rules/{id}.md): {title}")?;
         }
         Ok(out)
     }

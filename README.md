@@ -6,11 +6,17 @@ for AI agents.
 
 ## Read it
 
+The site is at https://monzeromer.dev/better-rust/. To run it yourself:
+
 ```bash
 wf serve
 ```
 
-Then open http://localhost:3000.
+Then open the address it prints.
+
+A push to `main` runs every check and then publishes the site. The workflow is
+`.github/workflows/pages.yml`. The address is in `webfluent.app.json`, as
+`base_path` and `site_url`.
 
 ## Change a rule
 

@@ -1,0 +1,78 @@
+# Checks every push and pull request. A push to main that passes is published.
+name: Site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, and one that has started is let finish.
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  WF_VERSION: v8.1.0
+  WF_SHA256: 8eb948382f966967eba36166be8509b801236e159bc748816948793012fc2819
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: tools/guide
+
+      # Rust comes from tools/guide/rust-toolchain.toml.
+      - name: Check the generator and the examples
+        working-directory: tools/guide
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: Check that the generated files are up to date
+        working-directory: tools/guide
+        run: cargo run --locked -- --check
+
+      - name: Install WebFluent
+        run: |
+          file="wf-$WF_VERSION-x86_64-linux.tar.gz"
+          curl -fsSLO "https://github.com/monzeromer-lab/WebFluent/releases/download/$WF_VERSION/$file"
+          echo "$WF_SHA256  $file" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/wf"
+          tar -xzf "$file" -C "$RUNNER_TEMP/wf"
+          rm "$file"
+          dirname "$(find "$RUNNER_TEMP/wf" -type f -name wf)" >> "$GITHUB_PATH"
+      - name: Test and build the site
+        run: |
+          wf check --format github
+          wf test
+          wf build
+          wf verify
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

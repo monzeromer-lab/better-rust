@@ -5,7 +5,7 @@ component SourceGroup(_ title: String, kind: String) {
             for s in group by s.key {
                 Section(class: "source") {
                     Heading(s.name).h3
-                    Link(s.title, to: s.url)
+                    Link(s.title, href: s.url)
                     Text(s.about)
                     Text("{s.version}. {s.license}. Cited by {s.rules} {if s.rules == 1 { "rule" } else { "rules" }}.", class: "source__facts").muted
                 }

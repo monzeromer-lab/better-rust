@@ -18,6 +18,17 @@ struct Sources {
     source: Vec<Source>,
 }
 
+/// What we need from `webfluent.app.json`.
+#[derive(Deserialize)]
+struct App {
+    meta: Meta,
+}
+
+#[derive(Deserialize)]
+struct Meta {
+    site_url: String,
+}
+
 fn main() -> Result<()> {
     let check = match std::env::args().nth(1).as_deref() {
         None => false,
@@ -25,7 +36,7 @@ fn main() -> Result<()> {
         Some(other) => bail!("unknown argument {other:?}; the only one is --check"),
     };
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let guide = read(&root.join("content"))?;
+    let guide = read(&root)?;
     guide.validate()?;
     let files = guide.files()?;
 
@@ -68,7 +79,8 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-fn read(content: &Path) -> Result<Guide> {
+fn read(root: &Path) -> Result<Guide> {
+    let content = root.join("content");
     let mut chapters = Vec::new();
     for path in list(&content.join("chapters"))? {
         let chapter = parse::chapter(&text(&path)?);
@@ -86,11 +98,14 @@ fn read(content: &Path) -> Result<Guide> {
         serde_json::from_str(&text(&content.join("citations.json"))?).context("citations.json")?;
     let sources: Sources =
         toml::from_str(&text(&content.join("sources.toml"))?).context("sources.toml")?;
+    let app: App = serde_json::from_str(&text(&root.join("webfluent.app.json"))?)
+        .context("webfluent.app.json")?;
     Ok(Guide {
         chapters,
         citations,
         sources: sources.source,
         setup,
+        site: app.meta.site_url,
     })
 }
 

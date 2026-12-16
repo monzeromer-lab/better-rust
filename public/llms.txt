@@ -4,107 +4,107 @@
 
 ## Start here
 
-- [The rules in brief](/better-rust.md): one line a rule
-- [The full guide](/llms-full.txt): every rule, example and source
-- [All rules as JSON](/rules.json): for tools
+- [The rules in brief](https://monzeromer.dev/better-rust/better-rust.md): one line a rule
+- [The full guide](https://monzeromer.dev/better-rust/llms-full.txt): every rule, example and source
+- [All rules as JSON](https://monzeromer.dev/better-rust/rules.json): for tools
 
 ## Rules
 
 Each rule has a page of its own. Fetch only the ones you need.
 
-- [ERR-01](/rules/ERR-01.md): Return `Result` for anything that can fail at runtime
-- [ERR-02](/rules/ERR-02.md): Never `unwrap` data that came from outside the process
-- [ERR-03](/rules/ERR-03.md): Panic on bugs, not on bad input
-- [ERR-04](/rules/ERR-04.md): Say why with `expect`, and put values in assertions
-- [ERR-05](/rules/ERR-05.md): Give a library its own error types
-- [ERR-06](/rules/ERR-06.md): Use `anyhow` in applications, not in libraries
-- [ERR-07](/rules/ERR-07.md): Don't use `catch_unwind` as error handling
-- [ERR-08](/rules/ERR-08.md): Never discard a `Result` silently
-- [UNS-01](/rules/UNS-01.md): Forbid unsafe code unless the crate needs it
-- [UNS-02](/rules/UNS-02.md): Put a `SAFETY:` comment on every unsafe block
-- [UNS-03](/rules/UNS-03.md): Document the contract of every `unsafe fn`
-- [UNS-04](/rules/UNS-04.md): Wrap unsafe code in a safe API that can't be misused
-- [UNS-05](/rules/UNS-05.md): Keep unsafe blocks small
-- [UNS-06](/rules/UNS-06.md): Run Miri on all unsafe code
-- [UNS-07](/rules/UNS-07.md): Don't implement `Send` or `Sync` by hand
-- [UNS-08](/rules/UNS-08.md): Never create uninitialised values
-- [UNS-09](/rules/UNS-09.md): Use `unsafe` only to mean undefined behaviour
-- [NUM-01](/rules/NUM-01.md): Say what happens on overflow
-- [NUM-02](/rules/NUM-02.md): Turn overflow checks on in release builds
-- [NUM-03](/rules/NUM-03.md): Convert with `From` and `TryFrom`, not `as`
-- [NUM-04](/rules/NUM-04.md): Use `get` or iterators instead of unchecked indexing
-- [NUM-05](/rules/NUM-05.md): Rule out a bad divisor before you divide
-- [API-01](/rules/API-01.md): Give distinct things distinct types
-- [API-02](/rules/API-02.md): Check once, in the constructor
-- [API-03](/rules/API-03.md): Use an enum where a `bool` would be unclear
-- [API-04](/rules/API-04.md): Borrow the most general type you can
-- [API-05](/rules/API-05.md): Implement the common traits
-- [API-06](/rules/API-06.md): Use a builder once optional settings pile up
-- [API-07](/rules/API-07.md): Reach for concrete types, then generics, then `dyn`
-- [API-08](/rules/API-08.md): Leave room for public types to grow
-- [API-09](/rules/API-09.md): Match every variant of your own enums
-- [API-10](/rules/API-10.md): Check for breaking changes before you publish
-- [API-11](/rules/API-11.md): Don't use `Deref` to imitate inheritance
-- [OWN-01](/rules/OWN-01.md): Prefer one owner to `Rc` and `Arc`
-- [OWN-02](/rules/OWN-02.md): Don't clone to quiet the borrow checker
-- [OWN-03](/rules/OWN-03.md): Derive comparison traits
-- [OWN-04](/rules/OWN-04.md): Never panic in `Drop`
-- [OWN-05](/rules/OWN-05.md): Break reference cycles with `Weak`
-- [OWN-06](/rules/OWN-06.md): Implement the standard trait, not a look-alike method
-- [CON-01](/rules/CON-01.md): Don't carry on with data behind a poisoned lock
-- [CON-02](/rules/CON-02.md): Don't hold a lock across `.await`
-- [CON-03](/rules/CON-03.md): Keep blocking work off the async runtime
-- [CON-04](/rules/CON-04.md): Make public types and futures `Send`
-- [CON-05](/rules/CON-05.md): Bound every queue
-- [CON-06](/rules/CON-06.md): Let the application own threads and global state
-- [CON-07](/rules/CON-07.md): Take locks in one fixed order
-- [CON-08](/rules/CON-08.md): Know what's lost when a future is dropped
-- [CON-09](/rules/CON-09.md): Put a time limit on every wait for the outside world
-- [SEC-01](/rules/SEC-01.md): Keep secrets out of `Debug`, `Display` and logs
-- [SEC-02](/rules/SEC-02.md): Wipe secrets from memory when you're done
-- [SEC-03](/rules/SEC-03.md): Never build a shell command from input
-- [SEC-04](/rules/SEC-04.md): Put a limit on everything you read
-- [SEC-05](/rules/SEC-05.md): Don't leak on purpose
-- [SEC-06](/rules/SEC-06.md): Keep the default hasher for untrusted keys
-- [SEC-07](/rules/SEC-07.md): Never join a path from input without checking it
-- [SEC-08](/rules/SEC-08.md): Bind values in SQL, never format them in
-- [FFI-01](/rules/FFI-01.md): Split bindings from the safe wrapper
-- [FFI-02](/rules/FFI-02.md): Generate the bindings
-- [FFI-03](/rules/FFI-03.md): Pass only C-compatible types
-- [FFI-04](/rules/FFI-04.md): Never take a Rust `enum`, `bool` or reference from C
-- [FFI-05](/rules/FFI-05.md): Check every foreign pointer before you use it
-- [FFI-06](/rules/FFI-06.md): Free memory on the side that allocated it
-- [FFI-07](/rules/FFI-07.md): Stop panics at the boundary
-- [DEP-01](/rules/DEP-01.md): Commit `Cargo.lock`
-- [DEP-02](/rules/DEP-02.md): Check for known vulnerabilities on every build
-- [DEP-03](/rules/DEP-03.md): Vet a crate before you add it, and record that you did
-- [DEP-04](/rules/DEP-04.md): Update on a schedule
-- [DEP-05](/rules/DEP-05.md): Make features additive, and turn on only what you use
-- [DEP-06](/rules/DEP-06.md): Share versions and lints across the workspace
-- [TOOL-01](/rules/TOOL-01.md): Build releases with a pinned stable toolchain
-- [TOOL-02](/rules/TOOL-02.md): Run Clippy on every change and fail on warnings
-- [TOOL-03](/rules/TOOL-03.md): Format with `rustfmt` and stop discussing it
-- [TOOL-04](/rules/TOOL-04.md): Silence a lint with `#[expect]` and a reason
-- [TOOL-05](/rules/TOOL-05.md): Keep build settings in files, not in the environment
-- [TOOL-06](/rules/TOOL-06.md): Read automatic fixes before you commit them
-- [TOOL-07](/rules/TOOL-07.md): Start new crates on the latest edition
-- [TEST-01](/rules/TEST-01.md): Test through the public API
-- [TEST-02](/rules/TEST-02.md): Test properties, not copies of the code
-- [TEST-03](/rules/TEST-03.md): Make time, files and the network replaceable
-- [TEST-04](/rules/TEST-04.md): Fuzz anything that parses untrusted bytes
-- [TEST-05](/rules/TEST-05.md): Keep test helpers out of production builds
-- [DOC-01](/rules/DOC-01.md): Follow Rust's naming conventions exactly
-- [DOC-02](/rules/DOC-02.md): Choose names that say something
-- [DOC-03](/rules/DOC-03.md): Document every public item in the standard layout
-- [DOC-04](/rules/DOC-04.md): Comment the reason, not the code
-- [DOC-05](/rules/DOC-05.md): Give each public item one path
-- [DOC-06](/rules/DOC-06.md): Use macros last
-- [PERF-01](/rules/PERF-01.md): Measure before you optimise
-- [PERF-02](/rules/PERF-02.md): Reserve space when you know the size
-- [PERF-03](/rules/PERF-03.md): Choose clear iteration over clever chains
-- [PERF-04](/rules/PERF-04.md): Keep logging out of hot loops
-- [AI-01](/rules/AI-01.md): Make the codebase easy to get right
-- [AI-02](/rules/AI-02.md): Give the agent the checks, not only the rules
-- [AI-03](/rules/AI-03.md): Review generated code as if a stranger sent it
-- [AI-04](/rules/AI-04.md): Ask for Rust, not a translation into Rust
-- [AI-05](/rules/AI-05.md): Keep the agent's notes out of the docs
+- [ERR-01](https://monzeromer.dev/better-rust/rules/ERR-01.md): Return `Result` for anything that can fail at runtime
+- [ERR-02](https://monzeromer.dev/better-rust/rules/ERR-02.md): Never `unwrap` data that came from outside the process
+- [ERR-03](https://monzeromer.dev/better-rust/rules/ERR-03.md): Panic on bugs, not on bad input
+- [ERR-04](https://monzeromer.dev/better-rust/rules/ERR-04.md): Say why with `expect`, and put values in assertions
+- [ERR-05](https://monzeromer.dev/better-rust/rules/ERR-05.md): Give a library its own error types
+- [ERR-06](https://monzeromer.dev/better-rust/rules/ERR-06.md): Use `anyhow` in applications, not in libraries
+- [ERR-07](https://monzeromer.dev/better-rust/rules/ERR-07.md): Don't use `catch_unwind` as error handling
+- [ERR-08](https://monzeromer.dev/better-rust/rules/ERR-08.md): Never discard a `Result` silently
+- [UNS-01](https://monzeromer.dev/better-rust/rules/UNS-01.md): Forbid unsafe code unless the crate needs it
+- [UNS-02](https://monzeromer.dev/better-rust/rules/UNS-02.md): Put a `SAFETY:` comment on every unsafe block
+- [UNS-03](https://monzeromer.dev/better-rust/rules/UNS-03.md): Document the contract of every `unsafe fn`
+- [UNS-04](https://monzeromer.dev/better-rust/rules/UNS-04.md): Wrap unsafe code in a safe API that can't be misused
+- [UNS-05](https://monzeromer.dev/better-rust/rules/UNS-05.md): Keep unsafe blocks small
+- [UNS-06](https://monzeromer.dev/better-rust/rules/UNS-06.md): Run Miri on all unsafe code
+- [UNS-07](https://monzeromer.dev/better-rust/rules/UNS-07.md): Don't implement `Send` or `Sync` by hand
+- [UNS-08](https://monzeromer.dev/better-rust/rules/UNS-08.md): Never create uninitialised values
+- [UNS-09](https://monzeromer.dev/better-rust/rules/UNS-09.md): Use `unsafe` only to mean undefined behaviour
+- [NUM-01](https://monzeromer.dev/better-rust/rules/NUM-01.md): Say what happens on overflow
+- [NUM-02](https://monzeromer.dev/better-rust/rules/NUM-02.md): Turn overflow checks on in release builds
+- [NUM-03](https://monzeromer.dev/better-rust/rules/NUM-03.md): Convert with `From` and `TryFrom`, not `as`
+- [NUM-04](https://monzeromer.dev/better-rust/rules/NUM-04.md): Use `get` or iterators instead of unchecked indexing
+- [NUM-05](https://monzeromer.dev/better-rust/rules/NUM-05.md): Rule out a bad divisor before you divide
+- [API-01](https://monzeromer.dev/better-rust/rules/API-01.md): Give distinct things distinct types
+- [API-02](https://monzeromer.dev/better-rust/rules/API-02.md): Check once, in the constructor
+- [API-03](https://monzeromer.dev/better-rust/rules/API-03.md): Use an enum where a `bool` would be unclear
+- [API-04](https://monzeromer.dev/better-rust/rules/API-04.md): Borrow the most general type you can
+- [API-05](https://monzeromer.dev/better-rust/rules/API-05.md): Implement the common traits
+- [API-06](https://monzeromer.dev/better-rust/rules/API-06.md): Use a builder once optional settings pile up
+- [API-07](https://monzeromer.dev/better-rust/rules/API-07.md): Reach for concrete types, then generics, then `dyn`
+- [API-08](https://monzeromer.dev/better-rust/rules/API-08.md): Leave room for public types to grow
+- [API-09](https://monzeromer.dev/better-rust/rules/API-09.md): Match every variant of your own enums
+- [API-10](https://monzeromer.dev/better-rust/rules/API-10.md): Check for breaking changes before you publish
+- [API-11](https://monzeromer.dev/better-rust/rules/API-11.md): Don't use `Deref` to imitate inheritance
+- [OWN-01](https://monzeromer.dev/better-rust/rules/OWN-01.md): Prefer one owner to `Rc` and `Arc`
+- [OWN-02](https://monzeromer.dev/better-rust/rules/OWN-02.md): Don't clone to quiet the borrow checker
+- [OWN-03](https://monzeromer.dev/better-rust/rules/OWN-03.md): Derive comparison traits
+- [OWN-04](https://monzeromer.dev/better-rust/rules/OWN-04.md): Never panic in `Drop`
+- [OWN-05](https://monzeromer.dev/better-rust/rules/OWN-05.md): Break reference cycles with `Weak`
+- [OWN-06](https://monzeromer.dev/better-rust/rules/OWN-06.md): Implement the standard trait, not a look-alike method
+- [CON-01](https://monzeromer.dev/better-rust/rules/CON-01.md): Don't carry on with data behind a poisoned lock
+- [CON-02](https://monzeromer.dev/better-rust/rules/CON-02.md): Don't hold a lock across `.await`
+- [CON-03](https://monzeromer.dev/better-rust/rules/CON-03.md): Keep blocking work off the async runtime
+- [CON-04](https://monzeromer.dev/better-rust/rules/CON-04.md): Make public types and futures `Send`
+- [CON-05](https://monzeromer.dev/better-rust/rules/CON-05.md): Bound every queue
+- [CON-06](https://monzeromer.dev/better-rust/rules/CON-06.md): Let the application own threads and global state
+- [CON-07](https://monzeromer.dev/better-rust/rules/CON-07.md): Take locks in one fixed order
+- [CON-08](https://monzeromer.dev/better-rust/rules/CON-08.md): Know what's lost when a future is dropped
+- [CON-09](https://monzeromer.dev/better-rust/rules/CON-09.md): Put a time limit on every wait for the outside world
+- [SEC-01](https://monzeromer.dev/better-rust/rules/SEC-01.md): Keep secrets out of `Debug`, `Display` and logs
+- [SEC-02](https://monzeromer.dev/better-rust/rules/SEC-02.md): Wipe secrets from memory when you're done
+- [SEC-03](https://monzeromer.dev/better-rust/rules/SEC-03.md): Never build a shell command from input
+- [SEC-04](https://monzeromer.dev/better-rust/rules/SEC-04.md): Put a limit on everything you read
+- [SEC-05](https://monzeromer.dev/better-rust/rules/SEC-05.md): Don't leak on purpose
+- [SEC-06](https://monzeromer.dev/better-rust/rules/SEC-06.md): Keep the default hasher for untrusted keys
+- [SEC-07](https://monzeromer.dev/better-rust/rules/SEC-07.md): Never join a path from input without checking it
+- [SEC-08](https://monzeromer.dev/better-rust/rules/SEC-08.md): Bind values in SQL, never format them in
+- [FFI-01](https://monzeromer.dev/better-rust/rules/FFI-01.md): Split bindings from the safe wrapper
+- [FFI-02](https://monzeromer.dev/better-rust/rules/FFI-02.md): Generate the bindings
+- [FFI-03](https://monzeromer.dev/better-rust/rules/FFI-03.md): Pass only C-compatible types
+- [FFI-04](https://monzeromer.dev/better-rust/rules/FFI-04.md): Never take a Rust `enum`, `bool` or reference from C
+- [FFI-05](https://monzeromer.dev/better-rust/rules/FFI-05.md): Check every foreign pointer before you use it
+- [FFI-06](https://monzeromer.dev/better-rust/rules/FFI-06.md): Free memory on the side that allocated it
+- [FFI-07](https://monzeromer.dev/better-rust/rules/FFI-07.md): Stop panics at the boundary
+- [DEP-01](https://monzeromer.dev/better-rust/rules/DEP-01.md): Commit `Cargo.lock`
+- [DEP-02](https://monzeromer.dev/better-rust/rules/DEP-02.md): Check for known vulnerabilities on every build
+- [DEP-03](https://monzeromer.dev/better-rust/rules/DEP-03.md): Vet a crate before you add it, and record that you did
+- [DEP-04](https://monzeromer.dev/better-rust/rules/DEP-04.md): Update on a schedule
+- [DEP-05](https://monzeromer.dev/better-rust/rules/DEP-05.md): Make features additive, and turn on only what you use
+- [DEP-06](https://monzeromer.dev/better-rust/rules/DEP-06.md): Share versions and lints across the workspace
+- [TOOL-01](https://monzeromer.dev/better-rust/rules/TOOL-01.md): Build releases with a pinned stable toolchain
+- [TOOL-02](https://monzeromer.dev/better-rust/rules/TOOL-02.md): Run Clippy on every change and fail on warnings
+- [TOOL-03](https://monzeromer.dev/better-rust/rules/TOOL-03.md): Format with `rustfmt` and stop discussing it
+- [TOOL-04](https://monzeromer.dev/better-rust/rules/TOOL-04.md): Silence a lint with `#[expect]` and a reason
+- [TOOL-05](https://monzeromer.dev/better-rust/rules/TOOL-05.md): Keep build settings in files, not in the environment
+- [TOOL-06](https://monzeromer.dev/better-rust/rules/TOOL-06.md): Read automatic fixes before you commit them
+- [TOOL-07](https://monzeromer.dev/better-rust/rules/TOOL-07.md): Start new crates on the latest edition
+- [TEST-01](https://monzeromer.dev/better-rust/rules/TEST-01.md): Test through the public API
+- [TEST-02](https://monzeromer.dev/better-rust/rules/TEST-02.md): Test properties, not copies of the code
+- [TEST-03](https://monzeromer.dev/better-rust/rules/TEST-03.md): Make time, files and the network replaceable
+- [TEST-04](https://monzeromer.dev/better-rust/rules/TEST-04.md): Fuzz anything that parses untrusted bytes
+- [TEST-05](https://monzeromer.dev/better-rust/rules/TEST-05.md): Keep test helpers out of production builds
+- [DOC-01](https://monzeromer.dev/better-rust/rules/DOC-01.md): Follow Rust's naming conventions exactly
+- [DOC-02](https://monzeromer.dev/better-rust/rules/DOC-02.md): Choose names that say something
+- [DOC-03](https://monzeromer.dev/better-rust/rules/DOC-03.md): Document every public item in the standard layout
+- [DOC-04](https://monzeromer.dev/better-rust/rules/DOC-04.md): Comment the reason, not the code
+- [DOC-05](https://monzeromer.dev/better-rust/rules/DOC-05.md): Give each public item one path
+- [DOC-06](https://monzeromer.dev/better-rust/rules/DOC-06.md): Use macros last
+- [PERF-01](https://monzeromer.dev/better-rust/rules/PERF-01.md): Measure before you optimise
+- [PERF-02](https://monzeromer.dev/better-rust/rules/PERF-02.md): Reserve space when you know the size
+- [PERF-03](https://monzeromer.dev/better-rust/rules/PERF-03.md): Choose clear iteration over clever chains
+- [PERF-04](https://monzeromer.dev/better-rust/rules/PERF-04.md): Keep logging out of hot loops
+- [AI-01](https://monzeromer.dev/better-rust/rules/AI-01.md): Make the codebase easy to get right
+- [AI-02](https://monzeromer.dev/better-rust/rules/AI-02.md): Give the agent the checks, not only the rules
+- [AI-03](https://monzeromer.dev/better-rust/rules/AI-03.md): Review generated code as if a stranger sent it
+- [AI-04](https://monzeromer.dev/better-rust/rules/AI-04.md): Ask for Rust, not a translation into Rust
+- [AI-05](https://monzeromer.dev/better-rust/rules/AI-05.md): Keep the agent's notes out of the docs

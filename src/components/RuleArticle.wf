@@ -52,7 +52,7 @@ component RuleArticle(_ rule: Rule) {
                     for c in rule.sources by c.url {
                         List.Item {
                             Text(c.org, class: "citations__org")
-                            Link(c.title, to: c.url)
+                            Link(c.title, href: c.url)
                             if c.code != "" { Code(c.code) }
                             if c.pdf != "" { Text("{c.pdf} in the 2020 PDF") }
                         }
